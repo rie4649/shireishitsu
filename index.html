@@ -597,7 +597,7 @@
 
 <script>
 /* ---- 版の自動更新: 新しい版が出ていたら自分で読み直す ---- */
-const PAGE_VER = "8.2";
+const PAGE_VER = "8.3";
 (() => {
   const v = document.getElementById("ver"); if (v) v.textContent = PAGE_VER;
   let busy = false;
@@ -1521,26 +1521,64 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
   function micStop() { clearTimeout(restartT); clearTimeout(micIdleT); const r = rec; rec = null; window.__bgLite = false; if (r) { try { r.abort(); } catch {} } }
   function micPause(p) { if (!p && talking) return; micPaused = p; if (p) micStop(); else if (micOn) setTimeout(micStart, 400); }
   document.addEventListener("visibilitychange", () => { if (!document.hidden && micOn && !micPaused && !rec) micStart(); });
+  /* VER 8.3: 「🎤声で聞く」はマイクの声を頭脳サーバー(/hear)で文字にする。
+     iPhoneのホーム画面アプリではブラウザの聞き取りが使えないことがあるため(12/04 川村さん「声で聞くを押してもダメ」)。
+     話し終わって1.3秒しずかになったら自動で送る。もう一回押してもすぐ送る。 */
+  const HEAR_URL = ASK_URL.replace(/\/ask$/, "/hear");
   let voiceRec = null;
-  $("micBtn").onclick = () => {
-    if (!SR) { askSt("この画面では声の聞き取りが使えないみたい。Safariで開いてためしてね"); return; }
-    if (voiceRec) { try { voiceRec.abort(); } catch {} voiceRec = null; micOn = false; setMicUi(""); return; }
-    const r = new SR(); voiceRec = r; r.lang = "ja-JP"; r.continuous = false; r.interimResults = true;
-    let finalText = "";
+  async function voiceStart() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { askSt("この画面ではマイクが使えないみたい。⌨文字で聞いてね"); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    let ctx = null, stream = null;
+    try { ctx = new AC(); try { await ctx.resume(); } catch {} } catch { askSt("マイクを始められなかったよ。もう一回押してね"); return; }
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
+    catch { try { ctx.close(); } catch {} askSt("マイクが使えなかったよ。iPhoneの設定でマイクを許可してね"); return; }
+    const src = ctx.createMediaStreamSource(stream), proc = ctx.createScriptProcessor(4096, 1, 1);
+    const st = { ctx, stream, src, proc, bufs: [], rate: ctx.sampleRate, done: false, t0: Date.now(), spoke: 0, loud: 0, noise: 0.005 };
+    voiceRec = st;
+    proc.onaudioprocess = (e) => {
+      if (st.done) return;
+      const d = e.inputBuffer.getChannelData(0); st.bufs.push(new Float32Array(d));
+      let s = 0; for (let i = 0; i < d.length; i++) s += d[i] * d[i];
+      const rms = Math.sqrt(s / d.length), now = Date.now();
+      if (now - st.t0 < 300) { st.noise = Math.max(st.noise, rms); return; }
+      if (rms > Math.max(0.012, Math.min(st.noise * 2.5, 0.06))) { if (!st.spoke) st.spoke = now; st.loud = now; }
+      if (st.spoke) $("heard").textContent = "🎤 聞いてるよ…";
+      if ((st.spoke && now - st.loud > 1300) || (!st.spoke && now - st.t0 > 8000) || now - st.t0 > 15000) voiceEnd(st);
+    };
+    src.connect(proc); proc.connect(ctx.destination);
     micOn = true; setMicUi("🎤 どうぞ。話し終わったら少し待ってね");
-    r.onresult = (e) => {
-      let interim = "";
-      for (let i = e.resultIndex; i < e.results.length; i++) { const x = e.results[i]; if (x.isFinal) finalText += x[0].transcript; else interim += x[0].transcript; }
-      $("heard").textContent = "🎤 " + (finalText + interim);
-    };
-    r.onerror = (e) => { if (e.error === "audio-capture" || e.error === "not-allowed") askSt("マイクが使えなかったよ。もう一回押してね"); };
-    r.onend = () => {
-      voiceRec = null; micOn = false; setMicUi(null);
-      const q = finalText.replace(/^.*?(スタック|すたっく)[、。,!！\s]*/i, "").trim() || finalText.trim();
-      if (q) talk(q); else if (!/使えなかった/.test($("heard").textContent)) askSt("聞き取れなかったよ。もう一回押してね");
-    };
-    try { r.start(); } catch { voiceRec = null; micOn = false; setMicUi("マイクを始められなかったよ。もう一回押してね"); }
-  };
+  }
+  async function voiceEnd(st) {
+    if (st.done) return;
+    st.done = true; if (voiceRec === st) voiceRec = null;
+    try { st.proc.disconnect(); st.src.disconnect(); } catch {}
+    try { st.stream.getTracks().forEach((t) => t.stop()); } catch {}
+    try { st.ctx.close(); } catch {}
+    micOn = false; setMicUi("🎤 聞き取り中…");
+    let n = 0; st.bufs.forEach((b) => n += b.length);
+    const all = new Float32Array(n); let o = 0; st.bufs.forEach((b) => { all.set(b, o); o += b.length; });
+    const ratio = st.rate / 16000, out = new Int16Array(Math.floor(n / ratio));
+    for (let i = 0; i < out.length; i++) {
+      const a = Math.floor(i * ratio), b = Math.min(n, Math.max(a + 1, Math.floor((i + 1) * ratio)));
+      let s = 0; for (let k = a; k < b; k++) s += all[k];
+      out[i] = Math.max(-32768, Math.min(32767, Math.round(s / (b - a) * 32767)));
+    }
+    const u8 = new Uint8Array(out.buffer); let bin = "";
+    for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+    let j = null;
+    for (let i = 0; i < 3 && !(j && j.ok); i++) {   // 頭脳サーバーが寝起きの時は少し待って送り直す
+      try { const r = await fetch(HEAR_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: TOPIC, pcm: btoa(bin) }) }); j = await r.json().catch(() => ({ ok: false, reason: "http" + r.status })); }
+      catch { j = { ok: false, reason: "net" }; }
+      if (j.reason === "key") break;
+      if (!j.ok) { $("heard").textContent = "🎤 聞き取り中…(もう少し待ってね)"; await wait(3000); }
+    }
+    if (!j.ok) { askSt(j.reason === "key" ? "▸ 通信キーが合わないみたい。SETで確かめてね" : "▸ 声を送れなかったよ。電波を確認して、もう一回押してね"); return; }
+    const ft = (j.text || "").trim();
+    const q = ft.replace(/^.*?(スタック|すたっく)[、。,!！\s]*/i, "").trim() || ft;
+    if (q) { $("heard").textContent = "🎤 " + ft; talk(q); } else askSt("聞き取れなかったよ。もう一回押してね");
+  }
+  $("micBtn").onclick = () => { if (voiceRec) { voiceEnd(voiceRec); return; } voiceStart(); };
 
 
   /* 画面(司令室)が自分で答えられる質問は、スタックの返事を待たずに答えを出す */
