@@ -169,6 +169,16 @@
   /* ---------- 引き出し(LOG / 設定) ---------- */
   .sheet { position: fixed; inset: 0; z-index: 8; background: rgba(1,3,9,.7); display: flex; align-items: flex-end; justify-content: center; }
   .sheet[hidden] { display: none; }
+  /* VER 8.4: ISO監査モード */
+  .audnote { font-size: 13px; line-height: 1.6; color: var(--ice); margin: 4px 0 10px; }
+  .audsw { display: flex; gap: 8px; align-items: center; font-size: 14px; color: #fff; margin-bottom: 10px; }
+  .audsw input { width: 20px; height: 20px; }
+  .sx .audgap { font-size: 14px; padding: 10px; margin-bottom: 10px; }
+  .audq { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin-bottom: 10px; }
+  .audq button.chip { font-family: var(--jp); font-size: 13px; letter-spacing: 0; padding: 9px 6px; }
+  .audform { display: flex; gap: 6px; }
+  .audform input { flex: 1; min-width: 0; font-size: 16px; padding: 8px; background: rgba(4,14,36,.8); color: #fff; border: 1px solid var(--line); border-radius: 6px; }
+  #audBtn.on { background: rgba(255,170,40,.35); border-color: #ffb43c; color: #fff; box-shadow: 0 0 12px rgba(255,170,40,.6); }
   /* VER 6.3: 本日の任務報告 */
   .sx .say { margin-top: 6px; font-size: 12px; padding: 6px 10px; width: 100%; }
   .sx .rep { border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; margin-bottom: 8px; background: rgba(4,14,36,.6); }
@@ -506,6 +516,7 @@
       <div class="btns">
         <button class="chip" id="infoBtn" type="button" hidden>INFO</button>
         <button class="chip" id="secBtn" type="button" title="本日の任務報告">REPORT</button>
+        <button class="chip" id="audBtn" type="button" title="ISO監査モード">AUDIT</button>
         <button class="chip" id="logBtn" type="button">LOG</button>
         <button class="chip" id="setBtn" type="button">SET</button>
         <button class="chip" id="homeAdd" type="button" title="ホーム画面に追加" aria-label="ホーム画面に追加">⊕<span class="hl"> HOME</span></button>
@@ -534,6 +545,30 @@
   <div class="foot"><span>内容を押すとくわしく見られるよ。済んだら「消去」を押してね</span><button type="button" id="dzBack" hidden>消したものを戻す</button></div>
 </div></div>
 
+<div class="sheet" id="audSheet" hidden><div class="in sx">
+  <div class="hd"><span>AUDIT ▸ ISO監査モード</span><button class="ghost" data-close type="button" aria-label="閉じる">×</button></div>
+  <p class="audnote">監査員の質問に、ISO管理の根拠の記録(どの台帳の何件目・件数・最新の日付)を出すよ。ISO14001。AI代はかからないよ。</p>
+  <label class="audsw"><input type="checkbox" id="audOn"><span>監査モード ON(🎤声で聞く・⌨文字で聞くも根拠で答える)</span></label>
+  <button class="chip say audgap" type="button" data-aq="抜けチェック">▶ 抜けチェック(審査の前に足りない記録・期限切れ)</button>
+  <div class="audq">
+    <button class="chip" type="button" data-aq="監査:9.2 内部監査">9.2 内部監査</button>
+    <button class="chip" type="button" data-aq="監査:9.3 マネジメントレビュー">9.3 マネジメントレビュー</button>
+    <button class="chip" type="button" data-aq="監査:7.2 教育の記録">7.2 教育・力量</button>
+    <button class="chip" type="button" data-aq="監査:8.2 緊急事態の訓練">8.2 緊急事態</button>
+    <button class="chip" type="button" data-aq="監査:9.1.2 順守評価">9.1.2 順守評価</button>
+    <button class="chip" type="button" data-aq="監査:6.1.3 法令">6.1.3 法令</button>
+    <button class="chip" type="button" data-aq="監査:6.1.2 環境側面">6.1.2 環境側面</button>
+    <button class="chip" type="button" data-aq="監査:6.2 環境目標">6.2 環境目標</button>
+    <button class="chip" type="button" data-aq="監査:8.1 委託先と許可">8.1 委託先・許可</button>
+    <button class="chip" type="button" data-aq="監査:9.1.1 監視・測定">9.1.1 点検・測定</button>
+    <button class="chip" type="button" data-aq="監査:10.2 前回の指摘と是正">10.2 指摘・是正</button>
+    <button class="chip" type="button" data-aq="監査:4.2 利害関係者">4.2 利害関係者</button>
+  </div>
+  <form id="audForm" autocomplete="off" class="audform">
+    <input type="text" id="audIn" placeholder="監査員の質問を入れてね(例: 苦情の記録は？)" enterkeyhint="send" aria-label="監査員の質問">
+    <button class="btn" type="submit">根拠を出す</button>
+  </form>
+</div></div>
 <div class="sheet" id="secSheet" hidden><div class="in sx">
   <div class="hd"><span>DAILY REPORT ▸ 本日の任務報告</span><button class="ghost" data-close type="button" aria-label="閉じる">×</button></div>
   <div id="secBody"></div>
@@ -597,7 +632,7 @@
 
 <script>
 /* ---- 版の自動更新: 新しい版が出ていたら自分で読み直す ---- */
-const PAGE_VER = "8.3";
+const PAGE_VER = "8.4";
 (() => {
   const v = document.getElementById("ver"); if (v) v.textContent = PAGE_VER;
   let busy = false;
@@ -1228,6 +1263,14 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     } catch { render("取得できませんでした"); }
   }
   $("secBtn").onclick = openReport;
+  /* ---------------- VER 8.4: ISO監査モード(監査員の質問 → 根拠の記録。頭脳サーバーが AI なしで表を出す) ---------------- */
+  const audOn = () => store.get("audOn") === "1";
+  const audMark = () => { $("audBtn").classList.toggle("on", audOn()); $("audBtn").textContent = audOn() ? "AUDIT ON" : "AUDIT"; };
+  $("audOn").checked = audOn(); audMark();
+  $("audOn").onchange = () => { store.set("audOn", $("audOn").checked ? "1" : "0"); audMark(); };
+  $("audBtn").onclick = () => { closeKeyboard(); $("audSheet").hidden = false; };
+  document.querySelectorAll("[data-aq]").forEach((b) => b.onclick = () => { closeSheets(); talk(b.dataset.aq); });
+  $("audForm").onsubmit = (e) => { e.preventDefault(); const q = $("audIn").value.trim(); if (!q) return; $("audIn").value = ""; closeSheets(); talk("監査:" + q); };
   /* ---------------- 話しかけ(スマホが小さく読み上げ → スタックが聞き取る) ---------------- */
   ["optWake", "optSay"].forEach((id) => { const v = store.get(id); if (v != null) $(id).checked = v === "1"; $(id).onchange = () => store.set(id, $(id).checked ? "1" : "0"); });
   const wakeWord = () => (store.get("wakeWord") || "スタック").trim() || "スタック";
@@ -1288,8 +1331,9 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     return r.json().catch(() => ({ ok: false, reason: "http" + r.status }));
   }
   async function talk(raw) {
-    const text = (raw || "").trim();
+    let text = (raw || "").trim();
     if (!text || talking) return;
+    if (audOn() && !/^(監査|抜けチェック|任務報告)/.test(text)) text = "監査:" + text;   // VER 8.4: 監査モード ON の時は根拠で答える
     talking = true; $("talkGo").disabled = true;
     // iPhone はボタンを押した瞬間でないと声を出せないので、ここで声の準備をしておく
     try { if ("speechSynthesis" in window) { const p = new SpeechSynthesisUtterance(" "); p.volume = 0; speechSynthesis.speak(p); } } catch {}
