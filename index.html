@@ -75,7 +75,7 @@
     letter-spacing: .16em; color: var(--glow2); border-bottom: 1px solid var(--line); padding-bottom: 8px; margin-bottom: 10px; }
   .rx .hd .when { color: var(--dim); }
   .rx h2 { font-size: 18px; font-weight: 700; margin-bottom: 6px; text-shadow: 0 0 12px rgba(80,150,255,.55); }
-  .rx .say { font-size: 15px; line-height: 1.75; }
+  .rx .say { font-size: 15px; line-height: 1.75; white-space: pre-line; }  /* VER 8.6: 改行をそのまま(人事ファイルの自己紹介) */
   .rx .say::after { content: "▍"; color: var(--glow2); animation: blink 1s steps(2) infinite; }
   .rx .say.done::after { content: ""; }
   .rx dl { margin-top: 12px; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 14px;
@@ -599,7 +599,7 @@
 
 <script>
 /* ---- 版の自動更新: 新しい版が出ていたら自分で読み直す ---- */
-const PAGE_VER = "8.5";
+const PAGE_VER = "8.6";
 (() => {
   const v = document.getElementById("ver"); if (v) v.textContent = PAGE_VER;
   let busy = false;
