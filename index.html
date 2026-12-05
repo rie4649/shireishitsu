@@ -100,6 +100,8 @@
     background: rgba(255, 209, 102, .12); border: 1px solid rgba(255, 209, 102, .7); border-radius: 8px;
     padding: 8px 12px; margin-top: 4px; }
   .rx .viz .ccard { padding: 10px 12px; margin-bottom: 8px; border: 1px solid var(--glow); border-radius: 8px; background: rgba(61,139,255,.12); }
+  .rx .viz .ccard.pick { cursor: pointer; border-width: 2px; }
+  .rx .viz .ccard.pick:active, .rx .viz .ccard.pick:hover { background: rgba(61,139,255,.32); }
   .rx .viz .ccard .cn { font-family: var(--jp); font-size: 20px; font-weight: 700; color: #fff; margin-bottom: 6px; }
   .rx .viz .ccard .ctel { display: inline-block; font-size: 20px; font-weight: 700; color: #fff; text-decoration: none; padding: 6px 14px; margin: 2px 0 6px; border: 2px solid var(--glow); border-radius: 999px; background: rgba(61,139,255,.3); }
   .rx .viz .cad { font-size: 14px; line-height: 1.6; color: var(--ice); }
@@ -597,7 +599,7 @@
 
 <script>
 /* ---- 版の自動更新: 新しい版が出ていたら自分で読み直す ---- */
-const PAGE_VER = "8.3";
+const PAGE_VER = "8.5";
 (() => {
   const v = document.getElementById("ver"); if (v) v.textContent = PAGE_VER;
   let busy = false;
@@ -829,10 +831,17 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     const card = msg.card;
     if (card && Array.isArray(card.choices)) {
       // VER 7.0: 工場・支店がいくつもある会社は、どこか聞き直す一覧
-      box.innerHTML = `<div class="ccard"><div class="cn">${esc(card.name || "")}</div><div class="cad">どこの工場か、スタックに言ってね(例:「屋代工場」)</div></div>`
-        + card.choices.map((c) => `<div class="ccard"><div class="cn" style="font-size:16px">${esc(c.name || "")}</div>`
-          + (c.tel ? `<a class="ctel" style="font-size:16px" href="tel:${String(c.tel).replace(/[^\d+]/g, "")}">📞 ${esc(c.tel)}</a>` : "")
-          + (c.address ? `<div class="cad">📍 ${esc(c.address)}</div>` : "") + `</div>`).join("");
+      // VER 8.5: 候補を押すと、その工場・支店をそのまま聞き直す(例はやめて、押して選ぶ形に)
+      box.innerHTML = `<div class="ccard"><div class="cn">${esc(card.name || "")}</div><div class="cad">${card.choices.length}か所あるよ。下から押して選んでね。</div></div>`
+        + card.choices.map((c, i) => `<div class="ccard pick" role="button" tabindex="0" data-pick="${i}"><div class="cn" style="font-size:19px">▶ ${esc(c.label || c.name || "")}</div>`
+          + (c.label && c.label !== c.name ? `<div class="cad">${esc(c.name)}</div>` : "")
+          + (c.address ? `<div class="cad">📍 ${esc(c.address)}</div>` : "")
+          + (c.tel ? `<a class="ctel" style="font-size:16px" href="tel:${String(c.tel).replace(/[^\d+]/g, "")}">📞 ${esc(c.tel)}</a>` : "") + `</div>`).join("");
+      box.querySelectorAll("[data-pick]").forEach((el) => {
+        const go = (e) => { if (e.target.closest("a")) return; const c = card.choices[+el.dataset.pick]; if (c && c.name) talk(c.name); };
+        el.addEventListener("click", go);
+        el.addEventListener("keydown", (e) => { if (e.key === "Enter") go(e); });
+      });
       box.hidden = false; rx.classList.add("wide"); return;
     }
     if (card) {
