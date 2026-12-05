@@ -854,7 +854,7 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
       tail += cons.length ? `<div class="csec">契約 ${cons.length}件</div><div class="tbl"><table><thead><tr><th>品目</th><th>処分先</th><th>内容</th><th>メモ</th></tr></thead><tbody>`
         + cons.map((r) => `<tr>${(r || []).map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("") + `</tbody></table></div>` : `<div class="csec">契約の登録なし</div>`;
       const ph = card.phone || [];
-      if (ph.length) tail += `<div class="csec">最近の電話依頼</div>` + ph.map((x) => `<div class="cad">${esc(x["日"] || "")} ${esc(x["用件"] || "")}(${esc(x["状態"] || "")}) ${esc(x["メモ"] || "")}</div>`).join("");
+      if (ph.length) tail += `<div class="csec">最近の電話依頼</div>` + ph.map((x) => `<div class="cad">${esc(x["日"] || "")} ${esc(x["用件"] || "")}(${esc(x["状態"] || "")})${x["引き取り予定"] ? ` 🚚引き取り ${esc(x["引き取り予定"])}` : ""} ${esc(x["メモ"] || "")}</div>`).join("");
       if ((card.others || []).length) tail += `<div class="csec">ほかの候補</div><div class="cad">${card.others.map(esc).join(" / ")}</div>`;
       box.innerHTML = head + tail; box.hidden = false; rx.classList.add("wide");
     }
