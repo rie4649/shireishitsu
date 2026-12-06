@@ -188,6 +188,24 @@
   .sx .rep { border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; margin-bottom: 8px; background: rgba(4,14,36,.6); }
   .sx .rep dt { font-family: var(--mono); font-size: 10px; letter-spacing: .14em; color: var(--glow2); margin-top: 8px; }
   .sx .rep dd { font-size: 15px; line-height: 1.7; color: var(--ice); }
+  /* 月の任務報告(VER 9.4) */
+  .mr .nav { display: flex; gap: 6px; align-items: center; justify-content: space-between; margin: 4px 0 10px; }
+  .mr .nav b { font-size: 17px; color: var(--ice); }
+  .mr .kp { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 8px; }
+  .mr .kp div { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; background: rgba(4,14,36,.6); }
+  .mr .kp b { display: block; font-family: var(--mono); font-size: 26px; color: var(--glow2); line-height: 1.1; }
+  .mr .kp b.warn { color: #ffab40; } .mr .kp span { font-size: 12px; color: var(--ice); opacity: .8; }
+  .mr h4 { margin: 14px 0 4px; font-size: 15px; color: var(--ice); border-top: 1px solid var(--line); padding-top: 10px; }
+  .mr h4 small { font-size: 11px; color: #6be3a4; border: 1px solid #6be3a4; border-radius: 3px; padding: 0 5px; margin-left: 6px; }
+  .mr p { margin: 4px 0; font-size: 14px; line-height: 1.6; color: var(--ice); }
+  .mr .nt { font-size: 12px; opacity: .75; }
+  .mr table { width: 100%; border-collapse: collapse; font-size: 13px; color: var(--ice); }
+  .mr td, .mr th { border-bottom: 1px solid var(--line); padding: 5px 6px; text-align: left; vertical-align: top; }
+  .mr th { font-size: 11px; opacity: .75; } .mr td.n { text-align: right; white-space: nowrap; }
+  .mr tr.hot td { color: #ff6b6b; } .mr tr.warn td { color: #ffab40; } .mr tr.ok td:last-child { color: #6be3a4; }
+  .mr .br { display: grid; grid-template-columns: 7.5em 1fr 4em; gap: 6px; align-items: center; font-size: 13px; color: var(--ice); margin: 3px 0; }
+  .mr .br i { display: block; height: 10px; background: var(--glow2); border-radius: 2px; } .mr .br i.warn { background: #ffab40; }
+  .mr .br em { font-style: normal; text-align: right; }
   .sheet .in {
     width: min(560px, 100%); max-height: 80vh; overflow-y: auto;
     background: #050d22; border: 1px solid var(--line); border-bottom: 0; border-radius: 10px 10px 0 0;
@@ -710,7 +728,7 @@
 
 <script>
 /* ---- 版の自動更新: 新しい版が出ていたら自分で読み直す ---- */
-const PAGE_VER = "9.3";
+const PAGE_VER = "9.4";
 (() => {
   const v = document.getElementById("ver"); if (v) v.textContent = PAGE_VER;
   let busy = false;
@@ -1391,8 +1409,10 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
         ${row("司令室との接続", $("link").textContent === "ONLINE" ? "正常" : "確認中")}
         ${row("上田の天気", wx)}
         ${row("今日の通信", `${today.length}件(質問 ${asked}件)`)}</dl>
-        <button class="chip say" type="button" id="repAsk">▶ スタックに報告してもらう(ISOの確認事項つき)</button>`;
+        <button class="chip say" type="button" id="repAsk">▶ スタックに報告してもらう(ISOの確認事項つき)</button>
+        <button class="chip say" type="button" id="repMonth">▶ 月の任務報告(先月のまとめ)</button>`;
       $("repAsk").onclick = () => { closeSheets(); talk("任務報告して"); };
+      $("repMonth").onclick = () => openMonthly();
     };
     render("取得中…");
     try {
@@ -1401,6 +1421,51 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     } catch { render("取得できませんでした"); }
   }
   $("secBtn").onclick = openReport;
+  /* ---------------- 月の任務報告(VER 9.4): スタックが毎月はじめに作る先月のまとめ。ISO管理と同じデータ ---------------- */
+  const REPORT_URL = "https://stack-brain-660948285864.asia-northeast1.run.app/report";
+  const ymAdd = (ym, n) => { const d = new Date(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; };
+  const lastYm = () => { const j = jst(); return ymAdd(`${j.getFullYear()}-${String(j.getMonth() + 1).padStart(2, "0")}`, -1); };
+  let mrYm = null;
+  async function openMonthly(ym) {
+    mrYm = ym || mrYm || lastYm();
+    const body = $("secBody");
+    const nav = `<div class="nav"><button class="chip" type="button" id="mrPrev">◀ 前の月</button><b>${esc(mrYm.replace("-", "年"))}月</b>
+      <button class="chip" type="button" id="mrNext" ${mrYm >= lastYm() ? "disabled" : ""}>次の月 ▶</button></div>`;
+    const bind = () => { $("mrPrev").onclick = () => openMonthly(ymAdd(mrYm, -1)); $("mrNext").onclick = () => openMonthly(ymAdd(mrYm, 1)); };
+    body.innerHTML = `<div class="mr">${nav}<p>スタックに聞いています…</p></div>`; bind();
+    let r = null;
+    try {
+      const res = await fetch(REPORT_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: TOPIC, month: mrYm }) });
+      r = await res.json();
+    } catch { r = null; }
+    if (!r || r.month !== mrYm || !r.sections) {
+      body.innerHTML = `<div class="mr">${nav}<p>この月の報告はまだないのよ。スタックが寝ていたら、少しあとでもう一度開いてね。</p></div>`; bind(); return;
+    }
+    const lv = (x) => ["hot", "warn", "ok"].includes(x) ? x : "";
+    const sec = (s) => {
+      let h = `<h4>${esc(s.title || "")}${s.iso ? `<small>ISO ${esc(s.iso)}</small>` : ""}</h4>`;
+      if (s.lead) h += `<p>${esc(s.lead)}</p>`;
+      const t = s.table;
+      if (t && t.rows && t.rows.length) {
+        const num = new Set(t.num || []);
+        h += `<table><tr>${(t.cols || []).map((c, i) => `<th${num.has(i) ? ' style="text-align:right"' : ""}>${esc(c)}</th>`).join("")}</tr>` +
+          t.rows.map((row, k) => `<tr class="${lv((t.levels || [])[k])}">${row.map((c, i) => `<td${num.has(i) ? ' class="n"' : ""}>${esc(c)}</td>`).join("")}</tr>`).join("") + "</table>";
+      }
+      if (s.bars && s.bars.length) {
+        const mx = Math.max(1, ...s.bars.map((b) => +b.value || 0));
+        h += s.bars.map((b) => `<div class="br"><span>${esc(b.label)}</span><i class="${lv(b.level)}" style="width:${Math.max(2, (+b.value || 0) / mx * 100)}%"></i><em>${esc(b.text ?? b.value)}</em></div>`).join("");
+      }
+      (s.notes || []).forEach((n) => { h += `<p class="nt">${esc(n)}</p>`; });
+      return h;
+    };
+    body.innerHTML = `<div class="mr">${nav}
+      <div class="kp">${(r.kpi || []).map((k) => `<div><b class="${lv(k.level)}">${esc(k.value)}</b><span>${esc(k.label)}${k.note ? `(${esc(k.note)})` : ""}</span></div>`).join("")}</div>
+      ${(r.sections || []).map(sec).join("")}
+      <p class="nt">${esc(r.source || "")}・作った日時 ${esc(r.made || "")}</p>
+      <button class="chip say" type="button" id="mrSay">▶ スタックの一言を聞く</button></div>`;
+    bind();
+    $("mrSay").onclick = () => { if (r.voice) speakAloud(r.voice); };
+  }
   /* ---------------- 話しかけ(スマホが小さく読み上げ → スタックが聞き取る) ---------------- */
   ["optWake", "optSay"].forEach((id) => { const v = store.get(id); if (v != null) $(id).checked = v === "1"; $(id).onchange = () => store.set(id, $(id).checked ? "1" : "0"); });
   const wakeWord = () => (store.get("wakeWord") || "スタック").trim() || "スタック";
