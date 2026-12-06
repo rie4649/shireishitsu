@@ -710,7 +710,7 @@
 
 <script>
 /* ---- 版の自動更新: 新しい版が出ていたら自分で読み直す ---- */
-const PAGE_VER = "9.2";
+const PAGE_VER = "9.3";
 (() => {
   const v = document.getElementById("ver"); if (v) v.textContent = PAGE_VER;
   let busy = false;
@@ -1084,8 +1084,9 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
       };
       el.querySelector(".del").onclick = () => {
         const log = getLog(), i = log.findIndex((x) => x.id === el.dataset.id); if (i < 0) return;
-        const gone = getGone(); gone.push(log[i].id); store.set("logGone", JSON.stringify(gone.slice(-300)));
-        log.splice(i, 1); store.set("stackLog", JSON.stringify(log)); renderLog();
+        const id = log[i].id;
+        logDelLocal(id); renderLog();
+        if (!/^(local|convo)/.test(id)) syncSend({ sync: "logdel", id });   // VER 9.3: ほかの司令室でも消す
       };
     });
   }
@@ -1098,9 +1099,28 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     if (Date.now() > clearArm) { clearArm = Date.now() + 4000; $("logClear").textContent = "もう一回押すと全部消すよ"; return; }
     clearArm = 0;
     // 消したものが頭脳サーバーから読み直されて戻らないよう、消した時刻より前の受信は表示しない
-    store.set("stackLog", "[]"); store.set("logClearedAt", String(Date.now()));
+    const at = Date.now();
+    store.set("stackLog", "[]"); store.set("logClearedAt", String(at));
     renderLog(); $("logClear").textContent = "消去したよ";
+    syncSend({ sync: "logclear", at });   // VER 9.3: ほかの司令室でも全部消す
   };
+  /* VER 9.3: LOG・NOW DANGER の「消去」を、司令室を開いている全員の画面にそろえる(無料の中継 ntfy で「消した」印だけ送る。料金・読み取りは増えない) */
+  function logDelLocal(id) {
+    const gone = getGone(); if (!gone.includes(id)) { gone.push(id); store.set("logGone", JSON.stringify(gone.slice(-300))); }
+    store.set("stackLog", JSON.stringify(getLog().filter((x) => x.id !== id)));
+  }
+  function syncSend(obj) { try { publish(obj).catch(() => {}); } catch {} }
+  function applySync(j) {
+    if (!j || !j.sync) return false;
+    if (j.sync === "logdel" && j.id) logDelLocal(String(j.id));
+    else if (j.sync === "logclear" && j.at) {
+      if (+j.at > +(store.get("logClearedAt") || 0)) store.set("logClearedAt", String(+j.at));
+      store.set("stackLog", JSON.stringify(getLog().filter((x) => (x.time || 0) >= +j.at)));
+    } else if (j.sync === "dzdel" && j.id) { const g = getDzGone(); if (!g.includes(j.id)) { g.push(j.id); setDzGone(g); } try { renderDanger(); dzButton(); } catch {} }
+    else return true;
+    if (!$("logSheet").hidden) renderLog();
+    return true;
+  }
 
   /* ---------------- VER 7.6: NOW DANGER(本日の要注意) ----------------
      平日の朝、頭脳サーバーがデータの照合だけで作って <通信キー>-danger.json に置く(14日分)。
@@ -1167,7 +1187,7 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     $("dzBack").hidden = all.length === live.length;
     $("dzList").querySelectorAll(".dzi").forEach((el) => {
       el.querySelector(".bd").onclick = () => el.classList.toggle("open");
-      el.querySelector(".del").onclick = () => { const g = getDzGone(); g.push(el.dataset.id); setDzGone(g); renderDanger(); dzButton(); };
+      el.querySelector(".del").onclick = () => { const g = getDzGone(); g.push(el.dataset.id); setDzGone(g); renderDanger(); dzButton(); syncSend({ sync: "dzdel", id: el.dataset.id }); };
     });
   }
   function openDanger(day) {
@@ -1216,8 +1236,10 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     try { const j = JSON.parse(body); if (j && typeof j === "object") m = j; else m = { text: String(j) }; } catch { m = { text: body }; }
     return { id: n.id, time: (n.time || Date.now() / 1000) * 1000, title: m.title || n.title || "", text: m.text || "", data: m.data || null };
   }
+  const syncOf = (n) => { try { const j = JSON.parse(n.message || ""); return j && j.sync ? j : null; } catch { return null; } };
   function receive(n, live) {
     if (n.event && n.event !== "message") return;
+    const sj = syncOf(n); if (sj) { applySync(sj); return; }   // VER 9.3: 消去の合図
     const m = normalize(n);
     if (addLog(m) && live) show(m);
   }
@@ -1230,7 +1252,7 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
       if (!r.ok) return;
       const lines = (await r.text()).trim().split("\n").filter(Boolean).map((l) => JSON.parse(l));
       let latest = null;
-      for (const n of lines) { if (n.event !== "message") continue; const m = normalize(n); addLog(m); if (!latest || m.time > latest.time) latest = m; }
+      for (const n of lines) { if (n.event !== "message") continue; const sj = syncOf(n); if (sj) { applySync(sj); continue; } const m = normalize(n); addLog(m); if (!latest || m.time > latest.time) latest = m; }
       if (latest && Date.now() - latest.time < 10 * 60000) show(latest);
     } catch {}
   }
