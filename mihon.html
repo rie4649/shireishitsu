@@ -1,0 +1,2419 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>司令室</title>
+<meta name="theme-color" content="#02040b">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="司令室">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+  /* =========================================================
+     スタック司令室  ver 2.0
+     ふだんは背景だけ。スタックから通信が届いたら中央に出る。
+     ========================================================= */
+  :root {
+    --void: #02040b;
+    --glow: #3d8bff;
+    --glow2: #7fb6ff;
+    --ice: #cfe3ff;
+    --dim: #6f8fbf;
+    --warn: #ffcf7a;
+    --line: rgba(120, 175, 255, .28);
+    --mono: "Share Tech Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+    --jp: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body { background: var(--void); color: var(--ice); font-family: var(--jp); overflow: hidden; -webkit-tap-highlight-color: transparent; }
+  canvas#bg { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+  .app {
+    position: fixed; inset: 0;
+    padding-top: calc(12px + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    display: grid; grid-template-rows: auto 1fr auto auto; grid-template-columns: minmax(0, 1fr); gap: 10px; pointer-events: none;
+  }
+  .app > * { pointer-events: auto; }
+  .app.locked { visibility: hidden; }
+  .topbar { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+    font-family: var(--mono); font-size: 12px; letter-spacing: .14em; color: var(--dim); }
+  .topbar .tag { color: var(--ice); white-space: nowrap; }
+  .topbar .tag b { color: var(--glow); font-weight: 400; }
+  .topbar .sub { margin-top: 4px; font-size: 10px; }
+  .clock { text-align: right; font-variant-numeric: tabular-nums; }
+  .clock .t { color: var(--ice); font-size: 15px; }
+  #link.on { color: var(--glow2); } #link.off { color: var(--warn); }
+
+  /* ---------- 中央: 受信パネル ---------- */
+  .center { display: flex; align-items: center; justify-content: center; min-height: 0; pointer-events: none; }
+  .rx {
+    z-index: 2;
+    pointer-events: auto; width: min(560px, 100%); max-height: 100%; overflow-y: auto;
+    background: linear-gradient(180deg, rgba(8, 24, 58, .86), rgba(3, 10, 28, .9));
+    border: 1px solid var(--line); border-radius: 6px; position: relative;
+    box-shadow: 0 0 40px rgba(40,110,255,.25), 0 0 60px rgba(40,110,255,.15) inset;
+    padding: 14px 18px 14px;
+    opacity: 0; transform: scale(.96); filter: blur(4px);
+    transition: opacity .5s, transform .5s, filter .5s; visibility: hidden;
+  }
+  .rx.show { opacity: 1; transform: none; filter: none; visibility: visible; }
+  .rx::before, .rx::after { content: ""; position: absolute; width: 14px; height: 14px; border: 2px solid var(--glow2); }
+  .rx::before { top: -2px; left: -2px; border-right: 0; border-bottom: 0; }
+  .rx::after { bottom: -2px; right: -2px; border-left: 0; border-top: 0; }
+  .rx .hd { display: flex; justify-content: space-between; gap: 8px; font-family: var(--mono); font-size: 11px;
+    letter-spacing: .16em; color: var(--glow2); border-bottom: 1px solid var(--line); padding-bottom: 8px; margin-bottom: 10px; }
+  .rx .hd .when { color: var(--dim); }
+  .rx h2 { font-size: 18px; font-weight: 700; margin-bottom: 6px; text-shadow: 0 0 12px rgba(80,150,255,.55); }
+  .rx .say { font-size: 15px; line-height: 1.75; white-space: pre-line; }  /* VER 8.6: 改行をそのまま(人事ファイルの自己紹介) */
+  .rx .say::after { content: "▍"; color: var(--glow2); animation: blink 1s steps(2) infinite; }
+  .rx .say.done::after { content: ""; }
+  .rx dl { margin-top: 12px; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 14px;
+    border-top: 1px dashed var(--line); padding-top: 10px; }
+  .rx dt { color: var(--dim); font-size: 12px; padding-top: 2px; white-space: nowrap; }
+  .rx dd { font-family: var(--jp); }
+  .rx dd.num { font-family: var(--mono); font-size: 16px; color: #e6f1ff; }
+  .rx .x { position: absolute; top: 6px; right: 8px; }
+  .rx .hd { padding-right: 22px; }
+  .rx .viz { margin-top: 12px; }
+  .rx .viz .map { height: min(42vh, 340px); border: 1px solid var(--line); border-radius: 4px; background: #061027; }
+  .rx .viz .map .leaflet-tile-pane { filter: invert(1) hue-rotate(195deg) brightness(.9) contrast(.9) saturate(.6); }
+  .rx .viz .maplink { display: inline-block; margin-top: 6px; font-size: 12px; color: var(--glow2); }
+  .rx .viz .tbl { overflow-x: auto; max-height: 46vh; border: 1px solid var(--line); border-radius: 4px; }
+  .rx .viz table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  .rx .viz th { position: sticky; top: 0; background: #0a1c44; color: var(--glow2); font-family: var(--mono); font-weight: 400; letter-spacing: .06em; text-align: left; padding: 6px 8px; white-space: nowrap; }
+  .rx .viz td { padding: 6px 8px; border-top: 1px solid rgba(120,175,255,.14); vertical-align: top; }
+  .rx .viz tr:nth-child(even) td { background: rgba(61,139,255,.06); }
+  .rx .viz .msg { font-size: 12px; color: var(--warn); }
+  /* VER 7.2: 注意書きははっきり見える大きさと色に(川村さん「見にくい」) */
+  .rx .links .lknote { width: 100%; font-size: 15px; font-weight: 700; line-height: 1.5; color: #ffd166;
+    background: rgba(255, 209, 102, .12); border: 1px solid rgba(255, 209, 102, .7); border-radius: 8px;
+    padding: 8px 12px; margin-top: 4px; }
+  .rx .viz .ccard { padding: 10px 12px; margin-bottom: 8px; border: 1px solid var(--glow); border-radius: 8px; background: rgba(61,139,255,.12); }
+  .rx .viz .ccard.pick { cursor: pointer; border-width: 2px; }
+  .rx .viz .ccard.pick:active, .rx .viz .ccard.pick:hover { background: rgba(61,139,255,.32); }
+  .rx .viz .ccard .cn { font-family: var(--jp); font-size: 20px; font-weight: 700; color: #fff; margin-bottom: 6px; }
+  .rx .viz .ccard .ctel { display: inline-block; font-size: 20px; font-weight: 700; color: #fff; text-decoration: none; padding: 6px 14px; margin: 2px 0 6px; border: 2px solid var(--glow); border-radius: 999px; background: rgba(61,139,255,.3); }
+  .rx .viz .cad { font-size: 14px; line-height: 1.6; color: var(--ice); }
+  .rx .viz .csec { margin: 10px 0 4px; font-family: var(--mono); font-size: 11px; letter-spacing: .12em; color: var(--glow2); }
+  .rx.wide { width: min(820px, 100%); }
+  .rx .bar { height: 2px; background: var(--glow); margin-top: 12px; transform-origin: left; }
+  @keyframes blink { 50% { opacity: .2; } }
+
+  /* ---------- 下: スタックと状態 ---------- */
+  .bottom { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+  .status { font-family: var(--mono); font-size: 11px; letter-spacing: .14em; color: var(--dim); line-height: 1.9; }
+  .status .st::before { content: "●"; margin-right: 6px; color: var(--glow2); animation: blink 1.6s steps(2) infinite; }
+  .btns { display: flex; gap: 8px; margin-top: 6px; }
+  .stack { width: 86px; flex: 0 0 auto; cursor: pointer; background: none; border: 0; padding: 0; color: inherit; }
+  .stack .chara { position: relative; display: block; }
+  .stack .chara img { width: 100%; height: auto; display: block; filter: drop-shadow(0 0 10px rgba(61,139,255,.55)); -webkit-user-drag: none; user-select: none; pointer-events: none; }
+  .stack .mouth { position: absolute; left: 43.84%; width: 11.71%; top: 40.81%; height: 3.9%;
+    background: radial-gradient(ellipse at 50% 85%, #3a2a2a 0%, #0b0b0d 60%); border-radius: 12% 12% 50% 50% / 18% 18% 82% 82%;
+    transform-origin: 50% 0; transition: transform .07s; }
+  .stack .cap { font-family: var(--mono); font-size: 9px; letter-spacing: .14em; color: var(--dim); text-align: center; margin-top: 2px; }
+
+  button.btn, button.chip {
+    font-family: var(--jp); color: var(--ice); cursor: pointer;
+    background: rgba(61,139,255,.16); border: 1px solid var(--glow); border-radius: 4px;
+  }
+  button.btn { font-size: 14px; padding: 8px 16px; }
+  button.chip { font-family: var(--mono); font-size: 11px; letter-spacing: .12em; padding: 5px 10px; background: rgba(4,14,36,.7); border-color: var(--line); color: var(--glow2); }
+  button:active { background: rgba(61,139,255,.35); }
+  button, input, label { touch-action: manipulation; }
+  button:disabled { opacity: .45; }
+  button.micbig { display: flex; align-items: center; justify-content: center; gap: 10px; width: min(48vw, 260px); min-height: 58px; margin: 6px 0 8px;
+    font-family: var(--jp); font-size: 19px; font-weight: 700; letter-spacing: .06em; color: #fff; cursor: pointer;
+    background: rgba(61,139,255,.22); border: 2px solid var(--glow); border-radius: 12px; box-shadow: 0 0 14px rgba(61,139,255,.35); }
+  [hidden] { display: none !important; }
+  .askrow { display: flex; gap: 8px; align-items: stretch; margin: 6px 0 8px; }
+  .askrow button.micbig { margin: 0; }
+  button.kbbtn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 64px; padding: 4px 8px;
+    font-size: 20px; color: var(--glow2); background: rgba(4,14,36,.7); border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+  button.kbbtn span { font-size: 10px; letter-spacing: 0; font-family: var(--jp); }
+  button.kbbtn.on { border-color: var(--glow); color: #fff; background: rgba(61,139,255,.35); }
+  /* VER 6.2: 声で聞く・文字で聞くを同じ大きさに */
+  .askrow button.micbig, .askrow button.kbbtn { width: 220px; min-width: 0; min-height: 58px; flex: 0 1 220px; }
+  /* VER 6.5: スマホでスタックの顔が右で切れないよう、ボタンは残りの幅に合わせて縮む */
+  .bottom .status { flex: 1 1 auto; min-width: 0; }
+  @media (max-width: 520px) {
+    .askrow #micBtn, .askrow #kbBtn { flex: 1 1 0; width: auto; font-size: 15px; gap: 5px; padding: 0 4px; letter-spacing: 0; white-space: nowrap; }
+    .askrow #kbBtn span, .askrow #micBtn span { font-size: 15px; letter-spacing: 0; white-space: nowrap; }
+    .askrow #micBtn .dot { width: 9px; height: 9px; }
+  }
+  @media (max-width: 380px) {
+    .askrow #micBtn .dot { display: none; }
+    .btns { gap: 5px; } .btns button.chip { padding: 5px 7px; letter-spacing: .06em; } #homeAdd .hl { display: none; }
+    .askrow #micBtn, .askrow #kbBtn, .askrow #kbBtn span, .askrow #micBtn span { font-size: 13px; }
+  }
+  .askrow button.kbbtn { flex-direction: row; gap: 8px; padding: 0 10px; font-family: var(--jp); font-size: 19px; font-weight: 700;
+    letter-spacing: .06em; color: #fff; background: rgba(61,139,255,.22); border: 2px solid var(--glow); border-radius: 12px; box-shadow: 0 0 14px rgba(61,139,255,.35); }
+  .askrow button.kbbtn span { font-size: 19px; letter-spacing: .06em; }
+  .askrow button.kbbtn.on { background: rgba(61,139,255,.45); }
+  /* VER 8.7: 自己紹介・会社案内ボタン(川村さんが押すと、司令室を開いている全員の画面に同時に出る。AIなし) */
+  .introrow { display: flex; gap: 8px; margin: 0 0 8px; }
+  .introrow button { flex: 0 1 220px; min-width: 0; min-height: 40px; display: flex; align-items: center; justify-content: center; gap: 6px;
+    font-family: var(--jp); font-size: 15px; font-weight: 700; letter-spacing: .04em; color: #fff; cursor: pointer; white-space: nowrap;
+    background: rgba(0,200,255,.12); border: 1px solid var(--glow2); border-radius: 10px; box-shadow: 0 0 10px rgba(80,200,255,.25); }
+  .introrow button small { font-family: var(--mono); font-size: 9px; letter-spacing: .14em; color: var(--glow2); font-weight: 400; }
+  .introrow button:disabled { opacity: .5; cursor: default; }
+  @media (max-width: 520px) { .introrow button { flex: 1 1 0; font-size: 14px; padding: 0 4px; } .introrow button small { display: none; } }
+  .rx .more { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .rx .more button { flex: 1 1 0; min-height: 38px; font-family: var(--jp); font-size: 14px; font-weight: 700; color: #fff; cursor: pointer;
+    background: rgba(61,139,255,.25); border: 1px solid var(--glow); border-radius: 8px; }
+  .rx .more button.sub { flex: 0 1 auto; padding: 0 12px; background: rgba(4,14,36,.7); border-color: var(--line); color: var(--glow2); font-weight: 400; }
+  button.micbig .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--dim); flex: none; }
+  button.micbig.on { background: rgba(255,70,90,.30); border-color: #ff5a6e; box-shadow: 0 0 20px rgba(255,90,110,.65); }
+  button.micbig.on .dot { background: #ff5a6e; box-shadow: 0 0 10px #ff5a6e; animation: micblink 1.2s infinite; }
+  @keyframes micblink { 50% { opacity: .3; } }
+  button.chip.on { background: rgba(61,139,255,.45); color: #fff; border-color: var(--glow); box-shadow: 0 0 12px rgba(61,139,255,.6); }
+  .heard { color: var(--glow2); font-size: 12px; min-height: 1.2em; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 60vw; }
+  button.ghost { background: none; border: 0; color: var(--dim); font-size: 18px; cursor: pointer; }
+
+  /* ---------- 引き出し(LOG / 設定) ---------- */
+  .sheet { position: fixed; inset: 0; z-index: 8; background: rgba(1,3,9,.7); display: flex; align-items: flex-end; justify-content: center; }
+  .sheet[hidden] { display: none; }
+  /* VER 6.3: 本日の任務報告 */
+  .sx .say { margin-top: 6px; font-size: 12px; padding: 6px 10px; width: 100%; }
+  .sx .rep { border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; margin-bottom: 8px; background: rgba(4,14,36,.6); }
+  .sx .rep dt { font-family: var(--mono); font-size: 10px; letter-spacing: .14em; color: var(--glow2); margin-top: 8px; }
+  .sx .rep dd { font-size: 15px; line-height: 1.7; color: var(--ice); }
+  .sheet .in {
+    width: min(560px, 100%); max-height: 80vh; overflow-y: auto;
+    background: #050d22; border: 1px solid var(--line); border-bottom: 0; border-radius: 10px 10px 0 0;
+    padding: 14px 18px calc(18px + env(safe-area-inset-bottom, 0px));
+  }
+  .sheet .hd { display: flex; justify-content: space-between; align-items: center; font-family: var(--mono);
+    letter-spacing: .16em; font-size: 12px; color: var(--glow2); margin-bottom: 10px; }
+  .log-item { border-top: 1px solid var(--line); padding: 10px 0; cursor: pointer; }
+  .log-item .w { font-family: var(--mono); font-size: 11px; color: var(--dim); }
+  .log-item .s { font-size: 14px; line-height: 1.6; margin-top: 2px; }
+  .empty { color: var(--dim); font-size: 13px; padding: 12px 0; }
+  .set p { font-size: 13px; line-height: 1.75; color: var(--ice); margin-bottom: 10px; }
+  .set .key { font-family: var(--mono); font-size: 14px; word-break: break-all; user-select: all;
+    background: rgba(2,8,22,.8); border: 1px dashed var(--glow2); padding: 10px; border-radius: 4px; margin: 6px 0 10px; }
+  .set .row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .note { min-height: 1.4em; font-size: 13px; color: var(--warn); margin-top: 6px; }
+
+  /* ---------- 合言葉ゲート ---------- */
+  .gate { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at center, rgba(6,18,42,.55), rgba(2,4,11,.92)); padding: 16px; }
+  .gate[hidden] { display: none; }
+  .gate .box { width: min(360px, 100%); text-align: center; }
+  .gate .k { font-family: var(--mono); letter-spacing: .3em; font-size: 12px; color: var(--glow2); margin-bottom: 14px; }
+  .gate h1 { font-size: 18px; font-weight: 500; margin-bottom: 6px; }
+  .gate p { font-size: 12px; color: var(--dim); line-height: 1.7; margin-bottom: 14px; }
+  .gate input { width: 100%; font-size: 18px; text-align: center; letter-spacing: .1em; background: rgba(2,8,22,.8);
+    color: var(--ice); border: 1px solid var(--glow); border-radius: 4px; padding: 10px; margin-bottom: 10px; outline: none; font-family: var(--jp); }
+  .gate input:focus { box-shadow: 0 0 0 3px rgba(61,139,255,.3); }
+  .shake { animation: shake .35s; }
+  @keyframes shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+
+  /* ---------- 話しかけ欄 ---------- */
+  .talk { display: flex; flex-direction: column; gap: 6px; width: min(560px, 100%); min-width: 0; justify-self: center; }
+  .talk form { display: flex; gap: 8px; }
+  .talk input[type=text] { flex: 1; min-width: 0; font-size: 16px; font-family: var(--jp); color: var(--ice);
+    background: rgba(2,8,22,.85); border: 1px solid var(--line); border-radius: 4px; padding: 9px 10px; outline: none; }
+  .talk input[type=text]:focus { border-color: var(--glow); box-shadow: 0 0 0 3px rgba(61,139,255,.25); }
+  .talk .opts { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 12px; color: var(--dim); }
+  .talk .opts label { display: inline-flex; gap: 4px; align-items: center; margin-right: 6px; }
+  .talk .quick { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .talk .quick::-webkit-scrollbar { display: none; }
+  .talk .quick button { white-space: nowrap; font-family: var(--jp); letter-spacing: 0; font-size: 12px; }
+  .talk .sending { color: var(--glow2); font-family: var(--mono); font-size: 11px; letter-spacing: .12em; min-height: 1.2em; }
+
+  @media (max-width: 520px) {
+    .topbar { font-size: 10px; letter-spacing: .1em; }
+    .topbar .tag .long { display: none; }
+    .rx { padding: 12px 14px; }
+    .rx h2 { font-size: 16px; }
+    .rx .say { font-size: 14px; }
+    .stack { width: 74px; }
+  }
+
+  /* VER 5.8: 答えを画面の真ん中に。会話の時はパネルを短くして中央に置き、答えを大きく、履歴は下で小さくスクロール */
+  .rx.convo { max-height: 72%; }
+  .rx.convo .say { font-size: 18px; line-height: 1.8; padding: 6px 0 4px; text-shadow: 0 0 10px rgba(120,190,255,.35); }
+  .rx.convo dl { max-height: 15vh; overflow-y: auto; font-size: 12px; opacity: .8; border-top: 1px dashed var(--line); padding-top: 8px; }
+  @media (max-width: 520px) { .rx.convo .say { font-size: 17px; } }
+  .rx .links { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 2px; }
+  .rx .links a.lk { font-family: var(--mono); font-size: 13px; letter-spacing: .06em; color: #dff3ff; text-decoration: none;
+    border: 1px solid var(--glow); border-radius: 4px; padding: 8px 12px; background: rgba(61,139,255,.14); box-shadow: 0 0 14px rgba(61,139,255,.35); }
+  @media (prefers-reduced-motion: reduce) { .status .st::before, .rx .say::after { animation: none; } }
+
+  /* ---------- VER 5.0: 真ん中のスタンバイ表示(近未来の中核) ---------- */
+  .center { position: relative; }
+  .core { position: absolute; left: 50%; top: 50%; width: min(78vw, 46vh, 420px); aspect-ratio: 1; transform: translate(-50%, -50%);
+    display: grid; place-items: center; pointer-events: none; transition: opacity .6s, transform .6s, filter .6s; }
+  .app.rxon .core { opacity: .16; transform: translate(-50%, -50%) scale(.82); filter: blur(1px); }
+  .core .ring { position: absolute; inset: 0; border-radius: 50%; }
+  .core .r1 { border: 1px solid rgba(160,200,255,.6); box-shadow: 0 0 40px rgba(61,139,255,.25) inset, 0 0 30px rgba(61,139,255,.18); }
+  .core .r2 { inset: 7%; border: 2px dashed rgba(160,200,255,.65); animation: spin 38s linear infinite; }
+  .core .r3 { inset: 15%; border: 1px solid transparent; border-top-color: var(--glow2); border-bottom-color: rgba(127,182,255,.5);
+    filter: drop-shadow(0 0 6px var(--glow)); animation: spin 6s linear infinite reverse; }
+  .core .r4 { inset: 22%; background: conic-gradient(from 0deg, rgba(61,139,255,.0), rgba(61,139,255,.28) 12%, rgba(61,139,255,0) 13%);
+    animation: spin 4.5s linear infinite; mask: radial-gradient(circle, transparent 62%, #000 63%); -webkit-mask: radial-gradient(circle, transparent 62%, #000 63%); }
+  .core .ticks { position: absolute; inset: 3%; border-radius: 50%;
+    background: repeating-conic-gradient(rgba(127,182,255,.55) 0 .6deg, transparent .6deg 6deg);
+    mask: radial-gradient(circle, transparent 66%, #000 67%, #000 70%, transparent 71%);
+    -webkit-mask: radial-gradient(circle, transparent 66%, #000 67%, #000 70%, transparent 71%); animation: spin 120s linear infinite; }
+  .core .txt { position: relative; text-align: center; padding: 22px 26px; border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(2,6,18,.78) 0%, rgba(2,6,18,.55) 45%, rgba(2,6,18,0) 72%); }
+  .core::before { content: ""; position: absolute; inset: 24%; border-radius: 50%; background: radial-gradient(circle, rgba(2,6,18,.55), rgba(2,6,18,0) 70%); }
+  .core .big { font-family: var(--mono); font-size: clamp(30px, 9.5vw, 54px); letter-spacing: .22em; padding-left: .22em; color: #eaf3ff;
+    text-shadow: 0 0 10px rgba(127,182,255,.9), 0 0 32px rgba(61,139,255,.8); animation: breathe 3.2s ease-in-out infinite; }
+  .core .st { margin-top: 6px; font-size: clamp(15px, 4.4vw, 20px); font-weight: 700; letter-spacing: .3em; padding-left: .3em; color: #d8e8ff; text-shadow: 0 0 10px rgba(61,139,255,.9), 0 1px 2px #000; }
+  .core .st::before { content: "●"; margin-right: 8px; font-size: .7em; vertical-align: middle; animation: blink 1.6s steps(2) infinite; }
+  .core .sub2 { margin-top: 10px; font-family: var(--mono); font-size: 10px; letter-spacing: .2em; color: #9cb8e0; text-shadow: 0 1px 2px #000; }
+  .app.recv .core .big { color: #fff; text-shadow: 0 0 12px #9fd0ff, 0 0 40px #3d8bff; animation: none; }
+  .app.recv .core .r3 { animation-duration: 1.2s; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes breathe { 50% { opacity: .72; } }
+
+  /* VER 5.2 演出: 数字の羅列とグラフ(意味はない飾り)。すべての画面で出す */
+  .fx { position: absolute; inset: 0; pointer-events: none; font-family: var(--mono); color: var(--dim); }
+  .fx .h { font-size: 9px; letter-spacing: .16em; color: var(--glow2); display: flex; justify-content: space-between; gap: 6px;
+    border-bottom: 1px solid var(--line); padding-bottom: 3px; margin-bottom: 4px; }
+  .fx .h b { color: #e6f1ff; font-weight: 400; }
+  .fx pre { font: inherit; font-size: 9px; line-height: 1.38; color: rgba(127,182,255,.75); white-space: pre; overflow: hidden; margin: 0;
+    mask: linear-gradient(transparent, #000 30%, #000 80%, transparent); -webkit-mask: linear-gradient(transparent, #000 30%, #000 80%, transparent); }
+  .fx canvas { display: block; width: 100%; }
+  .fxp { position: absolute; top: 0; width: min(34%, 230px); }
+  .fxp.tl { left: 0; } .fxp.tr { right: 0; }
+  .fxp.tl pre { height: 88px; }
+  .fxp.tr canvas { height: 40px; }
+  .fxp .kv { display: flex; justify-content: space-between; font-size: 9px; margin-top: 3px; }
+  .fxp .kv b { color: #e6f1ff; font-weight: 400; }
+  .fxrow { position: absolute; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .fxrow canvas { height: 34px; }
+  .fxside { position: absolute; top: 50%; transform: translateY(-50%); width: 64px; display: none; }
+  .fxside.l { left: 0; } .fxside.r { right: 0; text-align: right; }
+  .fxside pre { height: 220px; font-size: 9px; }
+  #fxTags span { position: absolute; font-size: 9px; letter-spacing: .1em; color: #9fd0ff; text-shadow: 0 0 6px #3d8bff;
+    padding: 1px 4px; border-left: 1px solid rgba(159,208,255,.7); opacity: 0; transition: opacity .5s; white-space: nowrap; }
+  #fxTags span.on { opacity: .85; }
+  .app.rxon .fx { opacity: .3; }
+  .app.recv .fx .h { color: #fff; }
+  @media (min-width: 900px) {
+    .fx .h, .fxp .kv { font-size: 11px; } .fx pre { font-size: 11px; }
+    .fxp.tl pre { height: 150px; } .fxp.tr canvas { height: 70px; } .fxrow canvas { height: 56px; }
+    .fxrow { left: 18%; right: 18%; gap: 18px; } .fxside { display: block; width: 120px; }
+  }
+  @media (max-width: 899px) { .core { width: min(70vw, 40vh, 420px); } }
+
+  /* 決まり文句(おはよう・天気など)はいちばん下に小さく */
+  .quickbar { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; justify-content: safe center; }
+  .quickbar::-webkit-scrollbar { display: none; }
+  .quickbar button { white-space: nowrap; font-family: var(--jp); letter-spacing: 0; font-size: 12px; }
+  .app { grid-template-rows: auto 1fr auto auto; }
+  @media (prefers-reduced-motion: reduce) { .core .ring, .core .ticks, .core .big { animation: none !important; } }
+  /* VER 7.5: 回答画面を大きく(全文が一度に見える)＋ブラウン管テレビの電源ON/OFF演出 */
+  .rx, .rx.wide { width: min(1000px, 100%); }
+  .rx { max-height: 100%; padding: 16px 22px 14px;
+    background:
+      repeating-linear-gradient(180deg, rgba(150,200,255,.045) 0 1px, transparent 1px 3px),
+      linear-gradient(180deg, rgba(8, 24, 58, .9), rgba(3, 10, 28, .93)); }
+  .rx.convo { max-height: 100%; }
+  .rx .say, .rx.convo .say { font-size: clamp(18px, 2.3vw, 26px); line-height: 1.85; }
+  .rx.convo .say { text-shadow: 0 0 12px rgba(120,190,255,.45); }
+  .rx h2 { font-size: clamp(16px, 1.6vw, 20px); }
+  .rx.convo dl { max-height: 13vh; }
+  .app.rxon .fx { opacity: .12; }
+  @media (max-width: 520px) { .rx { padding: 12px 14px; } .rx .say, .rx.convo .say { font-size: 18px; line-height: 1.75; } .rx.convo dl { max-height: 11vh; } }
+  .rx.crt-on { animation: crtOn .8s cubic-bezier(.2,.75,.25,1) both; }
+  .rx.crt-off { animation: crtOff .45s cubic-bezier(.6,0,.9,.4) both; }
+  @keyframes crtOn {
+    0%   { opacity: 1; transform: scale(0, .006); filter: brightness(8) saturate(0); }
+    28%  { opacity: 1; transform: scale(1, .006); filter: brightness(7) saturate(0); }
+    50%  { transform: scale(1.01, 1.06); filter: brightness(2.6) contrast(1.4) saturate(.6); }
+    64%  { transform: scale(.995, .97); filter: brightness(1.5) hue-rotate(-8deg); }
+    76%  { transform: translateX(3px) scale(1, 1.01); filter: brightness(1.15); }
+    84%  { transform: translateX(-2px); }
+    100% { opacity: 1; transform: none; filter: none; }
+  }
+  @keyframes crtOff {
+    0%   { opacity: 1; transform: none; filter: none; }
+    45%  { opacity: 1; transform: scale(1, .006); filter: brightness(6) saturate(0); }
+    80%  { opacity: 1; transform: scale(.02, .006); filter: brightness(9) saturate(0); }
+    100% { opacity: 0; transform: scale(0, 0); filter: brightness(9); }
+  }
+  .crtfx { position: fixed; z-index: 6; pointer-events: none; display: none; }
+  .crtfx.on { display: block; }
+  .crtfx .ln { position: absolute; left: 50%; top: 50%; height: 3px; width: 100%; transform: translate(-50%, -50%) scaleX(0);
+    background: linear-gradient(90deg, transparent, #cfe8ff 8%, #fff 50%, #cfe8ff 92%, transparent); border-radius: 2px;
+    box-shadow: 0 0 12px #fff, 0 0 30px #7fb6ff, 0 0 70px #3d8bff; }
+  .crtfx.on .ln { animation: crtLine .8s ease-out both; }
+  .crtfx.off .ln { animation: crtLineOff .45s ease-in both; }
+  @keyframes crtLine { 0% { transform: translate(-50%,-50%) scaleX(0); opacity: 1; } 26% { transform: translate(-50%,-50%) scaleX(1); opacity: 1; }
+    40% { transform: translate(-50%,-50%) scaleX(1) scaleY(2.5); opacity: .9; } 60% { opacity: 0; transform: translate(-50%,-50%) scaleX(1) scaleY(.5); } 100% { opacity: 0; } }
+  @keyframes crtLineOff { 0%, 35% { opacity: 0; transform: translate(-50%,-50%) scaleX(1); } 45% { opacity: 1; transform: translate(-50%,-50%) scaleX(1); }
+    82% { opacity: 1; transform: translate(-50%,-50%) scaleX(.02); } 100% { opacity: 0; transform: translate(-50%,-50%) scaleX(0); } }
+  .crtfx .nz { position: absolute; inset: 0; opacity: 0; mix-blend-mode: screen; border-radius: 6px; overflow: hidden;
+    background: repeating-linear-gradient(180deg, rgba(200,230,255,.22) 0 1px, transparent 1px 3px); }
+  .crtfx .nz canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .55; }
+  .crtfx .nz::after { content: ""; position: absolute; left: 0; right: 0; height: 22%; top: -22%;
+    background: linear-gradient(180deg, transparent, rgba(160,210,255,.28), transparent); }
+  .crtfx.on:not(.off) .nz { animation: crtNoise 1.15s linear both; }
+  .crtfx.on:not(.off) .nz::after { animation: crtRoll 1.1s linear .3s both; }
+  @keyframes crtNoise { 0%, 24% { opacity: 0; } 32% { opacity: 1; } 60% { opacity: .7; } 100% { opacity: 0; } }
+  @keyframes crtRoll { to { top: 110%; } }
+  .crtflash { position: fixed; inset: 0; z-index: 5; pointer-events: none; opacity: 0;
+    background: radial-gradient(ellipse at center, rgba(220,238,255,.55), rgba(61,139,255,.18) 45%, transparent 75%); }
+  .crtflash.on { animation: crtFlash .8s ease-out both; }
+  @keyframes crtFlash { 0%, 30% { opacity: 0; } 42% { opacity: 1; } 100% { opacity: 0; } }
+
+  /* VER 7.6: NOW DANGER(本日の要注意)と、LOG の「消去」ボタン・全文表示 */
+  :root { --red: #ff3b4e; --amber: #ffb547; }
+  .topbar { align-items: center; }
+  /* VER 7.7: 本日の要注意は上のまんなかに大きく。ふだんは黄色、新しく届いたら赤く点滅、読んだら黄色に戻る(川村さん) */
+  .app { grid-template-rows: auto auto 1fr auto auto; }
+  .topbar .sub { white-space: nowrap; }
+  .dzrow { display: flex; justify-content: center; pointer-events: none; }
+  button.dz { pointer-events: auto; position: relative; display: flex; align-items: center; gap: 14px; cursor: pointer;
+    width: min(620px, 100%); padding: 12px 18px; color: #1a1200; text-align: left;
+    background: repeating-linear-gradient(-45deg, rgba(0,0,0,.10) 0 14px, transparent 14px 28px), linear-gradient(180deg, #ffd84a, #f5b400);
+    border: 2px solid #ffe680; border-radius: 4px; box-shadow: 0 0 22px rgba(255,200,40,.55);
+    clip-path: polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px); }
+  button.dz .tri { width: 0; height: 0; border-left: 17px solid transparent; border-right: 17px solid transparent; border-bottom: 30px solid #1a1200; position: relative; flex: none; }
+  button.dz .tri::after { content: "!"; position: absolute; left: -4px; top: 9px; font: 700 18px/1 var(--mono); color: #ffd84a; }
+  button.dz .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  button.dz b { font: 400 24px/1.05 var(--mono); letter-spacing: .22em; color: #1a1200; white-space: nowrap; }
+  button.dz .sub { font: 700 14px/1.3 var(--jp); letter-spacing: .04em; color: #3a2a00; }
+  button.dz .n { flex: none; min-width: 56px; text-align: center; font: 400 30px/1 var(--mono); color: #ffd84a; background: #1a1200; border-radius: 3px; padding: 7px 8px; }
+  button.dz .n small { display: block; font: 700 10px/1 var(--jp); color: #ffd84a; margin-top: 3px; letter-spacing: .1em; }
+  /* 新しく届いた(まだ読んでいない): 赤く点滅 */
+  button.dz.hot { color: #fff; border-color: #ff8a96;
+    background: repeating-linear-gradient(-45deg, rgba(0,0,0,.16) 0 14px, transparent 14px 28px), linear-gradient(180deg, #ff4258, #c80c22);
+    animation: dzflash 1s steps(1) infinite; }
+  button.dz.hot b, button.dz.hot .sub { color: #fff; } button.dz.hot .tri { border-bottom-color: #fff; } button.dz.hot .tri::after { color: #d0102a; }
+  button.dz.hot .n { background: #fff; color: #d0102a; } button.dz.hot .n small { color: #d0102a; }
+  @keyframes dzflash { 0% { filter: none; box-shadow: 0 0 34px rgba(255,40,60,.95); } 50% { filter: brightness(.55); box-shadow: 0 0 6px rgba(255,40,60,.3); } }
+  @media (max-width: 520px) { button.dz { padding: 10px 12px; gap: 10px; } button.dz b { font-size: 19px; letter-spacing: .14em; } button.dz .sub { font-size: 12px; }
+    button.dz .n { font-size: 24px; min-width: 48px; } button.dz .tri { border-left-width: 14px; border-right-width: 14px; border-bottom-width: 25px; } button.dz .tri::after { top: 7px; font-size: 15px; } }
+
+  .sheet.dzs { align-items: center; padding: 16px; background: rgba(12,0,4,.72); }
+  .dzs .in { width: min(820px, 100%); max-height: 88vh; border-radius: 4px; border: 1px solid var(--red); padding: 0 0 14px;
+    background: repeating-linear-gradient(180deg, rgba(255,80,90,.04) 0 1px, transparent 1px 3px), linear-gradient(180deg, #16030a, #070209 70%);
+    box-shadow: 0 0 40px rgba(255,59,78,.35); }
+  .dzs .stripe { height: 10px; background: repeating-linear-gradient(-45deg, var(--red) 0 12px, #1a0004 12px 24px); opacity: .85; }
+  .dzs .hd { padding: 12px 16px 4px; margin: 0; color: #ffd9dd; }
+  .dzs .hd .tt { font-size: 20px; letter-spacing: .32em; color: #fff; text-shadow: 0 0 14px var(--red); }
+  .dzs .hd .tt small { display: block; font-family: var(--jp); letter-spacing: .1em; font-size: 12px; color: #ffb3bb; text-shadow: none; margin-top: 2px; }
+  .dzs .meta { padding: 0 16px 8px; font-family: var(--mono); font-size: 11px; letter-spacing: .1em; color: #c98a92; display: flex; gap: 12px; flex-wrap: wrap; }
+  .dzs .meta b { color: #fff; font-weight: 400; }
+  .dzs .days { display: flex; gap: 6px; overflow-x: auto; padding: 0 16px 10px; scrollbar-width: none; }
+  .dzs .days::-webkit-scrollbar { display: none; }
+  .dzs .days button { flex: none; font-family: var(--mono); font-size: 11px; letter-spacing: .08em; padding: 4px 9px; cursor: pointer;
+    background: rgba(40,4,12,.8); color: #ffb3bb; border: 1px solid rgba(255,59,78,.4); border-radius: 2px; }
+  .dzs .days button.on { background: var(--red); color: #fff; border-color: var(--red); }
+  .dzs #dzList { padding: 0 16px; }
+  .dzi { display: flex; align-items: stretch; gap: 0; border: 1px solid rgba(255,59,78,.35); border-left: 4px solid var(--red); margin-bottom: 8px; background: rgba(30,3,10,.7); }
+  .dzi.amber { border-color: rgba(255,181,71,.35); border-left-color: var(--amber); background: rgba(30,18,3,.6); }
+  .dzi .bd { flex: 1; min-width: 0; padding: 9px 12px; cursor: pointer; }
+  .dzi .k { font-family: var(--mono); font-size: 10px; letter-spacing: .16em; color: #ff8d98; }
+  .dzi.amber .k { color: var(--amber); }
+  .dzi .t { font-size: 15px; line-height: 1.55; color: #fff; margin-top: 1px; }
+  .dzi .more { display: none; margin-top: 8px; font-size: 14px; line-height: 1.8; color: #ffe6e8; }
+  .dzi.open .more { display: block; }
+  .dzi .more dl { display: grid; grid-template-columns: max-content 1fr; gap: 3px 12px; margin-top: 8px; font-size: 13px; }
+  .dzi .more dt { color: #ff9aa4; font-family: var(--mono); font-size: 11px; letter-spacing: .08em; padding-top: 2px; }
+  .dzi .more dd { color: #fff; word-break: break-word; }
+  .dzi .more .tbl { overflow-x: auto; max-height: 40vh; margin-top: 8px; border: 1px solid rgba(255,59,78,.3); }
+  .dzi .more table { border-collapse: collapse; font-size: 12px; width: 100%; }
+  .dzi .more th, .dzi .more td { padding: 4px 8px; border-bottom: 1px solid rgba(255,59,78,.18); text-align: left; white-space: nowrap; }
+  .dzi .hint { font-size: 11px; color: #c98a92; margin-top: 3px; }
+  .dzi.open .hint { display: none; }
+  button.del { flex: none; width: 64px; cursor: pointer; border: 0; border-left: 1px solid rgba(255,59,78,.35); background: rgba(255,59,78,.12);
+    color: #ffc4ca; font-family: var(--jp); font-size: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+  button.del i { font-style: normal; font-size: 16px; line-height: 1; }
+  button.del:active { background: rgba(255,59,78,.4); }
+  .dzi.amber button.del { border-left-color: rgba(255,181,71,.35); background: rgba(255,181,71,.1); color: #ffe0b0; }
+  .dzs .foot { padding: 8px 16px 0; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; font-size: 12px; color: #c98a92; }
+  .dzs .foot button { background: none; border: 1px solid rgba(255,59,78,.4); color: #ffb3bb; padding: 5px 10px; border-radius: 2px; cursor: pointer; font-family: var(--jp); font-size: 12px; }
+  .dzs .none { text-align: center; padding: 26px 0 18px; font-family: var(--mono); letter-spacing: .3em; color: #8fe3b0; text-shadow: 0 0 12px rgba(80,255,160,.5); }
+  .dzs .none small { display: block; font-family: var(--jp); letter-spacing: .05em; color: #c98a92; text-shadow: none; margin-top: 6px; font-size: 13px; }
+
+  /* LOG: 1行ずつ「消去」ボタン、内容を押すと全文 */
+  .log-item { display: flex; align-items: stretch; padding: 0; cursor: default; }
+  .log-item .bd { flex: 1; min-width: 0; padding: 10px 10px 10px 0; cursor: pointer; }
+  .log-item .bd:active { background: rgba(61,139,255,.12); }
+  .log-item button.del { border-left-color: var(--line); background: rgba(61,139,255,.08); color: var(--glow2); width: 58px; }
+  .log-item button.del:active { background: rgba(255,59,78,.3); color: #fff; }
+  .log-item .open { font-family: var(--mono); font-size: 10px; color: var(--glow); letter-spacing: .1em; margin-top: 3px; }
+  @media (prefers-reduced-motion: reduce) { button.dz.hot { animation: none !important; } }
+  /* VER 7.8: 検索中の演出「テレビが消える」: 画面全体が横一本の線→点になって消える */
+  html.tvoff #app, html.tvoff canvas#bg { animation: tvOff .43s cubic-bezier(.7,0,.9,.4) forwards; transform-origin: 50% 50%; }
+  @keyframes tvOff { 0% { transform: none; filter: none; } 45% { transform: scale(1.02, .006); filter: brightness(5) saturate(0); }
+    80% { transform: scale(.004, .006); filter: brightness(9); } 100% { transform: scale(0, 0); filter: brightness(0); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .rx.crt-on, .rx.crt-off, .crtfx.on *, .crtflash.on { animation: none !important; } }
+
+  /* ================= VER 9.0: 見た目の作り直し(川村さん「カッコ悪い」「上の黄色もカッコ悪い」) =================
+     黄色いしましまの帯をやめて、暗いガラスに細い光の線の「司令室の警報パネル」に。ボタンも角ばった計器風(絵文字なし、英字の小見出しつき) */
+  button.dz { gap: 14px; padding: 10px 16px 10px 14px; color: #ffe2b0; overflow: hidden; border-radius: 0;
+    background: linear-gradient(90deg, rgba(255,181,71,.20), rgba(40,22,4,.55) 28%, rgba(6,10,24,.78) 70%);
+    border: 1px solid rgba(255,181,71,.6); box-shadow: 0 0 22px rgba(255,170,60,.16), inset 0 0 30px rgba(255,170,60,.06);
+    clip-path: polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px); }
+  button.dz::before { content: ""; position: absolute; top: 0; bottom: 0; left: -35%; width: 35%; pointer-events: none;
+    background: linear-gradient(90deg, transparent, rgba(255,200,120,.16), transparent); animation: dzscan 5s linear infinite; }
+  button.dz::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; pointer-events: none;
+    background: repeating-linear-gradient(90deg, rgba(255,181,71,.8) 0 18px, transparent 18px 24px); opacity: .55; }
+  @keyframes dzscan { to { left: 110%; } }
+  button.dz .tri { width: 38px; height: 38px; border: 1px solid rgba(255,181,71,.75); transform: rotate(45deg) scale(.78); flex: none; margin: 0 4px;
+    box-shadow: 0 0 12px rgba(255,181,71,.45), inset 0 0 10px rgba(255,181,71,.25); background: rgba(255,181,71,.08); animation: dzbeat 2.4s ease-in-out infinite; }
+  button.dz .tri::after { content: "!"; left: 0; right: 0; top: 50%; text-align: center; transform: translateY(-50%) rotate(-45deg); font: 400 20px/1 var(--mono); color: #ffcf7a; text-shadow: 0 0 8px #ffb547; }
+  @keyframes dzbeat { 50% { box-shadow: 0 0 22px rgba(255,181,71,.85), inset 0 0 14px rgba(255,181,71,.45); } }
+  button.dz .en { display: block; font: normal 400 9px/1 var(--mono); letter-spacing: .34em; color: rgba(255,200,130,.65); margin-bottom: 4px; }
+  button.dz b { font: 400 22px/1.05 var(--mono); letter-spacing: .34em; color: #fff3dc; text-shadow: 0 0 12px rgba(255,170,60,.75); }
+  button.dz .sub { font: 400 12px/1.4 var(--jp); letter-spacing: .06em; color: rgba(255,220,170,.78); margin-top: 3px; }
+  button.dz .n { background: none; border-radius: 0; border-left: 1px solid rgba(255,181,71,.4); padding: 2px 4px 2px 14px; min-width: 62px;
+    font: 400 34px/1 var(--mono); color: #ffcf7a; text-shadow: 0 0 14px rgba(255,181,71,.8); }
+  button.dz .n small { font: 400 9px/1 var(--mono); letter-spacing: .2em; color: rgba(255,200,130,.65); margin-top: 5px; }
+  /* 何もない日: 青い「異常なし」 */
+  button.dz.calm { color: var(--ice); border-color: rgba(127,182,255,.45); box-shadow: 0 0 18px rgba(61,139,255,.12), inset 0 0 26px rgba(61,139,255,.06);
+    background: linear-gradient(90deg, rgba(61,139,255,.16), rgba(4,14,36,.6) 30%, rgba(4,10,26,.75) 70%); }
+  button.dz.calm::before { background: linear-gradient(90deg, transparent, rgba(127,182,255,.13), transparent); }
+  button.dz.calm::after { background: repeating-linear-gradient(90deg, rgba(127,182,255,.7) 0 18px, transparent 18px 24px); opacity: .35; }
+  button.dz.calm .tri { border-color: rgba(127,182,255,.6); background: rgba(61,139,255,.08); box-shadow: 0 0 10px rgba(61,139,255,.35); animation: none; }
+  button.dz.calm .tri::after { color: var(--glow2); text-shadow: 0 0 8px var(--glow); }
+  button.dz.calm .en, button.dz.calm .sub, button.dz.calm .n small { color: var(--dim); }
+  button.dz.calm b { color: var(--ice); text-shadow: 0 0 12px rgba(61,139,255,.7); }
+  button.dz.calm .n { color: var(--glow2); border-left-color: var(--line); text-shadow: 0 0 12px rgba(61,139,255,.7); }
+  /* 新しく届いた: 赤い警報(点滅はやわらかく) */
+  button.dz.hot { color: #fff; border-color: #ff5a6a; animation: dzhot 1.1s ease-in-out infinite;
+    background: linear-gradient(90deg, rgba(255,40,60,.42), rgba(70,4,14,.7) 35%, rgba(20,2,8,.82) 75%); }
+  button.dz.hot::before { background: linear-gradient(90deg, transparent, rgba(255,120,130,.28), transparent); animation-duration: 1.8s; }
+  button.dz.hot::after { background: repeating-linear-gradient(90deg, #ff3b4e 0 18px, transparent 18px 24px); opacity: .9; }
+  button.dz.hot .tri { border-color: #ff6b78; background: rgba(255,59,78,.2); box-shadow: 0 0 18px rgba(255,59,78,.9); }
+  button.dz.hot .tri::after { color: #fff; text-shadow: 0 0 8px #ff3b4e; }
+  button.dz.hot .en { color: #ffb3bb; } button.dz.hot .sub { color: #ffd6da; }
+  button.dz.hot b { color: #fff; text-shadow: 0 0 14px #ff3b4e; }
+  button.dz.hot .n { background: none; color: #fff; border-left-color: rgba(255,90,106,.6); text-shadow: 0 0 14px #ff3b4e; } button.dz.hot .n small { color: #ffb3bb; }
+  @keyframes dzhot { 50% { box-shadow: 0 0 34px rgba(255,40,60,.85), inset 0 0 30px rgba(255,40,60,.25); } }
+  @media (max-width: 520px) { button.dz { padding: 8px 12px 8px 10px; gap: 10px; } button.dz b { font-size: 17px; letter-spacing: .24em; }
+    button.dz .tri { width: 30px; height: 30px; } button.dz .tri::after { font-size: 16px; } button.dz .sub { font-size: 11px; }
+    button.dz .n { font-size: 28px; min-width: 50px; padding-left: 10px; } button.dz .en { font-size: 8px; letter-spacing: .28em; } }
+
+  /* 計器風のボタン(声で聞く・文字で聞く・自己紹介・会社案内) */
+  .askrow button.micbig, .askrow button.kbbtn, .introrow button { position: relative; flex-direction: column; gap: 3px; border-radius: 0;
+    background: linear-gradient(180deg, rgba(61,139,255,.20), rgba(4,14,36,.62)); border: 1px solid rgba(127,182,255,.5);
+    box-shadow: inset 0 0 22px rgba(61,139,255,.16), 0 0 14px rgba(61,139,255,.12); color: #fff; font-family: var(--jp); }
+  .askrow button.micbig::before, .askrow button.kbbtn::before, .introrow button::before,
+  .askrow button.micbig::after, .askrow button.kbbtn::after, .introrow button::after { content: ""; position: absolute; width: 10px; height: 10px; border: 2px solid var(--glow2); pointer-events: none; }
+  .askrow button.micbig::before, .askrow button.kbbtn::before, .introrow button::before { top: -2px; left: -2px; border-right: 0; border-bottom: 0; }
+  .askrow button.micbig::after, .askrow button.kbbtn::after, .introrow button::after { bottom: -2px; right: -2px; border-left: 0; border-top: 0; }
+  .askrow button .en, .introrow button .en { display: block; font: 400 9px/1 var(--mono); letter-spacing: .3em; color: var(--glow2); opacity: .85; white-space: nowrap; }
+  .askrow #micLabel, .askrow button.kbbtn span { font-size: 19px; font-weight: 700; letter-spacing: .12em; }
+  .askrow button.micbig .dot { position: absolute; left: 12px; top: 50%; margin-top: -5px; width: 10px; height: 10px; }
+  .askrow button.micbig.on .en { color: #ffb3bb; }
+  .introrow button { min-height: 46px; background: linear-gradient(180deg, rgba(0,200,255,.10), rgba(4,14,36,.6)); border-color: rgba(127,220,255,.4);
+    box-shadow: inset 0 0 18px rgba(0,190,255,.10); font-size: 16px; letter-spacing: .12em; }
+  .introrow button::before, .introrow button::after { border-color: rgba(140,225,255,.8); width: 8px; height: 8px; }
+  .introrow button .en { color: rgba(140,225,255,.85); }
+  button.chip { border-radius: 0; background: rgba(4,14,36,.55); }
+  @media (max-width: 520px) {
+    .askrow #micLabel, .askrow button.kbbtn span { font-size: 16px; letter-spacing: .06em; }
+    .askrow button .en, .introrow button .en { font-size: 8px; letter-spacing: .2em; }
+    .introrow button { font-size: 14px; letter-spacing: .06em; } .introrow button small { display: block; }
+    .askrow button.micbig .dot { left: 8px; width: 8px; height: 8px; margin-top: -4px; }
+  }
+
+  /* VER 9.0: 文字を白→青白い光に、ボタンを小さく(川村さん「白いから目立つ」「もう少し小さくしたらスマート」) */
+  .askrow button.micbig, .askrow button.kbbtn, .introrow button { color: #9fc8ff; text-shadow: 0 0 8px rgba(61,139,255,.55); }
+  .askrow button.micbig, .askrow button.kbbtn { min-height: 46px; flex-basis: 190px; width: 190px; }
+  .askrow #micLabel, .askrow button.kbbtn span { font-size: 15px; font-weight: 500; letter-spacing: .14em; }
+  .introrow button { min-height: 36px; flex-basis: 190px; font-size: 13px; font-weight: 500; color: #8fd8f5; text-shadow: 0 0 8px rgba(0,190,255,.45); }
+  .askrow button .en, .introrow button .en { font-size: 8px; opacity: .7; }
+  .askrow, .introrow { margin-bottom: 6px; }
+  @media (max-width: 520px) {
+    .askrow #micLabel, .askrow button.kbbtn span { font-size: 14px; }
+    .introrow button { font-size: 12px; min-height: 34px; }
+    .askrow button .en, .introrow button .en { font-size: 7px; }
+  }
+
+  /* VER 9.1: 長い答え(自己紹介など)は文字を少し小さくして枠に収める。それでもはみ出す時は、打ちながら下へ自動で送る */
+  .rx.long .say, .rx.long.convo .say { font-size: clamp(15px, 1.7vw, 20px); line-height: 1.6; }
+  @media (max-width: 520px) { .rx.long .say, .rx.long.convo .say { font-size: 13.5px; line-height: 1.5; } .rx.long.convo dl { max-height: 8vh; } }
+  .rx .morehint { position: sticky; bottom: -14px; margin: 6px -18px -14px; padding: 6px 0 8px; text-align: center; font: 400 10px/1 var(--mono); letter-spacing: .3em;
+    color: var(--glow2); background: linear-gradient(180deg, transparent, rgba(3,10,28,.95) 55%); pointer-events: none; }
+  /* 相手の画面: 誰かが司令室から聞いた時の「受信」合図 */
+  .rxin { position: fixed; left: 50%; top: calc(14px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 100000; pointer-events: none; text-align: center; white-space: nowrap;
+    font: 400 12px/1.4 var(--mono); letter-spacing: .32em; color: #bfe0ff; text-shadow: 0 0 12px #3d8bff; animation: rxinB 1s steps(2) infinite; }
+  .rxin b { display: block; font: 700 15px/1.6 var(--jp); letter-spacing: .1em; color: #fff; margin-top: 4px; white-space: normal; max-width: 86vw; }
+  @keyframes rxinB { 50% { opacity: .55; } }
+</style>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+
+<div class="app locked" id="app" aria-hidden="true">
+  <header class="topbar">
+    <div><div class="tag"><b>■</b> STACK<span class="long"> // COMMAND ROOM</span></div>
+      <div class="sub">LINK ▸ <span id="link">----</span> · VER <span id="ver"></span></div></div>
+    <div class="clock"><div class="t" id="clock">--:--:--</div><div id="date">----</div></div>
+  </header>
+  <div class="dzrow"><button class="dz" id="dzBtn" type="button" aria-label="本日の要注意を見る"><span class="tri" aria-hidden="true"></span>
+    <span class="tx"><i class="en">ALERT // PRIORITY</i><b>NOW DANGER</b><span class="sub" id="dzSub">本日の要注意</span></span><span class="n" id="dzN">-<small>件</small></span></button></div>
+
+  <main class="center">
+    <div class="core" id="core">
+      <div class="ring r1"></div><div class="ticks"></div><div class="ring r2"></div><div class="ring r4"></div><div class="ring r3"></div>
+      <div class="txt"><div class="big" id="stBig">STANDBY</div><div class="st" id="st">通信待機中</div><div class="sub2" id="coreSub">CODE: STACK ▸ CH-01</div></div>
+    </div>
+    <div class="fx" aria-hidden="true">
+      <div class="fxp tl"><div class="h"><span>DATA//STREAM</span><b id="fxCnt">0000</b></div><pre id="fxA"></pre></div>
+      <div class="fxp tr"><div class="h"><span>SIGNAL//SCAN</span><b id="fxSig">--</b></div><canvas id="fxLine"></canvas>
+        <div class="kv"><span>SYNC</span><b id="fxSync">--</b></div><div class="kv"><span>LINK</span><b id="fxLink">--</b></div><div class="kv"><span>UPTIME</span><b id="fxUp">--</b></div></div>
+      <div class="fxside l"><pre id="fxS1"></pre></div><div class="fxside r"><pre id="fxS2"></pre></div>
+      <div class="fxrow">
+        <div><div class="h"><span>FREQ</span><b id="fxF">--</b></div><canvas id="fxBars"></canvas></div>
+        <div><div class="h"><span>LOAD</span><b id="fxL">--</b></div><canvas id="fxArea"></canvas></div>
+        <div><div class="h"><span>NODE</span><b id="fxN">--</b></div><canvas id="fxDots"></canvas></div>
+      </div>
+      <div id="fxTags"></div>
+    </div>
+    <section class="rx" id="rx" aria-live="polite">
+      <button class="ghost x" id="rxClose" type="button" aria-label="閉じる">×</button>
+      <div class="hd"><span>◤ INCOMING ▸ STACK</span><span class="when" id="rxWhen"></span></div>
+      <h2 id="rxTitle"></h2>
+      <div class="say" id="rxSay"></div>
+      <div class="more" id="rxMore" hidden><button type="button" data-q="次">次へ ▶</button><button type="button" class="sub" data-q="もう一回">もう一回</button><button type="button" class="sub" data-q="やめて">やめる</button></div>
+      <dl id="rxData"></dl>
+      <div class="viz" id="rxViz" hidden></div>
+      <div class="bar" id="rxBar"></div>
+    </section>
+  </main>
+
+  <section class="talk" id="talkPanel" aria-label="文字でスタックに聞く" hidden>
+    <form id="talkForm" autocomplete="off">
+      <input type="text" id="talkIn" placeholder="聞きたいことを打ってね" enterkeyhint="send" aria-label="スタックに話しかける言葉">
+      <button class="btn" type="submit" id="talkGo">聞く</button>
+    </form>
+    <div class="opts" hidden>
+      <label><input type="checkbox" id="optWake" checked><span id="optWakeLabel">「スタック」と呼びかける</span></label>
+      <label><input type="checkbox" id="optSay">そのまま言わせる</label>
+      <span class="sending" id="talkSt"></span>
+    </div>
+  </section>
+
+  <footer class="bottom">
+    <div class="status">
+      <div class="heard" id="heard"></div>
+      <div class="askrow">
+        <button class="micbig" id="micBtn" type="button" aria-pressed="false"><span class="dot" aria-hidden="true"></span><small class="en">VOICE ▸ INPUT</small><span id="micLabel">声で聞く</span></button>
+        <button class="kbbtn" id="kbBtn" type="button" aria-pressed="false"><small class="en">TEXT ▸ INPUT</small><span>文字で聞く</span></button>
+      </div>
+      <div class="introrow">
+        <button id="introBtn" type="button" title="スタックの自己紹介(人事ファイル)"><small class="en">FILE ▸ PROFILE</small><span>自己紹介</span></button>
+        <button id="annaiBtn" type="button" title="関根商店の会社案内"><small class="en">FILE ▸ COMPANY</small><span>会社案内</span></button>
+      </div>
+      <div class="btns">
+        <button class="chip" id="infoBtn" type="button" hidden>INFO</button>
+        <button class="chip" id="secBtn" type="button" title="本日の任務報告">REPORT</button>
+        <button class="chip" id="logBtn" type="button">LOG</button>
+        <button class="chip" id="setBtn" type="button">SET</button>
+        <button class="chip" id="homeAdd" type="button" title="ホーム画面に追加" aria-label="ホーム画面に追加">⊕<span class="hl"> HOME</span></button>
+      </div>
+    </div>
+    <button class="stack" id="stackBtn" type="button" aria-label="スタック（押すと最後の答えをもう一度）">
+      <span class="chara" aria-hidden="true"><img src="stack-chara.png" alt="" width="251" height="360" decoding="async"><span class="mouth" id="mouth"></span></span>
+      <div class="cap">STACK</div>
+    </button>
+  </footer>
+</div>
+
+<div class="sheet" id="logSheet" hidden><div class="in">
+  <div class="hd"><span>TRANSMISSION LOG</span><button class="ghost" data-close type="button" aria-label="閉じる">×</button></div>
+  <div style="font-size:12px;color:var(--dim);margin:4px 0 6px">内容を押すと全文が見られるよ。消したい時は右の「消去」を押してね</div>
+  <div id="logList"></div>
+  <button class="btn" id="logClear" type="button" style="margin-top:12px;width:100%">ログを消去</button>
+</div></div>
+
+<div class="sheet dzs" id="dzSheet" hidden><div class="in">
+  <div class="stripe"></div>
+  <div class="hd"><span class="tt">⚠ NOW DANGER<small>本日の要注意</small></span><button class="ghost" data-close type="button" aria-label="閉じる">×</button></div>
+  <div class="meta" id="dzMeta"></div>
+  <div class="days" id="dzDays"></div>
+  <div id="dzList"></div>
+  <div class="foot"><span>内容を押すとくわしく見られるよ。済んだら「消去」を押してね</span><button type="button" id="dzBack" hidden>消したものを戻す</button></div>
+</div></div>
+
+<div class="sheet" id="secSheet" hidden><div class="in sx">
+  <div class="hd"><span>DAILY REPORT ▸ 本日の任務報告</span><button class="ghost" data-close type="button" aria-label="閉じる">×</button></div>
+  <div id="secBody"></div>
+</div></div>
+
+<div class="sheet" id="infoSheet" hidden><div class="in set">
+  <div class="hd"><span>INFORMATION</span><button class="ghost" data-close type="button" aria-label="閉じる">×</button></div>
+  <div class="row" id="infoBtns">
+    <button class="btn" data-info="today" type="button">今日の天気</button>
+    <button class="btn" data-info="tomorrow" type="button">明日の天気</button>
+    <button class="btn" data-info="week" type="button">週間天気</button>
+    <button class="btn" data-info="warn" type="button">警報・注意報</button>
+    <button class="btn" data-info="sky" type="button">日の出・月</button>
+    <button class="btn" data-info="memo" type="button">やることメモ</button>
+  </div>
+  <div class="note" id="infoNote"></div>
+</div></div>
+
+<div class="sheet" id="memoSheet" hidden><div class="in set">
+  <div class="hd"><span>MEMO</span><button class="ghost" data-close type="button" aria-label="閉じる">×</button></div>
+  <form id="memoForm" class="row" autocomplete="off" style="flex-wrap:nowrap">
+    <input type="text" id="memoIn" placeholder="やることを書く" aria-label="やること" style="flex:1;min-width:0;font-size:16px;font-family:var(--jp);color:var(--ice);background:rgba(2,8,22,.85);border:1px solid var(--line);border-radius:4px;padding:9px 10px;outline:none">
+    <button class="btn" type="submit">追加</button>
+  </form>
+  <div id="memoList"></div>
+</div></div>
+
+<div class="sheet" id="homeSheet" hidden><div class="in set">
+  <div class="hd"><span>ADD TO HOME</span><button class="ghost" data-close type="button" aria-label="閉じる">×</button></div>
+  <p><b>司令室をホーム画面に置く</b><br>アプリみたいに、ホーム画面のマークから一発で開けるようになるのよ。</p>
+  <div id="homeSteps"></div>
+  <div class="row"><button class="btn" id="homeInstall" type="button" hidden>ホーム画面に追加する</button></div>
+  <div class="note" id="homeNote"></div>
+</div></div>
+
+<div class="sheet" id="setSheet" hidden><div class="in set">
+  <div class="hd"><span>SETTINGS</span><button class="ghost" data-close type="button" aria-label="閉じる">×</button></div>
+  <p><b>通信キー</b><br>スタックの道具プログラム(パソコン)の settings.txt に貼る合いカギよ。チャットには貼らないでね。</p>
+  <div class="key" id="keyBox">----</div>
+  <div class="row"><button class="btn" id="copyKey" type="button">コピーする</button></div>
+  <p><b>話しかけ方</b><br>まず呼びかけ言葉だけを読んで、スタックが起きるのを待ってから本文を読むよ。</p>
+  <div class="row" style="align-items:center">
+    <label style="font-size:13px">呼びかけ言葉 <input id="wakeWord" type="text" style="width:9em;font-size:16px;background:rgba(2,8,22,.85);color:var(--ice);border:1px solid var(--line);border-radius:4px;padding:6px"></label>
+  </div>
+  <div class="row" style="align-items:center">
+    <label style="font-size:13px">待つ時間 <select id="wakeWait" style="font-size:16px;background:rgba(2,8,22,.85);color:var(--ice);border:1px solid var(--line);border-radius:4px;padding:6px">
+      <option value="1500">1.5秒</option><option value="2000">2秒</option><option value="2500">2.5秒</option><option value="3000">3秒</option><option value="4000">4秒</option><option value="5000">5秒</option></select></label>
+  </div>
+  <p><b>テスト受信</b><br>スタックがいなくても、中継を通って画面に届くか試せるよ。</p>
+  <div class="row">
+    <button class="btn" id="testHello" type="button">あいさつを送る</button>
+    <button class="btn" id="testWx" type="button">上田の天気を送る</button>
+  </div>
+  <div class="note" id="setNote"></div>
+</div></div>
+
+<div class="crtflash" id="crtFlash" aria-hidden="true"></div>
+<div class="crtfx" id="crtFx" aria-hidden="true"><div class="nz"><canvas id="crtNz" width="160" height="90"></canvas></div><i class="ln"></i></div>
+
+<div class="gate" id="gate"><div class="box" id="gateBox"></div></div>
+
+<script>
+/* ---- 版の自動更新: 新しい版が出ていたら自分で読み直す ---- */
+const PAGE_VER = "9.1";
+(() => {
+  const v = document.getElementById("ver"); if (v) v.textContent = PAGE_VER;
+  let busy = false;
+  async function check() {
+    if (busy) return; busy = true;
+    try {
+      const r = await fetch(location.pathname + "?chk=" + Date.now(), { cache: "no-store" });
+      const m = (await r.text()).match(/const PAGE_VER = "([^"]+)"/);
+      if (m && m[1] !== PAGE_VER && !location.search.includes("v=" + encodeURIComponent(m[1]))) location.replace(location.pathname + "?v=" + encodeURIComponent(m[1]));
+    } catch {} finally { busy = false; }
+  }
+  check();
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
+})();
+/* ===== 合言葉の登録コード（川村さんが決めた合言葉から作ったもの） ===== */
+const PASS_CODE = "dcbbd13c783a25d504eed386ea8c7e7d";
+const SALT = "stack-shireishitsu-v1";
+const LINK_SALT = "stack-link-v1";          // 通信キーを作るための別の塩
+const RELAY = "https://ntfy.sh/";           // 無料の中継サービス(画面からのテスト送信用)
+const BRAIN_BOX = "https://storage.googleapis.com/stack-515204-screen/"; // スタックの頭脳サーバーが会話を置く場所
+const SHOW_SEC = 120;                       // 届いた答えを出しておく秒数
+
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+  };
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  /* ---------------- 合言葉 → 通信キー ---------------- */
+  async function derive(p, salt, bits) {
+    const norm = p.normalize("NFKC").trim().replace(/\s+/g, "");
+    const enc = new TextEncoder();
+    const key = await crypto.subtle.importKey("raw", enc.encode(norm), "PBKDF2", false, ["deriveBits"]);
+    const b = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: enc.encode(salt), iterations: 150000, hash: "SHA-256" }, key, bits);
+    return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+  }
+  const gate = $("gate"), box = $("gateBox"), app = $("app");
+  let TOPIC = null, started = false;
+
+  function openApp() {
+    gate.hidden = true; app.classList.remove("locked"); app.removeAttribute("aria-hidden");
+    $("keyBox").textContent = TOPIC;
+    startMain();
+  }
+  function showLogin() {
+    box.innerHTML = `
+      <div class="k">ACCESS CHECK</div><h1>合言葉をどうぞ</h1><p>司令室に入るための合言葉よ。</p>
+      <form id="f"><input id="pw" type="password" autocomplete="current-password" aria-label="合言葉">
+      <button class="btn" type="submit">解除する</button></form><div class="note" id="note"></div>`;
+    const pw = $("pw"); pw.focus();
+    $("f").onsubmit = async (e) => {
+      e.preventDefault();
+      if (!pw.value.trim()) return;
+      if ((await derive(pw.value, SALT, 128)) === PASS_CODE) {
+        TOPIC = "stk" + (await derive(pw.value, LINK_SALT, 96));
+        store.set("stackPass", PASS_CODE); store.set("stackTopic", TOPIC);
+        openApp();
+      } else {
+        $("note").textContent = "それはぼくのデータにないよ。もう一回ね。";
+        box.classList.remove("shake"); void box.offsetWidth; box.classList.add("shake"); pw.select();
+      }
+    };
+  }
+
+  /* ---------------- 時計 ---------------- */
+  const WD = ["日", "月", "火", "水", "木", "金", "土"];
+  const p2 = (x) => String(x).padStart(2, "0");
+  function jst(d = new Date()) { return new Date(d.getTime() + (d.getTimezoneOffset() + 540) * 60000); }
+  function tick() {
+    const n = jst();
+    $("clock").textContent = `${p2(n.getHours())}:${p2(n.getMinutes())}:${p2(n.getSeconds())}`;
+    $("date").textContent = `${n.getFullYear()}.${p2(n.getMonth() + 1)}.${p2(n.getDate())} ${WD[n.getDay()]}`;
+  }
+  tick(); setInterval(tick, 1000);
+
+  /* ---------------- スタックの口 ---------------- */
+  const mouth = $("mouth");
+  // 口: ふだんはにっこり、話している間はパクパク
+  const setMouth = (open) => { mouth.style.transform = open ? `scale(${(0.95 + Math.random() * 0.2).toFixed(2)}, ${(1.0 + Math.random() * 0.45).toFixed(2)})` : "scale(.9, .22)"; };
+  const mouthIdle = () => { mouth.style.transform = "none"; };
+  let speakTok = 0;
+  function speakAloud(text) {
+    if (!("speechSynthesis" in window) || !text) return;
+    if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+    speechSynthesis.resume();
+    const u = new SpeechSynthesisUtterance(text.replace(/…+/g, "、"));
+    u.lang = "ja-JP"; u.rate = 1.05; u.pitch = 1.35;
+    const v = speechSynthesis.getVoices().find((x) => x.lang && x.lang.startsWith("ja")); if (v && v.localService !== false) u.voice = v;
+    let flap = null;
+    u.onstart = () => { flap = setInterval(() => setMouth(Math.random() > .35), 110); };
+    const tok = ++speakTok, done = () => { clearInterval(flap); mouthIdle(); if (tok === speakTok && typeof micPause === "function") micPause(false); };
+    u.onend = u.onerror = done;
+    setTimeout(done, 4000 + text.length * 350); // 終わりの合図が来ない端末の保険
+    if (typeof micPause === "function") micPause(true);
+    speechSynthesis.speak(u);
+  }
+
+  /* ---------------- 受信パネル ---------------- */
+  const rx = $("rx");
+  let typeTimer = null, hideTimer = null, current = null;
+  function timeLabel(ms) { const d = jst(new Date(ms)); return `${d.getMonth() + 1}/${d.getDate()} ${p2(d.getHours())}:${p2(d.getMinutes())}`; }
+  function dataRows(data) {
+    if (!data || typeof data !== "object") return "";
+    return Object.entries(data).filter(([, v]) => v !== "" && v != null).slice(0, 14).map(([k, v]) => {
+      const val = typeof v === "object" ? JSON.stringify(v) : String(v);
+      const num = /^[-+]?\d+(\.\d+)?\s*(度|℃|%|％)?$/.test(val.trim());
+      return `<dt>${esc(k)}</dt><dd class="${num ? "num" : ""}">${esc(val)}</dd>`;
+    }).join("");
+  }
+  function setSt(big, small) {
+    $("stBig").textContent = big; $("st").textContent = small;
+    $("app").classList.toggle("recv", big !== "STANDBY");
+  }
+  /* VER 5.9: 答えに関係するアプリのページへ飛べるボタン */
+  let lastViz = null;   // VER 6.8: 最後に届いた地図・表(すぐ後の答えのカードにも一緒に出す)
+  // VER 6.7: 開くボタンは「今の質問」に合うものだけ(前の会話の分は出さない)。会社・住所・地図は点検ラクラクの取引先情報
+  const CLIENTS_URL = "https://rie4649.github.io/tenken-rakuraku/clients.html?v=2";
+  const TANKA_URL = "https://rie4649.github.io/tanka-kanri/";
+  // VER 7.3: マニフェストの話はマニフェスト台帳(Googleスプレッドシート)だけ。「台帳」でISO管理が出ていた(川村さん「違うよね」)
+  const MANIFEST_URL = "https://docs.google.com/spreadsheets/d/1YVOwV3h15zgwKrwgg9lirI1mN1KF2kUCI5VoD3a-HL8/edit";
+  const EMANI_URL = "https://drive.google.com/drive/folders/1SDlx9tYf9DZKOyO2MZ_uc9shQkcsBchN";
+  const APP_LINKS = [
+    { re: /電子|でんし|JWNET|ＪＷＮＥＴ/i, label: "電子マニフェストを開く", url: EMANI_URL, only: true },  // VER 7.4: 電子の話は電子マニフェスト(CSVのフォルダ)
+    { re: /マニフェスト|まにふぇすと|交付番号|[AB]票|最終処分日/, label: "マニフェスト台帳を開く", url: MANIFEST_URL, only: true },
+    { re: /単価|相場|処分費|処分料|値段|価格|いくら/, label: "単価管理を開く", url: TANKA_URL, only: true },
+    { re: /会社|住所|地図|場所|どこ|取引先|引き?取り?先|回収先|電話番号|株|㈱|有限|製作所|工業|商事|商店|工場/, label: "取引先情報を開く", url: CLIENTS_URL },
+    { re: /電話依頼|電話の依頼|折り返し/, label: "電話依頼を開く", url: "https://rie4649.github.io/denwa-irai/" },
+    { re: /日常点検|点検ラクラク|点検終わ|午前の確認|午後の確認/, label: "点検ラクラクを開く", url: "https://rie4649.github.io/tenken-rakuraku/" },
+    { re: /置き場|社内案内|社内図|トラック|車両|車検|タイヤ|駐車|不具合/, label: "トラック管理を開く", url: "https://rie4649.github.io/truck-kanri/" },
+    { re: /組織図|体制|SDGs|ISO|アイエスオー|環境|マニュアル|台帳|カレンダー|パトロール|法令|教育|研修|理念|方針/, label: "ISO管理を開く", url: "https://rie4649.github.io/iso-kanri/" },
+    { re: /契約|処分先|従業員|就業|マスター/, label: "マスター管理を開く", url: "https://rie4649.github.io/sekine-master/" },
+  ];
+  function renderLinks(msg) {
+    let box = $("rxLinks");
+    if (!box) { box = document.createElement("div"); box.id = "rxLinks"; box.className = "links"; $("rxMore").after(box); }
+    let hits = [];
+    if (msg.id === "convo") {
+      const q = msg.q || "";
+      hits = APP_LINKS.filter((a) => a.re.test(q));                       // まず質問の言葉で選ぶ
+      if (!hits.length) hits = APP_LINKS.filter((a) => a.re.test(msg.text || ""));  // 無ければ今の答えで
+      if (/関根商店|自社|うちの会社/.test(q)) {  // VER 8.1: 関根商店は自分たちの会社(取引先ではない)。会社のことはISO管理(川村さん)
+        const iso = APP_LINKS.find((a) => a.label === "ISO管理を開く");
+        hits = [iso].concat(hits.filter((a) => a.url !== CLIENTS_URL && a !== iso));
+      }
+      if (hits.some((a) => a.only)) hits = hits.filter((a) => a.only).slice(0, 1);  // VER 7.1: 単価の質問は単価管理だけ(取引先情報ではない)。VER 7.3: マニフェストも台帳だけ
+      hits = hits.slice(0, 2);
+      if (/^(自己紹介して|会社案内して|次|もう一回|やめて)$/.test(q) || /続きは「次」って言ってね|会社案内|人事ファイル/.test(msg.text || "")) hits = [];  // VER 8.7: 自己紹介・会社案内の答えには開くボタンを出さない(見せる用)
+    } else if (msg.map) {
+      hits = APP_LINKS.filter((a) => a.url === CLIENTS_URL);
+    }
+    box.innerHTML = hits.map((a) => `<a class="lk" href="${a.url}" target="_blank" rel="noopener">▸ ${a.label}</a>`).join("")
+      + (hits.some((a) => a.url === CLIENTS_URL) ? `<div class="lknote">🔎 取引先情報は一覧が開くので、開いたら自分で会社を検索してね</div>` : "")
+      + (hits.some((a) => a.url === TANKA_URL) ? `<div class="lknote">🔑 単価管理を開くにはパスワードが必要よ</div>` : "");
+    box.hidden = !hits.length;
+  }
+  function show(msg, opts = {}) {
+    // VER 6.8: 地図・表のすぐ後(3分以内)に届いた答えは、カードに地図・表もつけて出す(答えで地図が消えないように)
+    if (!msg.map && !msg.table && !msg.card && lastViz && (msg.id === "convo" || /スタック/.test(msg.title || "")) && Math.abs((msg.time || Date.now()) - lastViz.time) < 180000)
+      msg = { ...msg, map: lastViz.map, table: lastViz.table, card: lastViz.card };
+    current = msg;
+    clearInterval(typeTimer); clearTimeout(hideTimer);
+    rx.classList.toggle("convo", msg.id === "convo");
+    rx.classList.toggle("long", (msg.text || "").length > 110 || ((msg.text || "").match(/\n/g) || []).length >= 4);   // VER 9.1
+    if (/^スタック[：:]/.test(msg.text || "")) { try { stackAnalyzeStop(); } catch {} }
+    renderLinks(msg);
+    $("rxWhen").textContent = timeLabel(msg.time);
+    $("rxTitle").textContent = msg.title || "スタックからの通信";
+    $("rxTitle").hidden = !msg.title;
+    const dl = $("rxData"); dl.innerHTML = dataRows(msg.data); dl.hidden = !dl.innerHTML;
+    renderViz(msg);
+    const say = $("rxSay"); say.classList.remove("done"); say.textContent = "";
+    $("rxMore").hidden = !/続きは「次」って言ってね。?\s*$/.test(msg.text || "");   // VER 8.7: 会社案内の途中なら「次へ」ボタン
+    // VER 7.5: 画面が開く時と、スタックの答えが届いた時はブラウン管テレビの電源ON演出
+    const wasOpen = rx.classList.contains("show") && !rx.classList.contains("crt-off");
+    const tv = !wasOpen || /^(スタック|司令室)[：:]/.test(msg.text || "") || msg.id !== "convo";
+    rx.classList.remove("crt-off"); clearTimeout(crtOffT);
+    rx.classList.add("show");
+    if (tv) crtOn();
+    window.__bgPulse && window.__bgPulse();
+    setSt("RECEIVING", "受信中");
+    const text = msg.text || "";
+    let i = tv && !CRT_REDUCE ? -9 : 0;   // 演出が終わってから文字を打ち始める
+    typeTimer = setInterval(() => {
+      if (i < 0) { i++; return; }
+      i++; say.textContent = text.slice(0, i);
+      if (rx.scrollHeight > rx.clientHeight + 4) rx.scrollTop = rx.scrollHeight;   // VER 9.1: はみ出す時は、打っている所が見えるように下へ送る
+      setMouth(!/[、。！？…\s]/.test(text[i - 1] || "") && i % 2 === 0);
+      if (i >= text.length) { clearInterval(typeTimer); mouthIdle(); say.classList.add("done"); setSt("STANDBY", "通信待機中"); moreHint(); }
+    }, Math.max(22, Math.min(55, Math.round(4500 / Math.max(1, text.length)))));   // VER 7.5: 長い答えも約4.5秒で全部出す
+    if (opts.voice) speakAloud(text);
+    const bar = $("rxBar");
+    bar.style.transition = "none"; bar.style.transform = "scaleX(1)";
+    requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.transition = `transform ${SHOW_SEC}s linear`; bar.style.transform = "scaleX(0)"; }));
+    hideTimer = setTimeout(hide, SHOW_SEC * 1000);
+  }
+  // VER 9.1: 打ち終わっても枠からはみ出している時は「▲ 上にスクロール」の印
+  function moreHint() {
+    let h = rx.querySelector(".morehint"); if (h) h.remove();
+    if (rx.scrollHeight <= rx.clientHeight + 4) return;
+    h = document.createElement("div"); h.className = "morehint"; h.textContent = "▲ SCROLL ・ 指でずらすと全部読めるよ"; rx.appendChild(h);
+    const off = () => { if (rx.scrollTop < 20 || rx.scrollTop + rx.clientHeight >= rx.scrollHeight - 4) {} };
+    rx.addEventListener("scroll", function f() { h.remove(); rx.removeEventListener("scroll", f); }, { once: true });
+  }
+  /* ---------------- 図(地図・表) ---------------- */
+  let leafletP = null, mapObj = null;
+  function loadLeaflet() {
+    if (window.L) return Promise.resolve();
+    if (!leafletP) leafletP = new Promise((res, rej) => {
+      const css = document.createElement("link"); css.rel = "stylesheet";
+      css.href = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"; document.head.appendChild(css);
+      const js = document.createElement("script"); js.src = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js";
+      js.onload = res; js.onerror = rej; document.head.appendChild(js);
+    });
+    return leafletP;
+  }
+  const geoCache = {};
+  async function geocode(q) {
+    if (q in geoCache) return geoCache[q];
+    const tries = [q, q.replace(/[0-9０-９\-ー－丁目番地号]+$/u, "").trim()].filter((x, i, a) => x && a.indexOf(x) === i);
+    for (const t of tries) {
+      const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=jp&accept-language=ja&q=${encodeURIComponent(t)}`);
+      const j = r.ok ? await r.json() : [];
+      if (j[0]) return (geoCache[q] = { lat: +j[0].lat, lon: +j[0].lon, label: j[0].display_name });
+    }
+    return (geoCache[q] = null);
+  }
+  async function renderViz(msg) {
+    const box = $("rxViz");
+    if (mapObj) { mapObj.remove(); mapObj = null; }
+    box.innerHTML = ""; box.hidden = true; rx.classList.remove("wide");
+    if (msg.table && Array.isArray(msg.table.cols)) {
+      const th = msg.table.cols.map((c) => `<th>${esc(c)}</th>`).join("");
+      const tb = (msg.table.rows || []).map((r) => `<tr>${(r || []).map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("");
+      box.innerHTML = `<div class="tbl"><table><thead><tr>${th}</tr></thead><tbody>${tb}</tbody></table></div>`;
+      box.hidden = false; rx.classList.add("wide"); return;
+    }
+    // VER 6.9: 会社カード(会社名・電話(押すとかける)・住所・地図・契約・電話依頼)
+    let head = "", tail = "";
+    const card = msg.card;
+    if (card && Array.isArray(card.choices)) {
+      // VER 7.0: 工場・支店がいくつもある会社は、どこか聞き直す一覧
+      // VER 8.5: 候補を押すと、その工場・支店をそのまま聞き直す(例はやめて、押して選ぶ形に)
+      box.innerHTML = `<div class="ccard"><div class="cn">${esc(card.name || "")}</div><div class="cad">${card.choices.length}か所あるよ。下から押して選んでね。</div></div>`
+        + card.choices.map((c, i) => `<div class="ccard pick" role="button" tabindex="0" data-pick="${i}"><div class="cn" style="font-size:19px">▶ ${esc(c.label || c.name || "")}</div>`
+          + (c.label && c.label !== c.name ? `<div class="cad">${esc(c.name)}</div>` : "")
+          + (c.address ? `<div class="cad">📍 ${esc(c.address)}</div>` : "")
+          + (c.tel ? `<a class="ctel" style="font-size:16px" href="tel:${String(c.tel).replace(/[^\d+]/g, "")}">📞 ${esc(c.tel)}</a>` : "") + `</div>`).join("");
+      box.querySelectorAll("[data-pick]").forEach((el) => {
+        const go = (e) => { if (e.target.closest("a")) return; const c = card.choices[+el.dataset.pick]; if (c && c.name) talk(c.name); };
+        el.addEventListener("click", go);
+        el.addEventListener("keydown", (e) => { if (e.key === "Enter") go(e); });
+      });
+      box.hidden = false; rx.classList.add("wide"); return;
+    }
+    if (card) {
+      const tel = String(card.tel || "").replace(/[^\d+]/g, "");
+      head = `<div class="ccard"><div class="cn">${esc(card.name || "")}</div>`
+        + (card.tel ? `<a class="ctel" href="tel:${tel}">📞 ${esc(card.tel)}</a>` : `<div class="cad">電話の登録なし</div>`)
+        + (card.address ? `<div class="cad">📍 ${esc(card.address)}</div>` : `<div class="cad">住所の登録なし</div>`)
+        + (card.note ? `<div class="cad">📝 ${esc(card.note)}</div>` : "") + `</div>`;
+      const cons = card.contracts || [];
+      tail += cons.length ? `<div class="csec">契約 ${cons.length}件</div><div class="tbl"><table><thead><tr><th>品目</th><th>処分先</th><th>内容</th><th>メモ</th></tr></thead><tbody>`
+        + cons.map((r) => `<tr>${(r || []).map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("") + `</tbody></table></div>` : `<div class="csec">契約の登録なし</div>`;
+      const ph = card.phone || [];
+      if (ph.length) tail += `<div class="csec">最近の電話依頼</div>` + ph.map((x) => `<div class="cad">${esc(x["日"] || "")} ${esc(x["用件"] || "")}(${esc(x["状態"] || "")})${x["引き取り予定"] ? ` 🚚引き取り ${esc(x["引き取り予定"])}` : ""} ${esc(x["メモ"] || "")}</div>`).join("");
+      if ((card.others || []).length) tail += `<div class="csec">ほかの候補</div><div class="cad">${card.others.map(esc).join(" / ")}</div>`;
+      box.innerHTML = head + tail; box.hidden = false; rx.classList.add("wide");
+    }
+    if (msg.map && msg.map.q) {
+      const q = msg.map.q, gm = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+      box.innerHTML = head + `<div class="map" id="rxMap"></div><a class="maplink" href="${gm}" target="_blank" rel="noopener">Googleマップで開く ↗</a>` + tail;
+      box.hidden = false; rx.classList.add("wide");
+      try {
+        const [pt] = await Promise.all([geocode(q), loadLeaflet()]);
+        if (current !== msg) return;
+        if (!pt) { $("rxMap").outerHTML = `<div class="msg">地図で場所を見つけられなかったの。下のリンクで開いてね。</div>`; return; }
+        mapObj = L.map("rxMap", { zoomControl: true, attributionControl: true }).setView([pt.lat, pt.lon], 15);
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(mapObj);
+        L.circleMarker([pt.lat, pt.lon], { radius: 9, color: "#7fb6ff", weight: 2, fillColor: "#3d8bff", fillOpacity: .6 }).addTo(mapObj)
+          .bindTooltip(msg.map.name || q, { permanent: true, direction: "top", offset: [0, -8] });
+        setTimeout(() => mapObj && mapObj.invalidateSize(), 300);
+      } catch { const m = $("rxMap"); if (m) m.outerHTML = `<div class="msg">地図を読み込めなかったの。下のリンクで開いてね。</div>`; }
+    }
+  }
+  window.__stackShow = (m) => show(m);   // 試し用(画面の見た目の確認)
+  /* ---------------- VER 7.5: ブラウン管テレビの電源ON/OFF ---------------- */
+  const CRT_REDUCE = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let crtOffT = null, crtFxT = null, crtNzRaf = 0;
+  function crtPlace() {
+    const r = rx.getBoundingClientRect(), fx = $("crtFx");
+    Object.assign(fx.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
+    return fx;
+  }
+  function crtNoise(ms) {
+    const c = $("crtNz"), g = c.getContext("2d"), img = g.createImageData(c.width, c.height), end = performance.now() + ms;
+    cancelAnimationFrame(crtNzRaf);
+    const step = () => {
+      const d = img.data;
+      for (let k = 0; k < d.length; k += 4) { const v = Math.random() * 255 | 0; d[k] = v * .7; d[k + 1] = v * .85; d[k + 2] = v; d[k + 3] = Math.random() < .5 ? 255 : 0; }
+      g.putImageData(img, 0, 0);
+      if (performance.now() < end) crtNzRaf = requestAnimationFrame(step);
+    };
+    step();
+  }
+  function crtRestart(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+  function crtOn() {
+    if (CRT_REDUCE) return;
+    rx.classList.remove("crt-on"); void rx.offsetWidth;
+    const fx = crtPlace(); fx.classList.remove("off");
+    crtRestart(rx, "crt-on"); crtRestart(fx, "on"); crtRestart($("crtFlash"), "on");
+    crtNoise(1150);
+    clearTimeout(crtFxT); crtFxT = setTimeout(() => { fx.classList.remove("on"); rx.classList.remove("crt-on"); $("crtFlash").classList.remove("on"); }, 1250);
+  }
+  function hide() {
+    clearInterval(typeTimer); mouthIdle(); setSt("STANDBY", "通信待機中");
+    if (CRT_REDUCE || !rx.classList.contains("show")) { rx.classList.remove("show"); return; }
+    rx.classList.remove("crt-on"); const fx = crtPlace(); fx.classList.remove("on");
+    crtRestart(rx, "crt-off"); fx.classList.add("on", "off");
+    clearTimeout(crtFxT); clearTimeout(crtOffT);
+    crtOffT = setTimeout(() => { rx.classList.remove("show", "crt-off"); fx.classList.remove("on", "off"); }, 460);
+  }
+  $("rxClose").onclick = hide;
+  $("stackBtn").onclick = () => { const l = getLog()[0]; if (l) show(l, { voice: true }); else speakAloud("いまは待機中よ。ぼくに質問してね。"); };
+
+  /* ---------------- LOG ---------------- */
+  function getLog() { try { return JSON.parse(store.get("stackLog") || "[]"); } catch { return []; } }
+  function getGone() { try { return JSON.parse(store.get("logGone") || "[]"); } catch { return []; } }
+  // VER 6.4: 一度でも LOG に入れた通信は覚えておき、二度と入れない(消した物・30件からあふれた古い物が開き直すと戻る問題)
+  function getSeen() { try { return JSON.parse(store.get("logSeen") || "null"); } catch { return null; } }
+  if (!getSeen()) {  // この版に初めて来た時: 今ある物と消した物を覚え、今より前の通信はもう入れない
+    store.set("logSeen", JSON.stringify([...getLog().map((x) => x.id), ...getGone()].slice(-600)));
+    store.set("logFloor", String(Date.now()));
+  }
+  function addLog(m) {
+    const seen = getSeen() || [];
+    if (seen.includes(m.id) || getGone().includes(m.id)) return false;
+    if (m.time && m.time < Math.max(+(store.get("logClearedAt") || 0), +(store.get("logFloor") || 0))) return false;
+    const log = getLog();
+    if (log.some((x) => x.id === m.id)) return false;
+    seen.push(m.id); store.set("logSeen", JSON.stringify(seen.slice(-600)));
+    log.unshift(m); log.sort((a, b) => (b.time || 0) - (a.time || 0));
+    store.set("stackLog", JSON.stringify(log.slice(0, 30))); return true;
+  }
+  function renderLog() {
+    const log = getLog();
+    $("logList").innerHTML = log.length ? log.map((m) => `
+      <div class="log-item" data-id="${esc(m.id)}"><div class="bd" role="button" tabindex="0"><div class="w">${esc(timeLabel(m.time))}${m.title ? " ▸ " + esc(m.title) : ""}</div>
+      <div class="s">${esc((m.text || "").slice(0, 80))}${(m.text || "").length > 80 ? "…" : ""}</div><div class="open">▸ 押すと全文</div></div>
+      <button class="del" type="button" aria-label="この1件を消去"><i>×</i>消去</button></div>`).join("")
+      : `<div class="empty">まだ通信はないよ。スタックに質問すると、ここにたまるの。</div>`;
+    // VER 7.6: 内容を押すと全文(真ん中の画面に大きく)。消すのは右の「消去」だけ(頭脳サーバーから読み直されても戻らないよう、消した印を覚える)
+    $("logList").querySelectorAll(".log-item").forEach((el) => {
+      const find = () => getLog().find((x) => x.id === el.dataset.id);
+      el.querySelector(".bd").onclick = () => {
+        const m = find(); if (!m) return;
+        closeSheets();
+        if (m.danger) { openDanger(m.danger); return; }
+        show(m);
+      };
+      el.querySelector(".del").onclick = () => {
+        const log = getLog(), i = log.findIndex((x) => x.id === el.dataset.id); if (i < 0) return;
+        const gone = getGone(); gone.push(log[i].id); store.set("logGone", JSON.stringify(gone.slice(-300)));
+        log.splice(i, 1); store.set("stackLog", JSON.stringify(log)); renderLog();
+      };
+    });
+  }
+  function closeSheets() { document.querySelectorAll(".sheet").forEach((x) => x.hidden = true); }
+  document.querySelectorAll("[data-close]").forEach((b) => b.onclick = closeSheets);
+  document.querySelectorAll(".sheet").forEach((s) => s.addEventListener("click", (e) => { if (e.target === s) closeSheets(); }));
+  $("logBtn").onclick = () => { closeKeyboard(); renderLog(); $("logClear").textContent = "ログを消去"; $("logSheet").hidden = false; };
+  let clearArm = 0;
+  $("logClear").onclick = () => {
+    if (Date.now() > clearArm) { clearArm = Date.now() + 4000; $("logClear").textContent = "もう一回押すと全部消すよ"; return; }
+    clearArm = 0;
+    // 消したものが頭脳サーバーから読み直されて戻らないよう、消した時刻より前の受信は表示しない
+    store.set("stackLog", "[]"); store.set("logClearedAt", String(Date.now()));
+    renderLog(); $("logClear").textContent = "消去したよ";
+  };
+
+  /* ---------------- VER 7.6: NOW DANGER(本日の要注意) ----------------
+     平日の朝、頭脳サーバーがデータの照合だけで作って <通信キー>-danger.json に置く(14日分)。
+     消去はこの端末で覚える(同じ要注意は次の日も消えたまま。中身が変われば新しく出る)。 */
+  let dzData = null, dzDay = null, dzTimer = null;
+  const getDzGone = () => { try { return JSON.parse(store.get("dzGone") || "[]"); } catch { return []; } };
+  const setDzGone = (g) => store.set("dzGone", JSON.stringify(g.slice(-500)));
+  const todayStr = () => { const j = jst(); return `${j.getFullYear()}-${p2(j.getMonth() + 1)}-${p2(j.getDate())}`; };
+  const dayLabel = (d) => { const [y, m, dd] = d.split("-").map(Number); const w = "日月火水木金土"[new Date(y, m - 1, dd).getDay()]; return `${m}/${dd}(${w})`; };
+  function dzLive(rep) { const g = getDzGone(); return (rep && rep.items || []).filter((x) => !g.includes(x.id)); }
+  function dzButton() {
+    const b = $("dzBtn"), rep = dzData && dzData.days && dzData.days[0];
+    const today = rep && rep.day === todayStr();
+    const live = today ? dzLive(rep) : [];
+    const red = live.filter((x) => x.lv === "red").length;
+    // VER 7.7: 新しく届いて、まだ開いていない時だけ赤く点滅。開いたら(読んだら)黄色に戻る
+    const unread = today && live.length > 0 && String(rep.made) !== store.get("dzReadMade");
+    b.classList.toggle("hot", !!unread);
+    b.classList.toggle("calm", !today || !live.length);   // VER 9.0: 何もない日は青(ALL CLEAR)
+    $("dzN").innerHTML = (today ? String(live.length) : "-") + "<small>件</small>";
+    $("dzSub").textContent = !today ? "本日の要注意(平日の朝に届くよ)"
+      : unread ? "新しい要注意が届いたよ！" : live.length ? `本日の要注意・うち赤 ${red}件` : "本日の要注意はぜんぶ済んだよ";
+    b.title = $("dzSub").textContent;
+  }
+  async function loadDanger(fresh) {
+    clearTimeout(dzTimer);
+    try {
+      const r = await fetch(`${BRAIN_BOX}${TOPIC}-danger.json?t=${Date.now()}`, { cache: "no-store" });
+      if (r.ok) dzData = await r.json();
+    } catch {}
+    dzButton();
+    const rep = dzData && dzData.days && dzData.days[0];
+    if (!$("dzSheet").hidden) renderDanger();
+    dzTimer = setTimeout(loadDanger, 5 * 60000);
+  }
+  function dzItem(x) {
+    const extra = (x.data ? `<dl>${dataRows(x.data)}</dl>` : "")
+      + (x.table && Array.isArray(x.table.cols) ? `<div class="tbl"><table><thead><tr>${x.table.cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>`
+        + (x.table.rows || []).map((r) => `<tr>${(r || []).map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("") + `</tbody></table></div>` : "");
+    return `<div class="dzi ${x.lv === "red" ? "" : "amber"}" data-id="${esc(x.id)}">
+      <div class="bd" role="button" tabindex="0"><div class="k">${x.lv === "red" ? "● DANGER" : "▲ CAUTION"} ▸ ${esc(x.kind || "")}</div>
+      <div class="t">${esc(x.title)}</div><div class="hint">▸ 押すとくわしく</div>
+      <div class="more">${esc(x.text || "")}${extra}</div></div>
+      <button class="del" type="button" aria-label="この要注意を消去"><i>×</i>消去</button></div>`;
+  }
+  function renderDanger() {
+    const days = (dzData && dzData.days) || [];
+    if (!dzDay || !days.some((d) => d.day === dzDay)) dzDay = days[0] && days[0].day;
+    const rep = days.find((d) => d.day === dzDay);
+    $("dzDays").innerHTML = days.map((d) => `<button type="button" data-d="${esc(d.day)}" class="${d.day === dzDay ? "on" : ""}">${d.day === todayStr() ? "TODAY " : ""}${esc(dayLabel(d.day))}</button>`).join("");
+    $("dzDays").querySelectorAll("button").forEach((b) => b.onclick = () => { dzDay = b.dataset.d; renderDanger(); });
+    $("dzDays").hidden = days.length < 2;
+    if (!rep) {
+      $("dzMeta").innerHTML = "";
+      $("dzList").innerHTML = `<div class="none">NO DATA<small>本日の要注意は、平日の朝8時ごろに届くよ</small></div>`;
+      $("dzBack").hidden = true; return;
+    }
+    const all = rep.items || [], live = dzLive(rep), red = live.filter((x) => x.lv === "red").length;
+    const made = rep.made ? timeLabel(rep.made * 1000) : "";
+    $("dzMeta").innerHTML = `<span>DATE <b>${esc(dayLabel(rep.day))}</b></span><span>ALERT <b>${live.length}</b></span><span>DANGER <b>${red}</b></span><span>SCAN <b>${esc(made)}</b></span>`
+      + (rep.src ? `<span>SRC <b>${esc(rep.src)}</b></span>` : "");
+    $("dzList").innerHTML = live.length ? live.map(dzItem).join("")
+      : `<div class="none">ALL CLEAR<small>${all.length ? "全部済んだね。おつかれさま！" : "この日の要注意はなかったよ"}</small></div>`;
+    $("dzBack").hidden = all.length === live.length;
+    $("dzList").querySelectorAll(".dzi").forEach((el) => {
+      el.querySelector(".bd").onclick = () => el.classList.toggle("open");
+      el.querySelector(".del").onclick = () => { const g = getDzGone(); g.push(el.dataset.id); setDzGone(g); renderDanger(); dzButton(); };
+    });
+  }
+  function openDanger(day) {
+    closeKeyboard(); closeSheets();
+    if (day) dzDay = day;
+    renderDanger(); $("dzSheet").hidden = false;
+    const rep = dzData && dzData.days && dzData.days[0];
+    if (rep && rep.day === todayStr()) { store.set("dzReadMade", String(rep.made)); dzButton(); }   // 開いた = 読んだ → 黄色に
+  }
+  $("dzBtn").onclick = () => { dzDay = null; openDanger(); };
+  $("dzBack").onclick = () => {
+    const rep = ((dzData && dzData.days) || []).find((d) => d.day === dzDay); if (!rep) return;
+    const ids = (rep.items || []).map((x) => x.id); setDzGone(getDzGone().filter((id) => !ids.includes(id))); renderDanger(); dzButton();
+  };
+  /* ---------------- VER 6.6: ホーム画面に追加 ---------------- */
+  let installEvt = null;
+  const isHomeApp = () => (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; });
+  if (isHomeApp()) $("homeAdd").hidden = true;
+  $("homeAdd").onclick = () => {
+    closeKeyboard();
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    $("homeNote").textContent = "";
+    $("homeInstall").hidden = !installEvt;
+    $("homeSteps").innerHTML = installEvt ? "<p>下のボタンを押すと、ホーム画面に「司令室」が置かれるよ。</p>"
+      : ios ? "<p>① 画面の下(または上)の <b>共有ボタン</b>(四角から↑が出ているマーク)を押す<br>② 下にずらして <b>「ホーム画面に追加」</b> を押す<br>③ 名前が「司令室」になっているのを見て、右上の <b>「追加」</b> を押す</p><p style=\"opacity:.7\">Safariで開いている時にできるよ。LINEなどの中で開いている時は、右下のマークから「Safariで開く」を先に押してね。</p>"
+      : "<p>① 右上の <b>︙</b>(メニュー)を押す<br>② <b>「ホーム画面に追加」</b>(または「アプリをインストール」)を押す<br>③ <b>「追加」</b> を押す</p>";
+    $("homeSheet").hidden = false;
+  };
+  $("homeInstall").onclick = async () => {
+    if (!installEvt) return;
+    installEvt.prompt();
+    try { const r = await installEvt.userChoice; $("homeNote").textContent = r.outcome === "accepted" ? "置いたよ。ホーム画面を見てね。" : "やめたのね。またいつでもどうぞ。"; } catch {}
+    installEvt = null; $("homeInstall").hidden = true;
+  };
+  $("setBtn").onclick = () => { closeKeyboard(); $("setNote").textContent = ""; $("setSheet").hidden = false; };
+  $("copyKey").onclick = async () => {
+    try { await navigator.clipboard.writeText(TOPIC); $("setNote").textContent = "コピーしたよ！"; }
+    catch { $("setNote").textContent = "キーを長押しして選んでね。"; }
+  };
+
+  /* ---------------- 中継(ntfy)から受け取る ---------------- */
+  function normalize(n) {
+    // n = ntfy のメッセージ。本文は JSON {title, text, data} か、ただの文字
+    let body = n.message || "", m = {};
+    try { const j = JSON.parse(body); if (j && typeof j === "object") m = j; else m = { text: String(j) }; } catch { m = { text: body }; }
+    return { id: n.id, time: (n.time || Date.now() / 1000) * 1000, title: m.title || n.title || "", text: m.text || "", data: m.data || null };
+  }
+  function receive(n, live) {
+    if (n.event && n.event !== "message") return;
+    const m = normalize(n);
+    if (addLog(m) && live) show(m);
+  }
+  let es = null, retry = 2;
+  function setLink(on) { const el = $("link"); el.textContent = on ? "ONLINE" : "OFFLINE"; el.className = on ? "on" : "off"; window.__bgLink && window.__bgLink(on); }
+  async function catchUp() {
+    // 開いていない間に届いた分を LOG に入れて、10分以内のものは表示
+    try {
+      const r = await fetch(`${RELAY}${TOPIC}/json?poll=1&since=12h`);
+      if (!r.ok) return;
+      const lines = (await r.text()).trim().split("\n").filter(Boolean).map((l) => JSON.parse(l));
+      let latest = null;
+      for (const n of lines) { if (n.event !== "message") continue; const m = normalize(n); addLog(m); if (!latest || m.time > latest.time) latest = m; }
+      if (latest && Date.now() - latest.time < 10 * 60000) show(latest);
+    } catch {}
+  }
+  function connect() {
+    if (es) es.close();
+    try { es = new EventSource(`${RELAY}${TOPIC}/sse`); } catch { setLink(false); return; }
+    es.onopen = () => { setLink(true); retry = 2; };
+    es.onmessage = (e) => { try { receive(JSON.parse(e.data), true); } catch {} };
+    es.onerror = () => {
+      setLink(boxOk);
+      if (es.readyState === 2) { setTimeout(connect, retry * 1000); retry = Math.min(retry * 2, 60); }
+    };
+  }
+  /* ---------------- 頭脳サーバー(スタック本体の会話)から受け取る ---------------- */
+  let boxFirst = true, boxOk = false, boxTimer = null, dangerFresh = false;
+  async function pollBox() {
+    clearTimeout(boxTimer);
+    if (document.hidden) return;
+    try {
+      const r = await fetch(`${BRAIN_BOX}${TOPIC}.json?t=${Date.now()}`, { cache: "no-store" });
+      if (r.ok) {
+        const items = ((await r.json()).items || []).filter((x) => x && x.id);
+        let latest = null; const fresh = [];
+        for (const x of items) {
+          const m = { id: "b" + x.id, time: (x.time || Date.now() / 1000) * 1000, title: x.title || "", text: x.text || "", data: x.data || null, map: x.map || null, table: x.table || null, card: x.card || null, danger: x.danger || null };
+          if (m.danger) { if (addLog(m)) dangerFresh = true; continue; }   // VER 7.6: 本日の要注意は NOW DANGER の画面で出す
+          if (addLog(m)) { fresh.push(m); if (!latest || m.time > latest.time) latest = m; }
+          if ((m.map || m.table || m.card) && (!lastViz || m.time > lastViz.time)) lastViz = m;
+        }
+        // MICで会話を表示している時は、スタック本体の本当の返事を会話の中に入れる(会話カードで上書きして消さない)
+        if (!boxFirst && fresh.length) {
+          fresh.sort((a, b) => a.time - b.time);
+          // VER 9.1: ほかの人の質問と答えが同時に届いた時は、演出が見えるよう答えを少し遅らせる
+          const qi = fresh.findIndex((m) => m.title === "司令室から" && !(myAsk && myAsk.text === m.text.trim() && Date.now() - myAsk.t < 180000));
+          const handle = (m, idx) => {
+            // 図: 会話中なら会話カードに地図・表をつける。会話していない時は図をそのまま大きく出す
+            if (m.map || m.table || m.card) { lastViz = m; setTimeout(() => show(current && current.id === "convo" ? { ...current, time: Date.now(), map: null, table: null, card: null } : m), 1500); return; }
+            if (m.title === "司令室から") {               // 自分が聞いた言葉はもう出している
+              // VER 9.1: ほかの人の司令室から聞いた時は、この画面でも「受信」の演出を出してから答えを見せる(急に文章が出ないように)
+              if (!(myAsk && myAsk.text === m.text.trim() && Date.now() - myAsk.t < 180000)) remoteAsk(m.text);
+              return;
+            }
+            if (m.title === "本体") { convoAdd("あなた(本体)", m.text); return; }
+            const body = m.title && m.title !== "スタック" ? `【${m.title}】${m.text}` : m.text;
+            convoAdd("スタック", body);
+            // スタック本体が寝ていて文字で答えた時は、スマホが声で読み上げる
+            if (askWait && m.title === "スタック" && m.time > askWait.t) {
+              if (askWait.mode === "text") { speakAloud(m.text); askWait = null; } else askWait.text = m.text;
+            }
+          };
+          fresh.forEach((m, idx) => { if (qi >= 0 && idx > qi) setTimeout(() => handle(m, idx), 2600); else handle(m, idx); });
+        } else if (latest && (!boxFirst || Date.now() - latest.time < 10 * 60000)) show(latest);
+        boxFirst = false;
+        if (dangerFresh) { dangerFresh = false; loadDanger(true); }
+      }
+      boxOk = r.ok || r.status === 404;
+    } catch { boxOk = false; }
+    if (!es || es.readyState !== 1) setLink(boxOk);
+    boxTimer = setTimeout(pollBox, 3000);
+  }
+  async function publish(obj) {
+    const r = await fetch(`${RELAY}${TOPIC}`, { method: "POST", body: JSON.stringify(obj) });
+    if (!r.ok) throw new Error(r.status);
+  }
+
+  /* ---------------- テスト受信 ---------------- */
+  $("testHello").onclick = async () => {
+    $("setNote").textContent = "送信中…";
+    try {
+      await publish({ title: "テスト通信", text: "……アクセス確認。川村さん、聞こえる？ 司令室とつながったのよ。ちょー嬉しい、ちょー嬉しい！" });
+      $("setNote").textContent = "送ったよ。画面に出たら成功ね。"; setTimeout(closeSheets, 600);
+    } catch { $("setNote").textContent = "中継につながらなかったよ。電波を確認してね。"; }
+  };
+  $("testWx").onclick = async () => {
+    $("setNote").textContent = "気象庁に問い合わせ中…";
+    try {
+      const w = await uedaWeather();
+      await publish(w);
+      $("setNote").textContent = "送ったよ。画面に出たら成功ね。"; setTimeout(closeSheets, 600);
+    } catch { $("setNote").textContent = "天気か中継につながらなかったよ。もう一回ためしてね。"; }
+  };
+
+  // テスト用：上田市の天気（気象庁）。本番はスタックの道具プログラムが送る
+  async function uedaWeather(off) {
+    const r = await fetch("https://www.jma.go.jp/bosai/forecast/data/forecast/200000.json", { cache: "no-store" });
+    const data = await r.json();
+    const now = jst(), h = now.getHours(), useT = off == null ? h >= 17 : off === 1;
+    const target = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (useT ? 1 : 0));
+    const key = (d) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+    const tk = key(target), find = (s, c) => (s.areas || []).find((a) => a.area.code === c);
+    const S = data[0].timeSeries, out = {};
+    const a0 = find(S[0], "200020");
+    S[0].timeDefines.forEach((t, i) => { if (!out["天気"] && key(jst(new Date(t))) === tk) out["天気"] = a0.weathers[i].replace(/　/g, " ").replace(/\s+/g, " "); });
+    const a1 = find(S[1], "200020"), pops = [];
+    S[1].timeDefines.forEach((t, i) => { const d = jst(new Date(t)); if (key(d) === tk && a1.pops[i] !== "") pops.push(`${d.getHours()}時〜 ${a1.pops[i]}%`); });
+    if (pops.length) out["降水確率"] = pops.join(" / ");
+    const a2 = find(S[2], "48156");
+    S[2].timeDefines.forEach((t, i) => { const d = jst(new Date(t)); if (key(d) === tk && a2.temps[i] !== "") out[d.getHours() === 0 ? "最低気温" : "最高気温"] = a2.temps[i] + "度"; });
+    if (data[1]) {
+      const w1 = find(data[1].timeSeries[1], "48156");
+      data[1].timeSeries[1].timeDefines.forEach((t, i) => { if (key(jst(new Date(t))) === tk) {
+        if (!out["最低気温"] && w1.tempsMin[i]) out["最低気温"] = w1.tempsMin[i] + "度";
+        if (!out["最高気温"] && w1.tempsMax[i]) out["最高気温"] = w1.tempsMax[i] + "度"; } });
+    }
+    out["出典"] = "気象庁(長野県中部・気温は長野市)";
+    const when = useT ? "明日" : "今日";
+    const text = `${when}の上田は「${(out["天気"] || "").split(" ")[0]}」なのよ。` + (out["最高気温"] ? `最高${out["最高気温"]}、` : "") + (out["最低気温"] ? `最低${out["最低気温"]}ね。` : "");
+    return { title: `上田市の天気(${when} ${target.getMonth() + 1}/${target.getDate()})`, text, data: out };
+  }
+
+  function startMain() {
+    if (started) return; started = true;
+    setLink(false);
+    catchUp().then(connect);
+    pollBox();
+    loadDanger();
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) return;
+      pollBox(); loadDanger();
+      if (!es || es.readyState === 2) { catchUp(); connect(); }
+    });
+  }
+  TOPIC = store.get("stackTopic");
+  if (store.get("stackPass") === PASS_CODE && TOPIC) openApp(); else showLogin();
+
+  /* ---------------- VER 6.3: 本日の任務報告(まじめな業務報告) ----------------
+     画面で分かること(日付・接続・天気・今日の通信)をまとめる。ISOの確認事項は「スタックに報告してもらう」で頭脳が実データから出す。 */
+  async function openReport() {
+    closeKeyboard(); $("secSheet").hidden = false;
+    const j = jst(), wd = "日月火水木金土"[j.getDay()];
+    const today = getLog().filter((m) => { const d = jst(new Date(m.time)); return d.toDateString() === j.toDateString(); });
+    const asked = today.filter((m) => m.title === "本体" || m.title === "司令室から").length;
+    const row = (k, v) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`;
+    const render = (wx) => {
+      $("secBody").innerHTML = `<dl class="rep">${row("日付", `${j.getMonth() + 1}月${j.getDate()}日(${wd})`)}
+        ${row("司令室との接続", $("link").textContent === "ONLINE" ? "正常" : "確認中")}
+        ${row("上田の天気", wx)}
+        ${row("今日の通信", `${today.length}件(質問 ${asked}件)`)}</dl>
+        <button class="chip say" type="button" id="repAsk">▶ スタックに報告してもらう(ISOの確認事項つき)</button>`;
+      $("repAsk").onclick = () => { closeSheets(); talk("任務報告して"); };
+    };
+    render("取得中…");
+    try {
+      const w = await uedaWeather(0), d = w.data || {};
+      render([d["天気"] && d["天気"].split(" ")[0], d["最高気温"] && `最高${d["最高気温"]}`, d["降水確率"] && `降水 ${d["降水確率"]}`].filter(Boolean).join(" / ") || "—");
+    } catch { render("取得できませんでした"); }
+  }
+  $("secBtn").onclick = openReport;
+  /* ---------------- 話しかけ(スマホが小さく読み上げ → スタックが聞き取る) ---------------- */
+  ["optWake", "optSay"].forEach((id) => { const v = store.get(id); if (v != null) $(id).checked = v === "1"; $(id).onchange = () => store.set(id, $(id).checked ? "1" : "0"); });
+  const wakeWord = () => (store.get("wakeWord") || "スタック").trim() || "スタック";
+  $("wakeWord").value = wakeWord();
+  $("wakeWord").onchange = () => { store.set("wakeWord", $("wakeWord").value.trim()); $("optWakeLabel").textContent = `「${wakeWord()}」と呼びかける`; };
+  $("wakeWait").value = store.get("wakeWait") || "2500";
+  $("wakeWait").onchange = () => store.set("wakeWait", $("wakeWait").value);
+  $("optWakeLabel").textContent = `「${wakeWord()}」と呼びかける`;
+  function jaVoice() { return speechSynthesis.getVoices().find((x) => x.lang && x.lang.replace("_", "-").startsWith("ja")); }
+  function utter(text) {
+    return new Promise((res) => {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "ja-JP"; u.rate = 0.95; u.pitch = 1; u.volume = 1;
+      const v = jaVoice(); if (v && v.localService !== false) u.voice = v;
+      let started = false;
+      u.onstart = () => { started = true; };
+      const guard = setTimeout(() => res(started), 3000 + text.length * 350); // 終わりの合図が来ない端末の保険
+      u.onend = () => { clearTimeout(guard); res(true); };
+      u.onerror = () => { clearTimeout(guard); res(started); };
+      speechSynthesis.resume();
+      speechSynthesis.speak(u);
+    });
+  }
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  function isTyping() { const a = document.activeElement; return !!a && (a.tagName === "TEXTAREA" || (a.tagName === "INPUT" && /^(text|password|search|email|tel|url)$/.test(a.type))); }
+  /* iPhone: 画面の見えている範囲に .app をぴったり合わせる(押せる位置と見た目のズレ防止) */
+  function fitApp() {
+    const vv = window.visualViewport, app = $("app");
+    if (!vv) return;
+    const kb = isTyping();
+    if (kb) { app.style.height = ""; app.style.top = ""; return; }
+    app.style.top = "0px"; app.style.height = Math.round(vv.height) + "px";
+  }
+  if (window.visualViewport) { visualViewport.addEventListener("resize", () => setTimeout(fitApp, 80)); }
+  addEventListener("orientationchange", () => setTimeout(() => { resetView(); fitApp(); }, 300));
+  setTimeout(fitApp, 300);
+  /* iPhone: キーボードを出したあと画面がずれて、ボタンの押せる位置がズレるのを防ぐ */
+  function resetView() { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; }
+  function closeKeyboard() { const a = document.activeElement; if (a && a.blur && isTyping()) a.blur(); setTimeout(resetView, 60); }
+  document.addEventListener("focusout", () => setTimeout(resetView, 60));
+  if (window.visualViewport) {
+    let lastH = visualViewport.height;
+    visualViewport.addEventListener("resize", () => { if (visualViewport.height > lastH + 80) setTimeout(resetView, 60); lastH = visualViewport.height; });
+  }
+  window.addEventListener("scroll", () => { if (!isTyping()) resetView(); }, { passive: true });
+  /* ---------------- 司令室からスタックに聞く(文字でも声でも) ----------------
+     頭脳サーバーの入口 /ask に送ると、つながっているスタック本体が答えてしゃべり、答えは画面にも出る。
+     本体が寝ている時は、スマホから「スタック」と声をかけて起こしてから送り直す。 */
+  const ASK_URL = "https://stack-brain-660948285864.asia-northeast1.run.app/ask";
+  let talking = false;
+  let myAsk = null;
+  /* VER 9.1: ほかの人の司令室から質問が届いた → この画面でも検索中の演出と「受信」の合図。答えが届くと止まる(最長60秒) */
+  function remoteAsk(q) {
+    try { stackAnalyzeFx({ hold: true }); } catch {}
+    const old = document.querySelector(".rxin"); if (old) old.remove();
+    const el = document.createElement("div"); el.className = "rxin";
+    el.innerHTML = "◤ INCOMING TRANSMISSION ◢<b>司令室から送信「" + esc(String(q).slice(0, 30)) + "」</b>";
+    document.body.appendChild(el);
+    askSt("▸ ほかの司令室から質問が届いたよ。スタックが答えるね");
+    const box = document.getElementById("stackAnaBox");
+    const gone = () => { el.remove(); clearInterval(iv); };
+    const iv = setInterval(() => { if (!document.getElementById("stackAnaBox")) gone(); }, 300);
+    setTimeout(gone, 62000);
+  }
+  let askWait = null;   // 司令室から聞いた答えを待っている間の印(スマホで読み上げるため)
+  let askStT = 0;
+  const askSt = (s) => { $("heard").textContent = s; clearTimeout(askStT); if (s) askStT = setTimeout(() => { if ($("heard").textContent === s) $("heard").textContent = ""; }, 15000); };
+  async function askOnce(text) {
+    let r;
+    try { r = await fetch(ASK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: TOPIC, text }) }); }
+    catch { return { ok: false, reason: "http599" }; }
+    return r.json().catch(() => ({ ok: false, reason: "http" + r.status }));
+  }
+  async function talk(raw) {
+    const text = (raw || "").trim();
+    if (!text || talking) return;
+    talking = true; $("talkGo").disabled = true;
+    // iPhone はボタンを押した瞬間でないと声を出せないので、ここで声の準備をしておく
+    try { if ("speechSynthesis" in window) { const p = new SpeechSynthesisUtterance(" "); p.volume = 0; speechSynthesis.speak(p); } } catch {}
+    askWait = { t: Date.now() - 2000, mode: null, text: null };
+    myAsk = { text, t: Date.now() };   // VER 9.1: 自分が聞いた言葉(ほかの人の質問と見分ける)
+    closeKeyboard();
+    try { stackAnalyzeFx({ hold: true }); } catch {}
+    convoAdd("あなた(司令室)", text);
+    maybeResearch(text);
+    try {
+      askSt("▸ スタックに送信中…(考えるのに少しかかるよ)");
+      /* VER 8.0: 寝ているスタック本体へ「起きて」の合図(無料の中継 ntfy.sh 経由。本体は待機中この合図だけを待っている) */
+      try { fetch(RELAY + TOPIC + "-wake", { method: "POST", body: "wake" }).catch(() => {}); } catch {}
+      let j = await askOnce(text);
+      if (!j.ok && j.reason === "sleep") {
+        askSt("▸ スタックを起こしてるよ(スマホから声をかけるね)");
+        if ("speechSynthesis" in window) await utter(wakeWord());
+        for (let i = 0; i < 8 && !j.ok; i++) { await wait(1500); j = await askOnce(text); if (j.ok || j.reason !== "sleep") break; }
+      }
+      /* サーバーが起き直している時は、自動で待って送り直す(最大約1分) */
+      for (let i = 0; i < 6 && !j.ok && /^(starting|http5\d\d|ClientConnectorError|ServerDisconnectedError|TimeoutError)$/.test(j.reason || ""); i++) {
+        askSt("▸ スタックの頭脳が準備中なの。少し待ってね…");
+        await wait(10000);
+        j = await askOnce(text);
+      }
+      if (j.ok) {
+        askSt(j.mode === "text" ? "▸ スタックが答えたよ" : "▸ 送ったよ。スタックが答えるね"); $("talkIn").value = "";
+        if (j.mode === "text") stackAnalyzeStop();
+        if (j.mode === "text" && askWait) { if (askWait.text) { speakAloud(askWait.text); askWait = null; } else askWait.mode = "text"; }
+        else askWait = null;   // 本体が起きている時は本体がしゃべる
+      }
+      else if (j.reason === "sleep") askSt("▸ スタックが起きなかったよ。本体に「スタック」と話しかけて起こしてね");
+      else if (j.reason === "key") askSt("▸ 通信キーが合わないみたい。SETで確かめてね");
+      else askSt("▸ うまく送れなかったよ。少したってから、もう一回ためしてね");
+      if (!j.ok) { askWait = null; stackAnalyzeStop(); }
+    } catch { askSt("▸ 送れなかったよ。電波を確認してね"); stackAnalyzeStop(); }
+    finally {
+      talking = false; $("talkGo").disabled = false;
+      setTimeout(() => { if (!talking && /送ったよ/.test($("heard").textContent)) askSt(""); }, 8000);
+    }
+  }
+  $("talkForm").onsubmit = (e) => { e.preventDefault(); talk($("talkIn").value); };
+  /* VER 8.7: 自己紹介・会社案内ボタン。決まった言葉を送るだけ(頭脳サーバーがAIなしで決まった文を返す=料金は増えない) */
+  $("introBtn").onclick = () => talk("自己紹介して");
+  $("annaiBtn").onclick = () => talk("会社案内して");
+  $("rxMore").onclick = (e) => { const b = e.target.closest("button[data-q]"); if (b) { $("rxMore").hidden = true; talk(b.dataset.q); } };
+  $("kbBtn").onclick = () => {
+    const open = $("talkPanel").hidden;
+    $("talkPanel").hidden = !open; $("kbBtn").classList.toggle("on", open); $("kbBtn").setAttribute("aria-pressed", open ? "true" : "false");
+    if (open) setTimeout(() => $("talkIn").focus(), 50); else closeKeyboard();
+  };
+
+  /* ---------------- INFO(ページ自身が調べて出す情報) ---------------- */
+  const WXC = { 100:"晴れ",101:"晴れ時々くもり",102:"晴れ一時雨",103:"晴れ時々雨",104:"晴れ一時雪",105:"晴れ時々雪",110:"晴れのちくもり",111:"晴れのちくもり",112:"晴れのち雨",113:"晴れのち雨",114:"晴れのち雨",115:"晴れのち雪",
+    200:"くもり",201:"くもり時々晴れ",202:"くもり一時雨",203:"くもり時々雨",204:"くもり一時雪",205:"くもり時々雪",206:"くもり一時雨か雪",207:"くもり時々雨か雪",210:"くもりのち晴れ",211:"くもりのち晴れ",212:"くもりのち雨",213:"くもりのち雨",214:"くもりのち雨",215:"くもりのち雪",
+    300:"雨",301:"雨時々晴れ",302:"雨時々止む",303:"雨時々雪",311:"雨のち晴れ",313:"雨のちくもり",314:"雨のち雪",400:"雪",401:"雪時々晴れ",402:"雪時々止む",403:"雪時々雨",411:"雪のち晴れ",413:"雪のちくもり",414:"雪のち雨" };
+  const wxName = (c) => WXC[+c] || ({ 1: "晴れ", 2: "くもり", 3: "雨", 4: "雪" }[String(c)[0]] || "--");
+  const md = (d) => `${d.getMonth() + 1}/${d.getDate()}(${WD[d.getDay()]})`;
+  async function jma(path) { const r = await fetch("https://www.jma.go.jp/bosai/" + path, { cache: "no-store" }); if (!r.ok) throw new Error(r.status); return r.json(); }
+
+  async function weekWeather() {
+    const data = await jma("forecast/data/forecast/200000.json");
+    const wk = data[1].timeSeries, a = wk[0].areas.find((x) => x.area.code === "200100") || wk[0].areas[0];
+    const t = wk[1].areas.find((x) => x.area.code === "48156") || wk[1].areas[0];
+    const out = {};
+    wk[0].timeDefines.forEach((tm, i) => {
+      const d = jst(new Date(tm));
+      const lo = t.tempsMin[i], hi = t.tempsMax[i], pop = a.pops[i];
+      out[md(d)] = `${wxName(a.weatherCodes[i])}` + (pop !== "" ? `  雨${pop}%` : "") + (hi || lo ? `  ${lo || "-"}〜${hi || "-"}度` : "");
+    });
+    const firstSnow = Object.values(out).some((v) => /雪/.test(v));
+    return { title: "週間天気(長野県中部・気温は長野市)", text: firstSnow ? "この一週間は雪マークがある日があるのよ。タイヤと足元に気をつけてね。" : "一週間の天気をまとめたよ。", data: out };
+  }
+
+  const WARN = { "02":"暴風雪警報","03":"大雨警報","04":"洪水警報","05":"暴風警報","06":"大雪警報","10":"大雨注意報","12":"大雪注意報","13":"風雪注意報","14":"雷注意報","15":"強風注意報","17":"融雪注意報","18":"洪水注意報","20":"濃霧注意報","21":"乾燥注意報","22":"なだれ注意報","23":"低温注意報","24":"霜注意報","25":"着氷注意報","26":"着雪注意報","32":"暴風雪特別警報","33":"大雨特別警報","35":"暴風特別警報","36":"大雪特別警報" };
+  async function warnings() {
+    const data = await jma("warning/data/warning/200000.json");
+    let city = null;
+    for (const at of data.areaTypes || []) { city = (at.areas || []).find((x) => x.code === "2020300"); if (city) break; }
+    if (!city) return { title: "上田市の警報・注意報", text: "それはぼくのデータにないよ。気象庁の形が変わったのかも。" };
+    const act = (city.warnings || []).filter((w) => w.status && !/解除|なし/.test(w.status) && WARN[w.code]);
+    const rp = jst(new Date(data.reportDatetime));
+    const out = {};
+    act.forEach((w) => { out[WARN[w.code]] = w.status; });
+    out["発表"] = `${rp.getMonth() + 1}月${rp.getDate()}日${rp.getHours()}時 気象庁`;
+    const text = act.length ? `いま上田市には ${act.map((w) => WARN[w.code]).join("、")} が出てるのよ。気をつけてね。` : "いま上田市に警報・注意報は出てないよ。安心してね。";
+    return { title: "上田市の警報・注意報", text, data: out };
+  }
+
+  // 日の出・日の入り(上田市 北緯36.40 東経138.25)と月齢
+  function sunTimes(date, lat = 36.40, lng = 138.25) {
+    const rad = Math.PI / 180, day = 86400000, J1970 = 2440588, J2000 = 2451545;
+    const toJ = (d) => d.valueOf() / day - .5 + J1970, fromJ = (j) => new Date((j + .5 - J1970) * day);
+    const d = toJ(date) - J2000, lw = rad * -lng, phi = rad * lat;
+    const n = Math.round(d - .0009 - lw / (2 * Math.PI));
+    const ds = .0009 + lw / (2 * Math.PI) + n;
+    const M = rad * (357.5291 + .98560028 * ds);
+    const C = rad * (1.9148 * Math.sin(M) + .02 * Math.sin(2 * M) + .0003 * Math.sin(3 * M));
+    const L = M + C + rad * 102.9372 + Math.PI;
+    const dec = Math.asin(Math.sin(L) * Math.sin(rad * 23.4397));
+    const Jnoon = J2000 + ds + .0053 * Math.sin(M) - .0069 * Math.sin(2 * L);
+    const w = Math.acos((Math.sin(rad * -.833) - Math.sin(phi) * Math.sin(dec)) / (Math.cos(phi) * Math.cos(dec)));
+    const a = .0009 + (w + lw) / (2 * Math.PI) + n;
+    const Jset = J2000 + a + .0053 * Math.sin(M) - .0069 * Math.sin(2 * L);
+    return { rise: fromJ(Jnoon - (Jset - Jnoon)), set: fromJ(Jset) };
+  }
+  function sky() {
+    const now = new Date(), st = sunTimes(now);
+    const hm = (d) => { const j = jst(d); return `${j.getHours()}時${p2(j.getMinutes())}分`; };
+    const age = (((now - Date.UTC(2000, 0, 6, 18, 14)) / 86400000) % 29.530588 + 29.530588) % 29.530588;
+    const names = [[1, "新月"], [3.5, "三日月"], [6, "三日月すぎ"], [9, "上弦の月"], [13, "十三夜"], [16, "満月"], [20, "立待月〜寝待月"], [24, "下弦の月"], [28, "有明の月"], [30, "新月"]];
+    const name = names.find(([lim]) => age < lim)[1];
+    const len = (st.set - st.rise) / 60000;
+    return { title: "日の出・日の入りと月(上田市)", text: `今日の日の出は${hm(st.rise)}、日の入りは${hm(st.set)}よ。月は「${name}」ね。`,
+      data: { "日の出": hm(st.rise), "日の入り": hm(st.set), "昼の長さ": `${Math.floor(len / 60)}時間${Math.round(len % 60)}分`, "月齢": age.toFixed(1), "月": name } };
+  }
+
+  // やることメモ(この端末だけに保存)
+  function getMemo() { try { return JSON.parse(store.get("stackMemo") || "[]"); } catch { return []; } }
+  function setMemo(m) { store.set("stackMemo", JSON.stringify(m)); }
+  function renderMemo() {
+    const m = getMemo();
+    $("memoList").innerHTML = m.length ? m.map((x, i) => `<div class="log-item" style="display:flex;gap:10px;align-items:center;cursor:default">
+      <span class="s" style="flex:1">${esc(x)}</span><button class="chip" data-del="${i}" type="button">完了</button></div>`).join("")
+      : `<div class="empty">メモはまだないよ。</div>`;
+    $("memoList").querySelectorAll("[data-del]").forEach((b) => b.onclick = () => { const a = getMemo(); a.splice(+b.dataset.del, 1); setMemo(a); renderMemo(); });
+  }
+  $("memoForm").onsubmit = (e) => { e.preventDefault(); const v = $("memoIn").value.trim(); if (!v) return; const a = getMemo(); a.push(v); setMemo(a); $("memoIn").value = ""; renderMemo(); };
+  function memoCard() {
+    const m = getMemo(), data = {};
+    m.slice(0, 14).forEach((x, i) => { data[`${i + 1}`] = x; });
+    return { title: "やることメモ", text: m.length ? `やることは${m.length}つあるのよ。ひとつずつ片づけようね。` : "やることメモは空っぽよ。今日はのんびりできるね。", data: m.length ? data : null };
+  }
+
+  async function info(kind) {
+    $("infoNote").textContent = "調べてるよ…";
+    try {
+      let card;
+      if (kind === "today") card = await uedaWeather(0);
+      else if (kind === "tomorrow") card = await uedaWeather(1);
+      else if (kind === "week") card = await weekWeather();
+      else if (kind === "warn") card = await warnings();
+      else if (kind === "sky") card = sky();
+      else if (kind === "memo") { closeSheets(); renderMemo(); $("memoSheet").hidden = false; show({ id: "local" + Date.now(), time: Date.now(), ...memoCard() }); return; }
+      closeSheets();
+      const m = { id: "local" + Date.now(), time: Date.now(), ...card };
+      addLog(m); show(m);
+    } catch { $("infoNote").textContent = "データを受け取れなかったよ。電波を確認してもう一回ね。"; }
+  }
+  $("infoBtn").onclick = () => { closeKeyboard(); $("infoNote").textContent = ""; $("infoSheet").hidden = false; };
+  document.querySelectorAll("[data-info]").forEach((b) => b.onclick = () => info(b.dataset.info));
+
+
+  /* ---------------- MIC: スマホのマイクで会話を聞き取って画面に出す ---------------- */
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const WAKE_HEAD = /^(ねえ|ねぇ|ねー|おーい|おい|あの|あのね|ちょっと|ヘイ|hey|hi)?[、。,!！\s]*(スタック|すたっく|ｽﾀｯｸ|stack)/i;
+  let rec = null, micOn = false, micPaused = false, restartT = null;
+  const convo = { lines: [], waitUser: 0, waitReply: 0 };
+  const hms = () => { const n = jst(); return `${p2(n.getHours())}:${p2(n.getMinutes())}:${p2(n.getSeconds())}`; };
+  function convoAdd(who, text) {
+    if (!text) return;
+    if (/^あなた/.test(who)) lastViz = null;   // 新しい質問では前の地図を出さない
+    convo.lines.push({ who, text, t: hms() });
+    if (convo.lines.length > 14) convo.lines.shift();
+
+    const last = convo.lines[convo.lines.length - 1], data = {};
+    convo.lines.slice(0, -1).reverse().forEach((l) => { let k = `${l.t} ${l.who}`; while (k in data) k += " "; data[k] = l.text; });
+    const lastQ = [...convo.lines].reverse().find((l) => /^あなた/.test(l.who));
+    show({ id: "convo", time: Date.now(), title: "スタックとの会話", text: `${last.who}：${last.text}`, data, q: lastQ ? lastQ.text : "" });
+  }
+  function heard(raw) {
+    const t = raw.trim(); if (!t) return;
+    const now = Date.now();
+    // 「スタック」が文の頭(「ねえ」などの後)にあるときだけ呼びかけとみなす。スタック自身の返事に名前が出ても取り違えない
+    if (WAKE_HEAD.test(t)) {
+      const rest = t.replace(/^.*?(スタック|すたっく|ｽﾀｯｸ|stack)[、。,!！\s]*/i, "").trim();
+      if (rest) { convoAdd("あなた", rest); maybeResearch(rest); } else {
+        convo.waitUser = now + 30000; convoAdd("あなた", "スタック");
+        clearTimeout(convo.missT);
+        convo.missT = setTimeout(() => { convo.waitUser = 0; }, 30000);
+      }
+      return;
+    }
+    if (now < convo.waitUser) { convo.waitUser = 0; clearTimeout(convo.missT); convoAdd("あなた", t); maybeResearch(t); return; }
+    // スタックの返事は頭脳サーバーから本物が届くので、スマホのマイクで拾った声をスタックの言葉としては出さない
+    // 呼びかけ前のまわりの声は出さない
+  }
+  function setMicUi(msg) {
+    $("micBtn").classList.toggle("on", micOn); $("micBtn").setAttribute("aria-pressed", micOn ? "true" : "false");
+    $("micLabel").textContent = micOn ? "聞いてるよ…" : "声で聞く";
+    if (msg != null) $("heard").textContent = msg;
+  }
+  let fastFails = 0, micIdleT = null, micCapFails = 0;
+  function micIdle() { clearTimeout(micIdleT); micIdleT = setTimeout(() => { if (micOn) { micOn = false; micStop(); setMicUi("10分なにも聞こえなかったから、MICを止めたよ"); } }, 600000); }
+  function micStart() {
+    if (!micOn || micPaused || rec || voiceRec) return;
+    const r = new SR(); rec = r; r.lang = "ja-JP"; r.continuous = true; r.interimResults = true;
+    const startedAt = Date.now();
+    window.__bgLite = true;
+    micIdle();
+    r.onresult = (e) => {
+      if (rec !== r) return;
+      fastFails = 0; micIdle();
+      let interim = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const r = e.results[i];
+        if (r.isFinal) heard(r[0].transcript); else interim += r[0].transcript;
+      }
+      $("heard").textContent = interim ? `🎤 ${interim}` : "🎤 聞いてるよ";
+    };
+    r.onerror = (e) => {
+      if (rec !== r) return;
+      if (e.error === "no-speech") $("heard").textContent = "🎤 聞いてるよ(まだ何も聞こえないの)";
+      if (e.error === "audio-capture") {
+        // iPhoneは読み上げの直後などに一時的にマイクが取れないことがあるので、少し待って2回までやり直す
+        micCapFails = (micCapFails || 0) + 1;
+        if (micCapFails <= 2) { $("heard").textContent = "🎤 マイクの準備中…"; return; }
+        micCapFails = 0; micOn = false; setMicUi("マイクが使えなかったよ。もう一回 MIC を押してね"); return; }
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+        micOn = false; setMicUi("マイクが使えないみたい。設定でマイクを許可するか、Safariで開いてね");
+      }
+    };
+    r.onend = () => {
+      if (rec !== r) return;   // 古い聞き取りの終わりは無視(二重に動かさない)
+      rec = null;
+      if (!micOn || micPaused) { window.__bgLite = false; return; }
+      fastFails = Date.now() - startedAt < 1500 ? fastFails + 1 : 0;
+      if (fastFails >= 4) { micOn = false; window.__bgLite = false; setMicUi("聞き取りがすぐ止まっちゃうみたい。MICを止めたよ。Safariで開くと動くかも"); return; }
+      clearTimeout(restartT); restartT = setTimeout(micStart, 500 + fastFails * 1500);
+    };
+    try { r.start(); setMicUi("🎤 聞いてるよ。「スタック」って呼んでね"); }
+    catch { rec = null; micOn = false; window.__bgLite = false; setMicUi("マイクを始められなかったよ。もう一回MICを押してね"); }
+  }
+  function micStop() { clearTimeout(restartT); clearTimeout(micIdleT); const r = rec; rec = null; window.__bgLite = false; if (r) { try { r.abort(); } catch {} } }
+  function micPause(p) { if (!p && talking) return; micPaused = p; if (p) micStop(); else if (micOn) setTimeout(micStart, 400); }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && micOn && !micPaused && !rec) micStart(); });
+  /* VER 8.3: 「🎤声で聞く」はマイクの声を頭脳サーバー(/hear)で文字にする。
+     iPhoneのホーム画面アプリではブラウザの聞き取りが使えないことがあるため(12/04 川村さん「声で聞くを押してもダメ」)。
+     話し終わって1.3秒しずかになったら自動で送る。もう一回押してもすぐ送る。 */
+  const HEAR_URL = ASK_URL.replace(/\/ask$/, "/hear");
+  let voiceRec = null;
+  async function voiceStart() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { askSt("この画面ではマイクが使えないみたい。⌨文字で聞いてね"); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    let ctx = null, stream = null;
+    try { ctx = new AC(); try { await ctx.resume(); } catch {} } catch { askSt("マイクを始められなかったよ。もう一回押してね"); return; }
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
+    catch { try { ctx.close(); } catch {} askSt("マイクが使えなかったよ。iPhoneの設定でマイクを許可してね"); return; }
+    const src = ctx.createMediaStreamSource(stream), proc = ctx.createScriptProcessor(4096, 1, 1);
+    const st = { ctx, stream, src, proc, bufs: [], rate: ctx.sampleRate, done: false, t0: Date.now(), spoke: 0, loud: 0, noise: 0.005 };
+    voiceRec = st;
+    proc.onaudioprocess = (e) => {
+      if (st.done) return;
+      const d = e.inputBuffer.getChannelData(0); st.bufs.push(new Float32Array(d));
+      let s = 0; for (let i = 0; i < d.length; i++) s += d[i] * d[i];
+      const rms = Math.sqrt(s / d.length), now = Date.now();
+      if (now - st.t0 < 300) { st.noise = Math.max(st.noise, rms); return; }
+      if (rms > Math.max(0.012, Math.min(st.noise * 2.5, 0.06))) { if (!st.spoke) st.spoke = now; st.loud = now; }
+      if (st.spoke) $("heard").textContent = "🎤 聞いてるよ…";
+      if ((st.spoke && now - st.loud > 1300) || (!st.spoke && now - st.t0 > 8000) || now - st.t0 > 15000) voiceEnd(st);
+    };
+    src.connect(proc); proc.connect(ctx.destination);
+    micOn = true; setMicUi("🎤 どうぞ。話し終わったら少し待ってね");
+  }
+  async function voiceEnd(st) {
+    if (st.done) return;
+    st.done = true; if (voiceRec === st) voiceRec = null;
+    try { st.proc.disconnect(); st.src.disconnect(); } catch {}
+    try { st.stream.getTracks().forEach((t) => t.stop()); } catch {}
+    try { st.ctx.close(); } catch {}
+    micOn = false; setMicUi("🎤 聞き取り中…");
+    let n = 0; st.bufs.forEach((b) => n += b.length);
+    const all = new Float32Array(n); let o = 0; st.bufs.forEach((b) => { all.set(b, o); o += b.length; });
+    const ratio = st.rate / 16000, out = new Int16Array(Math.floor(n / ratio));
+    for (let i = 0; i < out.length; i++) {
+      const a = Math.floor(i * ratio), b = Math.min(n, Math.max(a + 1, Math.floor((i + 1) * ratio)));
+      let s = 0; for (let k = a; k < b; k++) s += all[k];
+      out[i] = Math.max(-32768, Math.min(32767, Math.round(s / (b - a) * 32767)));
+    }
+    const u8 = new Uint8Array(out.buffer); let bin = "";
+    for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+    let j = null;
+    for (let i = 0; i < 3 && !(j && j.ok); i++) {   // 頭脳サーバーが寝起きの時は少し待って送り直す
+      try { const r = await fetch(HEAR_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: TOPIC, pcm: btoa(bin) }) }); j = await r.json().catch(() => ({ ok: false, reason: "http" + r.status })); }
+      catch { j = { ok: false, reason: "net" }; }
+      if (j.reason === "key") break;
+      if (!j.ok) { $("heard").textContent = "🎤 聞き取り中…(もう少し待ってね)"; await wait(3000); }
+    }
+    if (!j.ok) { askSt(j.reason === "key" ? "▸ 通信キーが合わないみたい。SETで確かめてね" : "▸ 声を送れなかったよ。電波を確認して、もう一回押してね"); return; }
+    const ft = (j.text || "").trim();
+    const q = ft.replace(/^.*?(スタック|すたっく)[、。,!！\s]*/i, "").trim() || ft;
+    if (q) { $("heard").textContent = "🎤 " + ft; talk(q); } else askSt("聞き取れなかったよ。もう一回押してね");
+  }
+  $("micBtn").onclick = () => { if (voiceRec) { voiceEnd(voiceRec); return; } voiceStart(); };
+
+
+  /* 画面(司令室)が自分で答えられる質問は、スタックの返事を待たずに答えを出す */
+  let answerSeq = 0;
+  async function pageAnswer(t) {
+    const seq = ++answerSeq;
+    let a = null;
+    try { a = await answerFor(t); } catch { a = "いまデータを受け取れなかったよ。電波を確認してね。"; }
+    if (!a || seq !== answerSeq) return;
+    setTimeout(() => { if (seq === answerSeq) convoAdd("司令室", a); }, 1200);
+  }
+  async function answerFor(t) {
+    const q = t.replace(/(スタック|すたっく)[、。\s]*/g, "");
+    const tomorrow = /明日|あした|あす/.test(q);
+    if (/天気|雪|雨|晴れ|くもり|曇り|気温|寒い|寒く|暑い|暑く|傘|降る|ふる/.test(q)) {
+      const c = await uedaWeather(tomorrow ? 1 : 0), w = (c.data && c.data["天気"]) || "", day = tomorrow ? "明日" : "今日";
+      const pop = c.data && c.data["降水確率"] ? `降水確率は ${c.data["降水確率"]}。` : "";
+      if (/雪/.test(q)) return (/雪/.test(w) ? `${day}の上田は雪が降るかもしれないのよ。` : `${day}の上田は雪の予報はないよ。`) + `予報は「${w}」ね。` + pop;
+      if (/雨|傘|降る|ふる/.test(q)) return (/雨/.test(w) ? `${day}の上田は雨が降るかもしれないのよ。傘を持っていってね。` : `${day}の上田は雨の予報はないよ。`) + `予報は「${w}」ね。` + pop;
+      return c.text + (pop ? " " + pop : "");
+    }
+    if (/警報|注意報/.test(q)) return (await warnings()).text;
+    if (/日の出|日の入り|月齢|お月さま|月は/.test(q)) return sky().text;
+    if (/メモ|やること/.test(q)) return memoCard().text;
+    const n = jst();
+    if (/何時|なんじ|時間|時刻/.test(q)) return `いまは${n.getHours()}時${n.getMinutes()}分よ。`;
+    if (/何日|なんにち|何曜|なんよう|日付|今日は何/.test(q)) return `今日は${n.getMonth() + 1}月${n.getDate()}日、${WD[n.getDay()]}曜日なのよ。`;
+    if (/おはよう/.test(q)) return "おはよう、川村さん！今日もよろしくね。";
+    if (/こんにちは/.test(q)) return "こんにちは、川村さん！";
+    if (/こんばんは/.test(q)) return "こんばんは、川村さん。今日もおつかれさま。";
+    if (/おつかれ|お疲れ/.test(q)) return "おつかれさま、川村さん！ゆっくり休んでね。";
+    if (/おやすみ/.test(q)) return "おやすみ、川村さん。また明日ね。";
+    if (/ありがとう/.test(q)) return "どういたしまして！ちょー嬉しい、ちょー嬉しい！";
+    return null;
+  }
+  /* 「調べて」と言ったら、ページが自分で調べて出す */
+  async function maybeResearch(t) {
+    if (!/調べ|しらべ/.test(t)) return;
+    let q = t.replace(/(スタック|すたっく)/g, "").replace(/(を|について|のこと|って|の?情報)?\s*(調べ|しらべ)(て|てくれる|てほしい|てください|ろ)?.*$/, "").replace(/[、。？！?!\s]+/g, " ").trim();
+    try {
+      let card;
+      if (/天気/.test(q)) card = await uedaWeather(/明日|あした/.test(q) ? 1 : 0);
+      else if (/警報|注意報/.test(q)) card = await warnings();
+      else if (/日の出|日の入り|月/.test(q) && q.length < 8) card = sky();
+      else if (!q) card = { title: "調べた結果", text: "何を調べるか聞き取れなかったよ。「〇〇を調べて」って言ってね。" };
+      else card = await wiki(q);
+      const m = { id: "local" + Date.now(), time: Date.now(), ...card };
+      addLog(m); setTimeout(() => show(m), 1500);
+    } catch {
+      show({ id: "local" + Date.now(), time: Date.now(), title: `調べた結果：${q}`, text: "データを受け取れなかったよ。電波を確認してもう一回ね。" });
+    }
+  }
+  async function wiki(q) {
+    const s = await (await fetch(`https://ja.wikipedia.org/w/api.php?action=query&list=search&srlimit=1&format=json&origin=*&srsearch=${encodeURIComponent(q)}`)).json();
+    const hit = s.query && s.query.search && s.query.search[0];
+    if (!hit) return { title: `調べた結果：${q}`, text: "それはぼくのデータにないよ。" };
+    const d = await (await fetch(`https://ja.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(hit.title)}`)).json();
+    let ex = (d.extract || "").replace(/\s+/g, " ");
+    if (ex.length > 220) ex = ex.slice(0, 220) + "…";
+    return { title: `調べた結果：${hit.title}`, text: ex || "それはぼくのデータにないよ。", data: { "出典": "ウィキペディア" } };
+  }
+  window.__stackHeard = heard; // 手元での確認用
+  window.__stackShow = (m) => show({ id: "local" + Date.now(), time: Date.now(), ...m }); // 手元での確認用
+})();
+
+/* =========================================================
+   VER 5.2 演出: 数字の羅列・いくつものグラフ・飛び交う札(どれも飾り)
+   ========================================================= */
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const app = $("app"), rx = $("rx");
+  new MutationObserver(() => app.classList.toggle("rxon", rx.classList.contains("show"))).observe(rx, { attributes: true, attributeFilter: ["class"] });
+  const HEX = "0123456789ABCDEF", hx = (n) => Array.from({ length: n }, () => HEX[(Math.random() * 16) | 0]).join("");
+  const num = (a, b, d = 1) => (a + Math.random() * (b - a)).toFixed(d);
+  const lines = {
+    fxA: () => `${hx(4)}:${hx(4)} ${num(0, 99.9).padStart(4, "0")} ${hx(2)}`,
+    fxS1: () => `${hx(6)}`, fxS2: () => `${num(0, 359.99, 2).padStart(6, "0")}`,
+  };
+  const buf = { fxA: [], fxS1: [], fxS2: [] };
+  Object.keys(buf).forEach((k) => { for (let i = 0; i < 24; i++) buf[k].push(lines[k]()); });
+  const N = 64, line = Array(N).fill(.5), area = Array(N).fill(.4), bars = Array(18).fill(.3), dots = [];
+  for (let i = 0; i < 26; i++) dots.push({ x: Math.random(), y: Math.random(), a: Math.random() });
+  const t0 = Date.now();
+  let ph = 0, cnt = 0;
+  function ctx(cv) {
+    if (!cv || !cv.offsetParent) return null;
+    const w = cv.clientWidth, h = cv.clientHeight, d = Math.min(devicePixelRatio || 1, 2);
+    if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
+    const c = cv.getContext("2d"); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, h);
+    c.strokeStyle = "rgba(120,175,255,.16)"; c.lineWidth = 1;
+    for (let i = 1; i < 4; i++) { c.beginPath(); c.moveTo(0, h * i / 4); c.lineTo(w, h * i / 4); c.stroke(); }
+    return { c, w, h };
+  }
+  function drawLine() {
+    const g = ctx($("fxLine")); if (!g) return; const { c, w, h } = g;
+    c.beginPath(); line.forEach((v, i) => { const x = i / (N - 1) * w, y = h - v * h; i ? c.lineTo(x, y) : c.moveTo(x, y); });
+    c.strokeStyle = "#7fb6ff"; c.lineWidth = 1.4; c.shadowColor = "#3d8bff"; c.shadowBlur = 6; c.stroke(); c.shadowBlur = 0;
+    c.beginPath(); line.forEach((v, i) => { const x = i / (N - 1) * w, y = h - (1 - v) * h * .6 - h * .2; i ? c.lineTo(x, y) : c.moveTo(x, y); });
+    c.strokeStyle = "rgba(255,207,122,.55)"; c.lineWidth = 1; c.stroke();
+  }
+  function drawBars() {
+    const g = ctx($("fxBars")); if (!g) return; const { c, w, h } = g, bw = w / bars.length;
+    bars.forEach((v, i) => { const bh = v * h; const gr = c.createLinearGradient(0, h - bh, 0, h);
+      gr.addColorStop(0, "#cfe3ff"); gr.addColorStop(1, "rgba(61,139,255,.35)"); c.fillStyle = gr; c.fillRect(i * bw + 1, h - bh, bw - 2, bh); });
+  }
+  function drawArea() {
+    const g = ctx($("fxArea")); if (!g) return; const { c, w, h } = g;
+    c.beginPath(); c.moveTo(0, h); area.forEach((v, i) => c.lineTo(i / (N - 1) * w, h - v * h)); c.lineTo(w, h); c.closePath();
+    const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "rgba(127,182,255,.55)"); gr.addColorStop(1, "rgba(61,139,255,0)");
+    c.fillStyle = gr; c.fill();
+    c.beginPath(); area.forEach((v, i) => { const x = i / (N - 1) * w, y = h - v * h; i ? c.lineTo(x, y) : c.moveTo(x, y); });
+    c.strokeStyle = "#9fd0ff"; c.lineWidth = 1.2; c.stroke();
+  }
+  function drawDots() {
+    const g = ctx($("fxDots")); if (!g) return; const { c, w, h } = g;
+    const sx = ((Date.now() / 18) % (w + 40)) - 20;
+    c.fillStyle = "rgba(61,139,255,.12)"; c.fillRect(Math.max(0, sx - 20), 0, 20, h);
+    c.strokeStyle = "#7fb6ff"; c.beginPath(); c.moveTo(sx, 0); c.lineTo(sx, h); c.stroke();
+    dots.forEach((p) => { const near = Math.abs(p.x * w - sx) < 24; p.a = near ? 1 : p.a * .985;
+      c.fillStyle = `rgba(207,227,255,${.15 + p.a * .85})`; c.beginPath(); c.arc(p.x * w, p.y * h, near ? 2.2 : 1.5, 0, 6.283); c.fill(); });
+  }
+  const tags = $("fxTags");
+  function tag() {
+    const core = $("core"); if (!core || !tags) return;
+    const cr = core.getBoundingClientRect(), pr = tags.parentElement.getBoundingClientRect();
+    const ang = Math.random() * 6.283, rad = cr.width / 2 * (1.02 + Math.random() * .12);
+    const el = document.createElement("span");
+    el.textContent = [`${hx(4)}-${hx(2)}`, `${num(0, 99.9)}%`, `LAT ${num(36, 37, 4)}`, `CH-${(Math.random() * 99 | 0).toString().padStart(2, "0")}`, `${num(0, 999, 0)}ms`, `SEC ${hx(3)}`][Math.random() * 6 | 0];
+    el.style.left = `${Math.max(0, Math.min(pr.width - 90, cr.left - pr.left + cr.width / 2 + Math.cos(ang) * rad))}px`;
+    el.style.top = `${cr.top - pr.top + cr.height / 2 + Math.sin(ang) * rad}px`;
+    tags.appendChild(el); requestAnimationFrame(() => el.classList.add("on"));
+    setTimeout(() => el.classList.remove("on"), 1800); setTimeout(() => el.remove(), 2400);
+  }
+  function tick() {
+    const recv = app.classList.contains("recv"), k = recv ? 2.2 : 1;
+    ph += .17 * k; cnt = (cnt + 1 + (Math.random() * 7 | 0)) % 10000;
+    line.push(Math.max(.05, Math.min(.95, .5 + Math.sin(ph) * .16 * k + (Math.random() - .5) * .14 * k))); line.shift();
+    area.push(Math.max(.05, Math.min(.95, area[N - 1] + (Math.random() - .5) * .14 * k))); area.shift();
+    for (let i = 0; i < bars.length; i++) bars[i] = Math.max(.06, Math.min(1, bars[i] * .6 + Math.random() * .5 * k * (1 - Math.abs(i - bars.length / 2) / bars.length)));
+    Object.keys(buf).forEach((key) => { buf[key].push(lines[key]()); buf[key].shift(); const el = $(key); if (el && el.offsetParent) el.textContent = buf[key].join("\n"); });
+    const up = Math.floor((Date.now() - t0) / 1000);
+    $("fxUp").textContent = `${String(up / 3600 | 0).padStart(2, "0")}:${String((up / 60 | 0) % 60).padStart(2, "0")}:${String(up % 60).padStart(2, "0")}`;
+    $("fxLink").textContent = $("link").textContent; $("fxCnt").textContent = String(cnt).padStart(4, "0");
+    $("fxSig").textContent = Math.round(line[N - 1] * 100); $("fxSync").textContent = `${num(97, 99.9)}%`;
+    $("fxF").textContent = `${num(2.4, 5.8, 2)}GHz`; $("fxL").textContent = `${Math.round(area[N - 1] * 100)}%`; $("fxN").textContent = hx(4);
+    drawLine(); drawBars(); drawArea(); drawDots();
+    if (Math.random() < (recv ? .5 : .22)) tag();
+  }
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) setInterval(tick, 140); else tick();
+})();
+
+/* =========================================================
+   背景(飾り): 銀河の星雲 / 星空 / 光の糸 / 横の線 / 薄い目盛りリング
+   ========================================================= */
+(() => {
+  const cv = document.getElementById("bg");
+  const ctx = cv.getContext("2d");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let W, H, R, cx, cy, dpr, small;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  const HEX = "0123456789ABCDEF";
+  const randStr = (n) => Array.from({ length: n }, () => HEX[(Math.random() * 16) | 0]).join("");
+
+  function makeSprite(stops) {
+    const c = document.createElement("canvas"); c.width = c.height = 64;
+    const x = c.getContext("2d"), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    stops.forEach(([o, col]) => g.addColorStop(o, col));
+    x.fillStyle = g; x.fillRect(0, 0, 64, 64); return c;
+  }
+  const blue = makeSprite([[0, "rgba(120,170,255,1)"], [.3, "rgba(50,110,255,.5)"], [1, "rgba(20,50,200,0)"]]);
+  const white = makeSprite([[0, "rgba(255,255,255,1)"], [.25, "rgba(200,225,255,.6)"], [1, "rgba(120,170,255,0)"]]);
+
+  let lobes = [], neb = [], dust = [], stars = [], strings = [], cols = [];
+  let pulse = 0, linked = false;
+  window.__bgPulse = () => { pulse = 1; };
+  window.__bgLink = (on) => { linked = on; };
+
+  function build() {
+    small = Math.min(W, H) < 600;
+    // 星雲: もこもこした雲のかたまり(いくつもの玉の集まり)
+    lobes = [];
+    const nL = 16;
+    for (let i = 0; i < nL; i++) {
+      const a = rnd(0, 6.28), d = Math.pow(Math.random(), .8) * .55;
+      lobes.push({ x: Math.cos(a) * d * 1.15, y: Math.sin(a) * d * .7 - .05, r: rnd(.16, .34) * (i < 4 ? 1.4 : 1), ph: rnd(0, 6.28), sp: rnd(.15, .35) });
+    }
+    neb = [];
+    const N = small ? 900 : 1500;
+    for (let i = 0; i < N; i++) {
+      const L = lobes[i % nL], ox = gauss() * L.r * .45, oy = gauss() * L.r * .38;
+      const dist = Math.hypot(L.x + ox, (L.y + oy) * 1.3);
+      neb.push({ L, ox, oy, s: rnd(small ? .08 : .06, small ? .26 : .22) * (Math.random() < .06 ? 2.2 : 1), al: rnd(.05, .16), ph: rnd(0, 6.28),
+        wh: Math.random() < Math.max(.06, .5 - dist * 1.1) });   // 中心ほど白い
+    }
+    dust = [];
+    for (let i = 0; i < (small ? 500 : 900); i++) {
+      const L = lobes[i % nL];
+      dust.push({ L, ox: gauss() * L.r * .5, oy: gauss() * L.r * .42, ph: rnd(0, 6.28), sz: Math.random() < .1 ? 2 : 1.1 });
+    }
+    // 星空(3つの奥行き)
+    stars = [];
+    for (let i = 0; i < (small ? 220 : 420); i++) {
+      const z = Math.random();
+      stars.push({ x: rnd(0, W), y: rnd(0, H), z, r: .4 + z * 1.2, ph: rnd(0, 6.28), tw: rnd(.6, 2.4) });
+    }
+    // 光の糸: 画面を横切る細い線(少し角度がついて、中央に向かって集まる)
+    strings = [];
+    for (let i = 0; i < (small ? 18 : 30); i++) {
+      const left = Math.random() < .5;
+      const y0 = rnd(.05, .95) * H, y1 = cy + rnd(-.35, .35) * H;
+      strings.push({ x0: left ? -20 : W + 20, y0, x1: left ? W * rnd(.55, 1.1) : W * rnd(-.1, .45), y1,
+        al: rnd(.05, .16), glint: Math.random(), gv: rnd(.04, .12) });
+    }
+    cols = [];
+    const nCol = small ? 2 : 4, fs = small ? 10 : 12;
+    for (let i = 0; i < nCol; i++) {
+      const lft = i % 2 === 0, k = Math.floor(i / 2);
+      cols.push({ x: lft ? 6 + k * fs * 1.2 : W - 14 - k * fs * 1.2, y: rnd(0, H), v: rnd(20, 45), fs, chars: randStr(Math.ceil(H / fs) + 4), al: rnd(.08, .18) });
+    }
+  }
+  function resize() {
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    W = innerWidth; H = innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cx = W / 2; cy = H * .44; R = Math.min(W, H) * (W < H ? .62 : .48);
+    build();
+  }
+
+  let last = 0;
+  let skip = false;
+  function frame(t) {
+    if (window.__bgLite) { skip = !skip; if (skip) { requestAnimationFrame(frame); return; } } // MIC中は背景を軽くする
+    const time = t / 1000, dt = Math.min(.05, last ? time - last : 1 / 60); last = time;
+    pulse = Math.max(0, pulse - dt * .45);
+    ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+    const bg = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(W, H) * .8);
+    bg.addColorStop(0, "#071430"); bg.addColorStop(.5, "#030a1c"); bg.addColorStop(1, "#010309");
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+    // 星空
+    for (const s of stars) {
+      s.x -= (2 + s.z * 6) * dt; if (s.x < -2) { s.x = W + 2; s.y = rnd(0, H); }
+      const a = (.25 + .75 * s.z) * (.55 + .45 * Math.sin(time * s.tw + s.ph));
+      ctx.fillStyle = `rgba(${200 + s.z * 55 | 0},${220 + s.z * 35 | 0},255,${a})`;
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.283); ctx.fill();
+    }
+
+    // 横の線(奥の壁)
+    ctx.lineWidth = 1;
+    for (let k = -9; k <= 9; k++) {
+      const y = cy + k * H * .045;
+      ctx.strokeStyle = `rgba(140,180,255,${.05 + .04 * (1 - Math.abs(k) / 9)})`;
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    }
+    // 光の糸と、その上を走る光
+    for (const s of strings) {
+      ctx.strokeStyle = `rgba(190,215,255,${s.al})`;
+      ctx.beginPath(); ctx.moveTo(s.x0, s.y0); ctx.lineTo(s.x1, s.y1); ctx.stroke();
+      s.glint = (s.glint + s.gv * dt) % 1;
+      const gx = s.x0 + (s.x1 - s.x0) * s.glint, gy = s.y0 + (s.y1 - s.y0) * s.glint;
+      ctx.globalCompositeOperation = "lighter";
+      ctx.globalAlpha = .5; ctx.drawImage(white, gx - 5, gy - 5, 10, 10); ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = "source-over";
+    }
+
+    // 数字の列(うっすら)
+    ctx.font = `${small ? 10 : 12}px "Share Tech Mono", monospace`; ctx.textAlign = "left";
+    for (const c of cols) {
+      c.y += c.v * dt; if (c.y > c.fs * 4) { c.y -= c.fs; c.chars = HEX[(Math.random() * 16) | 0] + c.chars.slice(0, -1); }
+      for (let i = 0; i < c.chars.length; i++) {
+        const y = c.y + (i - 4) * c.fs; if (y < -c.fs || y > H + c.fs) continue;
+        ctx.fillStyle = `rgba(90,160,255,${c.al * (1 - i / c.chars.length * .6)})`; ctx.fillText(c.chars[i], c.x, y);
+      }
+    }
+
+    // 薄い目盛りリング(司令室らしさ)
+    ctx.save(); ctx.translate(cx, cy);
+    const rr = R * 1.02 * (1 + pulse * .06);
+    ctx.rotate(time * .03);
+    for (let i = 0; i < 180; i++) {
+      const a = i / 180 * 6.283, lg = i % 15 === 0;
+      ctx.strokeStyle = `rgba(150,195,255,${lg ? .22 : .08})`;
+      ctx.beginPath(); ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); ctx.lineTo(Math.cos(a) * (rr - (lg ? 9 : 4)), Math.sin(a) * (rr - (lg ? 9 : 4))); ctx.stroke();
+    }
+    ctx.rotate(-time * .1);
+    ctx.strokeStyle = `rgba(120,175,255,${.16 + pulse * .4})`; ctx.lineWidth = 1.5;
+    for (const [a0, a1] of [[.2, 1.3], [2.1, 2.6], [3.4, 4.9], [5.4, 5.9]]) { ctx.beginPath(); ctx.arc(0, 0, R * .9, a0, a1); ctx.stroke(); }
+    ctx.lineWidth = 1; ctx.restore();
+
+    // 星雲(加算合成)
+    ctx.globalCompositeOperation = "lighter";
+    const boost = 1 + pulse * 1.4, dim = linked ? 1 : .85;
+    for (const L of lobes) { L.cx = L.x + Math.sin(time * L.sp * .3 + L.ph) * .025; L.cy = L.y + Math.cos(time * L.sp * .25 + L.ph) * .02; }
+    for (const p of neb) {
+      const L = p.L, sw = Math.sin(time * L.sp + p.ph) * .012;
+      const x = cx + (L.cx + p.ox + sw) * R, y = cy + (L.cy + p.oy - sw) * R;
+      const s = p.s * R * (1 + pulse * .3);
+      ctx.globalAlpha = Math.min(1, p.al * boost * dim * (p.wh ? .7 : 1));
+      ctx.drawImage(p.wh ? white : blue, x - s / 2, y - s / 2, s, s);
+    }
+    // きらきらした細かい粒
+    ctx.globalAlpha = 1;
+    for (const d of dust) {
+      const L = d.L, x = cx + (L.cx + d.ox) * R, y = cy + (L.cy + d.oy) * R;
+      const a = .25 + .6 * Math.abs(Math.sin(time * 1.7 + d.ph));
+      ctx.fillStyle = `rgba(235,245,255,${a * dim})`; ctx.fillRect(x, y, d.sz, d.sz);
+    }
+    ctx.globalCompositeOperation = "source-over";
+
+    // 受信時の波紋
+    if (pulse > 0) {
+      for (let k = 0; k < 3; k++) {
+        const tt = (1 - pulse) * 1.4 + k * .18; if (tt > 1) continue;
+        ctx.strokeStyle = `rgba(170,210,255,${(1 - tt) * .6})`; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(cx, cy, R * (.2 + tt * 1.1), 0, 6.283); ctx.stroke();
+      }
+      ctx.lineWidth = 1;
+    }
+
+    // 周辺を暗く
+    const vg = ctx.createRadialGradient(cx, cy, Math.min(W, H) * .35, cx, cy, Math.max(W, H) * .85);
+    vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,.55)");
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+
+    if (!reduce) requestAnimationFrame(frame);
+  }
+  addEventListener("resize", resize);
+  resize(); requestAnimationFrame(frame);
+})();
+</script>
+
+<!-- VER 5.5/5.6: 近未来演出(開いた時=起動、質問を送った時=分析中)。約2秒・タップで飛ばせる -->
+<script>
+window.stackFx = function(o){
+  o = o || {};
+  const DUR = o.dur || 2100, top = o.top || "ACCESS GRANTED", title = o.title || "STACK COMMAND", lab = o.label || "SYSTEM BOOT";
+  const old = document.getElementById("stackFxBox"); if (old) old.remove();
+  const fx = document.createElement("div"); fx.id = "stackFxBox";
+  fx.style.cssText = "position:fixed;inset:0;z-index:99999;background:" + (o.bg || "#02060f") + ";transition:opacity .45s ease;cursor:pointer";
+  fx.innerHTML = '<canvas style="position:absolute;inset:0;width:100%;height:100%"></canvas>' +
+    '<div style="position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-family:ui-monospace,Menlo,Consolas,monospace;color:#bfe9ff;pointer-events:none;text-shadow:0 0 12px #3cc8ff,0 0 28px #1a7dff">' +
+    '<div style="font-size:12px;letter-spacing:.5em;opacity:.8"></div>' +
+    '<div style="font-size:clamp(22px,7vw,40px);font-weight:700;letter-spacing:.18em;margin:10px 0"></div>' +
+    '<div style="font-size:13px;letter-spacing:.3em"></div></div>';
+  document.body.appendChild(fx);
+  const cv = fx.querySelector("canvas"), tx = fx.lastElementChild.children;
+  tx[0].textContent = top; tx[1].textContent = title;
+  const ctx = cv.getContext("2d"), t0 = performance.now();
+  let W, H, done = false;
+  function size(){ const d = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W*d; cv.height = H*d; ctx.setTransform(d,0,0,d,0,0); }
+  size(); addEventListener("resize", size);
+  const cols = Array.from({length:40}, () => ({x:Math.random(), sp:.3+Math.random()*1.2, o:Math.random()*1000}));
+  const bars = Array.from({length:18}, () => .2+Math.random()*.8);
+  const hex = () => Math.floor(Math.random()*0xffff).toString(16).toUpperCase().padStart(4,"0");
+  const words = o.words || ["DECRYPT","SYNC","LINK","AUTH","SCAN","NODE","CORE","GRID"];
+  function end(){ if (done) return; done = true; removeEventListener("resize", size); fx.style.opacity = "0"; setTimeout(() => fx.remove(), 480); }
+  fx.addEventListener("click", end);
+  function frame(now){
+    if (done) return;
+    const t = (now - t0) / DUR, p = Math.min(1, t), cx = W/2, cy = H/2, R = Math.min(W, H);
+    ctx.fillStyle = "rgba(2,6,15,.35)"; ctx.fillRect(0,0,W,H);
+    ctx.font = "11px ui-monospace,Menlo,monospace";
+    cols.forEach(c => { const y = ((now*c.sp*.15 + c.o) % (H+200)) - 100; ctx.fillStyle = "rgba(80,200,255," + (.25+.5*Math.random()) + ")";
+      for (let k = 0; k < 6; k++) ctx.fillText(hex(), c.x*W, y - k*14); });
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i < 4; i++) { const r = R*(.16+i*.075)*(0.6+0.4*p), a = now/((i%2?-1:1)*(500+i*180));
+      ctx.strokeStyle = "rgba(" + (i%2 ? "120,220,255" : "60,150,255") + "," + (.75-i*.12) + ")"; ctx.shadowColor = "#3cc8ff"; ctx.shadowBlur = 14;
+      ctx.beginPath(); ctx.arc(cx,cy,r,a,a+Math.PI*(0.6+i*.25)); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx,cy,r,a+Math.PI,a+Math.PI*(1.3+i*.15)); ctx.stroke(); }
+    ctx.shadowBlur = 0;
+    if (o.scan) { const a = now/260; ctx.strokeStyle = "rgba(160,240,255,.9)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(cx+Math.cos(a)*R*.42, cy+Math.sin(a)*R*.42); ctx.stroke(); }
+    const bw = Math.max(4, W*.012), bx = 16, by = H - 24;
+    bars.forEach((b,i) => { const h = (H*.22)*b*Math.min(1,p*1.6)*(0.7+0.3*Math.sin(now/120+i));
+      ctx.fillStyle = "rgba(60,200,255," + (.35+.4*b) + ")"; ctx.fillRect(bx+i*(bw+3), by-h, bw, h); });
+    ctx.strokeStyle = "rgba(140,235,255,.85)"; ctx.lineWidth = 1.2; ctx.beginPath();
+    const gx = W*.55, gw = W*.42, gy = H*.14;
+    for (let i = 0; i <= 80; i++) { const x = gx + gw*i/80, y = gy + Math.sin(i*.35+now/90)*18*Math.sin(i*.07+now/400) + (Math.random()-.5)*6; i ? ctx.lineTo(x,y) : ctx.moveTo(x,y); }
+    ctx.stroke();
+    ctx.fillStyle = "rgba(170,230,255,.8)"; ctx.textAlign = "right";
+    for (let k = 0; k < 5; k++) ctx.fillText(words[(Math.floor(now/90)+k) % words.length] + " 0x" + hex() + " ... OK", W-16, H-24-k*15);
+    ctx.textAlign = "left";
+    const sy = (p*1.3 % 1)*H, g = ctx.createLinearGradient(0,sy-30,0,sy+30);
+    g.addColorStop(0,"rgba(60,200,255,0)"); g.addColorStop(.5,"rgba(160,235,255,.35)"); g.addColorStop(1,"rgba(60,200,255,0)");
+    ctx.fillStyle = g; ctx.fillRect(0,sy-30,W,60);
+    if (p > .86) { ctx.fillStyle = "rgba(200,240,255," + ((p-.86)/.14*.55) + ")"; ctx.fillRect(0,0,W,H); }
+    tx[2].textContent = lab + " " + String(Math.floor(p*100)).padStart(3,"0") + "%" + (o.dots ? " " + ".".repeat(1 + Math.floor(now/250) % 3) : "");
+    if (t >= 1) return end();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+};
+stackFx();
+</script>
+<!-- VER 5.7: 質問を送った時の演出(真っ黒の背景に光だけ。起動演出とは別デザイン) -->
+<script>
+window.stackAnalyzeStop = function(){ const f = window.__anaStop; if (f) f(); };
+window.stackAnalyzeFx = function(opt){
+  opt = opt || {};
+  const DUR = 2000, HOLD = !!opt.hold, MAX = 60000;
+  // VER 7.9: 2回に1回は別の演出(川村さん。7.8は3回に1回)(オレンジの光と数字の嵐 / テレビが消えるようにプシュンと真っ暗)。交互に出す
+  let MODE = opt.mode || "blue";
+  // VER 9.0: 「いつも同じが出やすい」(川村さん) → 6種類をくじ引きの袋に入れて、袋が空になるまで重ならずに出す。袋をまたいでも同じのは続けない
+  if (!opt.mode) { try {
+    const ALL = ["blue", "swirl", "orange", "pin", "off", "finger"];
+    let bag = []; try { bag = JSON.parse(localStorage.getItem("anaBag") || "[]").filter((m) => ALL.includes(m)); } catch {}
+    const last = localStorage.getItem("anaLast");
+    if (!bag.length) { bag = ALL.slice(); for (let i = bag.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [bag[i], bag[j]] = [bag[j], bag[i]]; }
+      if (bag[0] === last) bag.push(bag.shift()); }
+    MODE = bag.shift(); localStorage.setItem("anaBag", JSON.stringify(bag)); localStorage.setItem("anaLast", MODE);
+  } catch {} }
+  let held = HOLD;
+  const old = document.getElementById("stackAnaBox"); if (old) old.remove();
+  const fx = document.createElement("div"); fx.id = "stackAnaBox";
+  fx.style.cssText = "position:fixed;inset:0;z-index:99999;background:" + (MODE === "off" ? "transparent" : "#000") + ";transition:opacity .4s ease;cursor:pointer";
+  if (MODE === "off") document.documentElement.classList.add("tvoff");
+  fx.innerHTML = '<canvas style="position:absolute;inset:0;width:100%;height:100%"></canvas>';
+  document.body.appendChild(fx);
+  const cv = fx.firstChild, ctx = cv.getContext("2d"), t0 = performance.now();
+  let W, H, done = false;
+  function size(){ const d = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W*d; cv.height = H*d; ctx.setTransform(d,0,0,d,0,0); }
+  size(); addEventListener("resize", size);
+  const pts = Array.from({length:90}, () => { const a = Math.random()*Math.PI*2, r = .5+Math.random()*.6; return {a, r, s:.6+Math.random()}; });
+  const lines1 = ["> PARSING QUERY", "> CROSS-REFERENCING DATABASE", "> NEURAL PATTERN MATCH", "> CONFIDENCE 98.7%", "> RESULT LOCKED"];
+  const lines2 = ["> DEEP ANALYSIS MODE", "> SCANNING ARCHIVES", "> CORRELATING RECORDS", "> SYNTHESIZING ANSWER", "> STAND BY"];
+  function end(){ if (done) return; done = true; if (window.__anaStop === stopFn) window.__anaStop = null; removeEventListener("resize", size);
+    if (MODE === "off") document.documentElement.classList.remove("tvoff");
+    fx.style.opacity = "0"; setTimeout(() => fx.remove(), 430); }
+  // オレンジ: 横に走る光の帯と、画面いっぱいの数字の羅列
+  const HEX = "0123456789ABCDEF", rnd = (n) => Array.from({length:n}, () => HEX[Math.random()*16|0]).join("");
+  const streaks = Array.from({length:26}, () => ({ y: Math.random(), v: .8 + Math.random()*2.4, w: .15 + Math.random()*.5, x: -Math.random(), h: 1 + Math.random()*3 }));
+  const cols = Array.from({length:40}, () => ({ x: Math.random(), y: Math.random(), v: 4 + Math.random()*10 }));
+  const oLines = ["> OVERRIDE ▸ AMBER CHANNEL", "> BRUTE-FORCE INDEX SCAN", "> 4,096 NODES ONLINE", "> DECRYPTING RECORDS", "> MATCH FOUND"];
+  function drawOrange(now, el, p){
+    const cx = W/2, cy = H*.46;
+    ctx.fillStyle = "rgba(8,2,0,.32)"; ctx.fillRect(0,0,W,H);
+    // 数字の羅列(縦に流れる・ところどころ明るい)
+    ctx.font = "13px ui-monospace,Menlo,Consolas,monospace"; ctx.textAlign = "left";
+    cols.forEach(c => { c.y += c.v/H*16; if (c.y > 1.1) { c.y = -.1; c.x = Math.random(); }
+      for (let i = 0; i < 6; i++) { ctx.fillStyle = i === 0 ? "rgba(255,240,200,.95)" : "rgba(255,140,30," + (.55 - i*.08) + ")";
+        ctx.fillText(rnd(1), c.x*W, (c.y - i*.022)*H); } });
+    // 横一列にザーッと出る数字
+    if (Math.random() < .55) { ctx.fillStyle = "rgba(255,170,60,.75)"; ctx.fillText(rnd(Math.ceil(W/8.2)), 0, Math.random()*H); }
+    // 光の帯がバーっと流れる
+    ctx.globalCompositeOperation = "lighter";
+    streaks.forEach(o => { o.x += o.v*.016*1.4; if (o.x > 1.3) { o.x = -o.w - Math.random()*.4; o.y = Math.random(); }
+      const x0 = o.x*W, x1 = (o.x + o.w)*W, y = o.y*H, g = ctx.createLinearGradient(x0, 0, x1, 0);
+      g.addColorStop(0, "rgba(255,90,0,0)"); g.addColorStop(.8, "rgba(255,150,30,.85)"); g.addColorStop(1, "rgba(255,245,210,1)");
+      ctx.fillStyle = g; ctx.fillRect(x0, y, x1 - x0, o.h); });
+    // 大きな光の帯が画面を横切る(ときどき)
+    const sw = ((now/900) % 1), bx = -W*.3 + sw*W*1.6, bg = ctx.createLinearGradient(bx - W*.25, 0, bx, 0);
+    bg.addColorStop(0, "rgba(255,110,0,0)"); bg.addColorStop(1, "rgba(255,170,60,.35)"); ctx.fillStyle = bg; ctx.fillRect(bx - W*.25, cy - 40, W*.25, 80);
+    ctx.globalCompositeOperation = "source-over";
+    // 真ん中の文字
+    ctx.textAlign = "center"; ctx.shadowColor = "#ff8a1a"; ctx.shadowBlur = 22; ctx.fillStyle = "#fff3e0";
+    ctx.font = "700 " + Math.max(24, Math.min(46, W*.085)) + "px ui-monospace,Menlo,Consolas,monospace";
+    ctx.globalAlpha = Math.random() < .07 ? .3 : 1;
+    ctx.fillText("SEARCHING" + ".".repeat(1 + Math.floor(now/250) % 3), cx, cy);
+    ctx.globalAlpha = 1; ctx.shadowBlur = 8; ctx.font = "13px ui-monospace,Menlo,Consolas,monospace"; ctx.fillStyle = "rgba(255,190,110,.95)";
+    ctx.fillText(rnd(4) + "-" + rnd(4) + "-" + rnd(4) + "  ▸  " + String(Math.floor(el*7.3)).padStart(7, "0") + " RECORDS", cx, cy + 30);
+    ctx.textAlign = "left";
+    const n = Math.min(oLines.length, Math.floor(p*oLines.length*1.15) + 1), lx = Math.max(16, cx - 140);
+    for (let i = 0; i < n; i++) ctx.fillText(oLines[i], lx, cy + 66 + i*17);
+    // 進みぐあいのバー
+    ctx.fillStyle = "rgba(255,140,30,.25)"; ctx.fillRect(cx - 140, cy + 44, 280, 3);
+    ctx.fillStyle = "#ffb347"; ctx.fillRect(cx - 140, cy + 44, 280*((el/1400) % 1), 3);
+    ctx.shadowBlur = 0;
+  }
+  // テレビが消える: 画面がプシュンと横一本の線→点になって真っ暗。暗い中で小さく SIGNAL LOST
+  function drawOff(now, el){
+    const cx = W/2, cy = H/2;
+    if (el < 430) { ctx.clearRect(0,0,W,H); return; }               // 画面そのものが縮む(CSSの tvoff)
+    if (el < 520) fx.style.background = "#000";
+    ctx.fillStyle = "#000"; ctx.fillRect(0,0,W,H);
+    const a = el - 430;
+    if (a < 900) {   // 消えたあとの残り火(真ん中の白い点がゆっくり消える)
+      const k = 1 - a/900, r = 3 + 26*k, g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r*3);
+      g.addColorStop(0, "rgba(255,255,255," + k + ")"); g.addColorStop(.3, "rgba(170,220,255," + k*.6 + ")"); g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r*3, 0, Math.PI*2); ctx.fill();
+      return;
+    }
+    // うっすら走査線と、ときどきノイズ
+    ctx.fillStyle = "rgba(255,255,255,.025)"; for (let y = (now/30) % 4; y < H; y += 4) ctx.fillRect(0, y, W, 1);
+    if (Math.random() < .06) { ctx.fillStyle = "rgba(255,255,255,.08)"; ctx.fillRect(0, Math.random()*H, W, 2 + Math.random()*6); }
+    ctx.textAlign = "center"; ctx.font = "14px ui-monospace,Menlo,Consolas,monospace";
+    ctx.fillStyle = Math.floor(now/600) % 2 ? "rgba(255,70,80,.85)" : "rgba(255,70,80,.25)";
+    ctx.fillText("● SIGNAL LOST", cx, cy - 8);
+    ctx.fillStyle = "rgba(200,210,230,.55)"; ctx.font = "12px ui-monospace,Menlo,Consolas,monospace";
+    ctx.fillText("SILENT SEARCH MODE" + ".".repeat(1 + Math.floor(now/400) % 3), cx, cy + 16);
+  }
+  // ---------- VER 8.2: 新しい演出(白の渦巻き / 暗証番号→ACCESS GRANTED / 指紋認証) ----------
+  // relEl: 答えが届いた(=待ちが終わった)時刻。待っている間は null。gEnd(base)=結果を出し始める時刻
+  let relEl = HOLD ? null : 0;
+  const gEnd = (base) => held ? Infinity : Math.max(base, relEl || 0);
+  const MONO = "ui-monospace,Menlo,Consolas,monospace";
+  // 白の渦巻き: 4本の腕の銀河のような白い光の粒が回りながら中心へ吸いこまれる
+  const sw = Array.from({length:620}, () => ({ arm: Math.random()*4|0, r: Math.random(), j: (Math.random()-.5)*.35, v: .12 + Math.random()*.3, z: Math.random() }));
+  function drawSwirl(now, el){
+    const cx = W/2, cy = H*.45, R = Math.min(W, H)*.48, E = gEnd(DUR + 200);
+    ctx.fillStyle = "rgba(0,0,6,.2)"; ctx.fillRect(0,0,W,H);
+    const spin = now/1000*(1.2 + Math.min(3, el/1500)), suck = el > E ? 1 + (el - E)/120 : 1;
+    ctx.globalCompositeOperation = "lighter";
+    sw.forEach(o => { o.r -= o.v*.016*suck; if (o.r < .03) { o.r = 1; o.z = Math.random(); }
+      const a = o.arm*Math.PI/2 + o.r*5.2 - spin + o.j*(1 - o.r*.5), rr = o.r*R, x = cx + Math.cos(a)*rr, y = cy + Math.sin(a)*rr*.82;
+      const s = 1 + o.z*1.6*(1 - o.r*.6); ctx.fillStyle = "rgba(255,255,255," + (.25 + (1 - o.r)*.7) + ")"; ctx.fillRect(x, y, s, s); });
+    // 渦の線(細い白いスパイラル)
+    ctx.strokeStyle = "rgba(220,240,255,.16)"; ctx.lineWidth = 1;
+    for (let k = 0; k < 4; k++) { ctx.beginPath(); for (let r = .04; r <= 1; r += .02) { const a = k*Math.PI/2 + r*5.2 - spin;
+      const x = cx + Math.cos(a)*r*R, y = cy + Math.sin(a)*r*R*.82; r === .04 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke(); }
+    // 中心の白い光
+    const pul = 14 + 6*Math.sin(now/90), g = ctx.createRadialGradient(cx, cy, 0, cx, cy, pul*4);
+    g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(.3, "rgba(200,235,255,.6)"); g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, pul*4, 0, Math.PI*2); ctx.fill();
+    ctx.globalCompositeOperation = "source-over";
+    // 回る目盛りリング
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(-now/1400); ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 1;
+    for (let i = 0; i < 72; i++) { ctx.rotate(Math.PI/36); ctx.beginPath(); ctx.moveTo(R*1.02, 0); ctx.lineTo(R*(i % 6 ? 1.05 : 1.1), 0); ctx.stroke(); }
+    ctx.restore();
+    textBlock("VORTEX SEARCH", "SEARCHING", cx, cy + R*.82 + 26, "#ffffff", "rgba(210,230,255,.9)", now, el,
+      ["> SPIRAL INDEX ▸ 4 ARMS", "> GRAVITY SORT " + String(Math.floor(el*3.1)).padStart(6, "0"), "> CONVERGING TO CORE"]);
+    // 最後は真っ白に吸いこまれて閃光
+    if (el > E) { const q = (el - E)/420; ctx.fillStyle = "rgba(255,255,255," + Math.min(1, q*q) + ")"; ctx.fillRect(0,0,W,H); if (q >= 1) return true; }
+  }
+  // 暗証番号: キーが1つずつ光って入力 → VERIFYING → ACCESS GRANTED
+  const code = Array.from({length:6}, () => Math.random()*10|0), KEYS = ["1","2","3","4","5","6","7","8","9","✱","0","#"];
+  function drawPin(now, el){
+    const cx = W/2, b = Math.max(46, Math.min(W*.18, H*.085, 70)), gap = b*.22, kw = b*3 + gap*2;
+    const top = H*.5 - (b*4 + gap*3)/2 + b*.5, E = gEnd(2300), ok = el > E, q = ok ? Math.min(1, (el - E)/300) : 0;
+    ctx.fillStyle = "rgba(0,3,10,.55)"; ctx.fillRect(0,0,W,H);
+    // うしろの細かい格子
+    ctx.strokeStyle = "rgba(90,200,255,.07)"; ctx.lineWidth = 1;
+    for (let x = (now/40) % 28; x < W; x += 28) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    // 入力欄(6桁)
+    const typed = Math.min(6, Math.max(0, Math.floor((el - 250)/190) + 1)), dy = top - b*1.35, slot = Math.min(36, kw/6.6);
+    const col = ok ? "95,255,176" : "120,225,255";
+    ctx.strokeStyle = "rgba(" + col + ",.8)"; ctx.lineWidth = 1.5; ctx.strokeRect(cx - kw/2 - 6, dy - slot*.75, kw + 12, slot*1.5);
+    ctx.textAlign = "center"; ctx.font = "700 " + (slot*.8) + "px " + MONO; ctx.shadowColor = "rgb(" + col + ")"; ctx.shadowBlur = 12;
+    for (let i = 0; i < 6; i++) { const x = cx - kw/2 + (i + .5)*kw/6; ctx.fillStyle = "rgba(" + col + "," + (i < typed ? 1 : .25) + ")";
+      const justNow = i === typed - 1 && el - (250 + i*190) < 160; ctx.fillText(i < typed ? (justNow ? String(code[i]) : "●") : "_", x, dy + slot*.28); }
+    // キー
+    const pressed = typed > 0 && typed <= 6 && el - (250 + (typed - 1)*190) < 160 ? code[typed - 1] : -1;
+    KEYS.forEach((k, i) => { const x = cx - kw/2 + (i % 3)*(b + gap), y = top + Math.floor(i/3)*(b + gap), on = String(pressed) === k;
+      ctx.shadowBlur = on ? 26 : 6; ctx.fillStyle = on ? "rgba(200,245,255,.9)" : "rgba(" + col + ",.06)"; ctx.fillRect(x, y, b, b);
+      ctx.strokeStyle = "rgba(" + col + "," + (on ? 1 : .55) + ")"; ctx.lineWidth = 1.2; ctx.strokeRect(x + .5, y + .5, b - 1, b - 1);
+      ctx.fillStyle = on ? "#001018" : "rgba(220,245,255,.92)"; ctx.font = "600 " + (b*.42) + "px " + MONO; ctx.fillText(k, x + b/2, y + b*.64); });
+    ctx.shadowBlur = 0;
+    // 下の文字
+    const ly = top + b*4 + gap*3 + 34;
+    if (!ok) { const ver = el > 1450;
+      ctx.font = "700 " + Math.max(18, Math.min(28, W*.06)) + "px " + MONO; ctx.fillStyle = "#e8fbff"; ctx.shadowColor = "#5fe0ff"; ctx.shadowBlur = 14;
+      ctx.fillText(ver ? "VERIFYING" + ".".repeat(1 + Math.floor(now/250) % 3) : "ENTER ACCESS CODE", cx, ly);
+      if (ver) { ctx.fillStyle = "rgba(120,225,255,.22)"; ctx.fillRect(cx - kw/2, ly + 12, kw, 3);
+        ctx.fillStyle = "#8ff0ff"; ctx.fillRect(cx - kw/2, ly + 12, kw*Math.min(1, held ? ((el - 1450)/1600) % 1 : (el - 1450)/(Math.max(1, E - 1450))), 3);
+        ctx.shadowBlur = 0; ctx.font = "12px " + MONO; ctx.fillStyle = "rgba(160,235,255,.85)";
+        ctx.fillText("HASH " + rnd(8) + rnd(8) + "  ▸  KEY " + String(Math.floor(el*2.7)).padStart(6, "0"), cx, ly + 32); }
+      ctx.shadowBlur = 0; return; }
+    // ACCESS GRANTED(緑の光がパッと広がる)
+    ctx.fillStyle = "rgba(95,255,176," + (.35*(1 - q)) + ")"; ctx.fillRect(0,0,W,H);
+    ctx.font = "800 " + Math.max(26, Math.min(48, W*.075)) + "px " + MONO; ctx.fillStyle = "#eafff4"; ctx.shadowColor = "#5fffb0"; ctx.shadowBlur = 26;
+    ctx.save(); ctx.translate(cx, ly - 4); ctx.scale(1 + (1 - q)*.25, 1 + (1 - q)*.25); ctx.fillText("ACCESS GRANTED", 0, 0); ctx.restore();
+    ctx.shadowBlur = 6; ctx.font = "13px " + MONO; ctx.fillStyle = "rgba(150,255,200,.95)"; ctx.fillText("CLEARANCE LEVEL ▸ TOP SECRET", cx, ly + 26);
+    ctx.shadowBlur = 0;
+    if (el > E + 950) return true;
+  }
+  // 指紋認証: 指紋の線を光の線が下から上へなめる → 特徴点 → IDENTITY CONFIRMED
+  const ridges = Array.from({length:15}, (_, i) => ({ gaps: Array.from({length:1 + (Math.random()*2|0)}, () => [Math.random()*Math.PI*2, .12 + Math.random()*.25]), dx: Math.sin(i*1.7)*1.5 }));
+  const minu = Array.from({length:7}, () => ({ a: Math.random()*Math.PI*2, r: .25 + Math.random()*.6, t: 300 + Math.random()*1500, id: rnd(4) }));
+  function printPath(cx, cy, s){
+    ridges.forEach((rg, i) => { const rx = s*(.08 + i*.062), ry = rx*1.3;
+      const gh = .05 + i*.016; let a = Math.PI*(.5 + gh); const a1 = Math.PI*(2.5 - gh); ctx.beginPath(); let pen = false;
+      for (; a <= a1; a += .05) { const inGap = rg.gaps.some(([g, w]) => Math.abs(((a - g) % (Math.PI*2) + Math.PI*2) % (Math.PI*2)) < w);
+        const yy = Math.sin(a) > 0 ? ry*.85 : ry, x = cx + rg.dx + Math.cos(a)*rx, y = cy + Math.sin(a)*yy;
+        if (inGap) { pen = false; continue; } pen ? ctx.lineTo(x, y) : ctx.moveTo(x, y); pen = true; }
+      ctx.stroke(); });
+  }
+  function drawFinger(now, el){
+    const cx = W/2, s = Math.min(W*.42, H*.3), cy = H*.42, E = gEnd(2100), ok = el > E, q = ok ? Math.min(1, (el - E)/300) : 0;
+    const top = cy - s*1.25, bot = cy + s*1.1;
+    ctx.fillStyle = "rgba(0,3,10,.5)"; ctx.fillRect(0,0,W,H);
+    const col = ok ? "95,255,176" : "95,210,255";
+    // 指紋(うすい)
+    ctx.lineWidth = 2; ctx.lineCap = "round"; ctx.strokeStyle = "rgba(" + col + ",.16)"; printPath(cx, cy, s);
+    // 読み取り済みの部分は明るく
+    const pass = (el % 1600)/1600, first = Math.min(1, el/1600), scanY = bot - (bot - top)*(el < 1600 ? first : (Math.floor(el/1600) % 2 ? 1 - pass : pass));
+    const doneY = el < 1600 ? scanY : top;
+    ctx.save(); ctx.beginPath(); ctx.rect(0, doneY, W, bot - doneY + 10); ctx.clip();
+    ctx.strokeStyle = "rgba(" + col + ",.9)"; ctx.shadowColor = "rgb(" + col + ")"; ctx.shadowBlur = 8; printPath(cx, cy, s); ctx.restore();
+    ctx.shadowBlur = 0;
+    // 読み取りの光の線
+    if (!ok) { const g = ctx.createLinearGradient(0, scanY - 30, 0, scanY + 4); g.addColorStop(0, "rgba(95,210,255,0)"); g.addColorStop(1, "rgba(160,240,255,.5)");
+      ctx.fillStyle = g; ctx.fillRect(cx - s*1.15, scanY - 30, s*2.3, 34); ctx.fillStyle = "#e8fbff"; ctx.fillRect(cx - s*1.15, scanY, s*2.3, 2); }
+    // 外枠のカギ
+    ctx.strokeStyle = "rgba(" + col + ",.95)"; ctx.lineWidth = 2; const bx = s*1.2, L = 18;
+    [[-1,top - 12],[1,top - 12],[1,bot + 12],[-1,bot + 12]].forEach(([sx, y], i) => { const x = cx + sx*bx, sy = i < 2 ? -1 : 1; ctx.beginPath();
+      ctx.moveTo(x, y - sy*L); ctx.lineTo(x, y); ctx.lineTo(x - sx*L, y); ctx.stroke(); });
+    // 特徴点(四角と引き出し線)
+    ctx.font = "10px " + MONO; ctx.textAlign = "left";
+    minu.forEach(m => { if (el < m.t) return; const x = cx + Math.cos(m.a)*s*m.r*.9, y = cy + Math.sin(m.a)*s*m.r*1.1;
+      ctx.strokeStyle = "rgba(" + (ok ? col : "255,220,120") + ",.9)"; ctx.lineWidth = 1; ctx.strokeRect(x - 4, y - 4, 8, 8);
+      const ex = x < cx ? cx - s*1.45 : cx + s*1.45; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(ex, y); ctx.stroke();
+      if (W > 380) { ctx.fillStyle = "rgba(220,240,255,.75)"; ctx.textAlign = x < cx ? "right" : "left"; ctx.fillText("PT-" + m.id, ex + (x < cx ? -4 : 4), y + 3); } });
+    ctx.textAlign = "center";
+    const ly = bot + 48;
+    if (!ok) {
+      const pct = held && el > 1600 ? 80 + Math.floor((el/40) % 19) : Math.min(99, Math.floor(el/E*100) || 0);
+      ctx.font = "700 " + Math.max(18, Math.min(28, W*.06)) + "px " + MONO; ctx.fillStyle = "#e8fbff"; ctx.shadowColor = "#5fe0ff"; ctx.shadowBlur = 14;
+      ctx.fillText("BIOMETRIC SCAN" + ".".repeat(1 + Math.floor(now/250) % 3), cx, ly);
+      ctx.shadowBlur = 0; ctx.font = "13px " + MONO; ctx.fillStyle = "rgba(160,235,255,.9)";
+      ctx.fillText("MATCHING  " + String(pct).padStart(2, "0") + "%  ▸  " + rnd(4) + "-" + rnd(4), cx, ly + 24); return; }
+    ctx.fillStyle = "rgba(95,255,176," + (.3*(1 - q)) + ")"; ctx.fillRect(0,0,W,H);
+    ctx.font = "800 " + Math.max(24, Math.min(44, W*.07)) + "px " + MONO; ctx.fillStyle = "#eafff4"; ctx.shadowColor = "#5fffb0"; ctx.shadowBlur = 26;
+    ctx.fillText("IDENTITY CONFIRMED", cx, ly);
+    ctx.shadowBlur = 6; ctx.font = "13px " + MONO; ctx.fillStyle = "rgba(150,255,200,.95)"; ctx.fillText("MATCH 100%  ▸  AGENT VERIFIED", cx, ly + 24);
+    ctx.shadowBlur = 0;
+    if (el > E + 950) return true;
+  }
+  // 渦巻き用の文字(大きな題・点滅する ...・下に流れる行)
+  function textBlock(title, big, cx, y, c1, c2, now, el, rows){
+    ctx.textAlign = "center"; ctx.shadowColor = "#cfe8ff"; ctx.shadowBlur = 18; ctx.fillStyle = c1;
+    ctx.font = "700 " + Math.max(22, Math.min(40, W*.08)) + "px " + MONO; ctx.globalAlpha = Math.random() < .06 ? .35 : 1;
+    ctx.fillText(big + ".".repeat(1 + Math.floor(now/250) % 3), cx, y); ctx.globalAlpha = 1;
+    ctx.shadowBlur = 6; ctx.font = "12px " + MONO; ctx.fillStyle = c2; ctx.fillText("◤ " + title + " ◢", cx, y - Math.max(22, Math.min(40, W*.08)) - 6);
+    ctx.textAlign = "left"; const lx = Math.max(16, cx - 130), n = Math.min(rows.length, Math.floor(el/450) + 1);
+    for (let i = 0; i < n; i++) ctx.fillText(rows[i], lx, y + 26 + i*16);
+    ctx.shadowBlur = 0;
+  }
+  const NEWFX = { swirl: drawSwirl, pin: drawPin, finger: drawFinger };
+  const stopFn = () => { if (held) relEl = performance.now() - t0; held = false; };
+  window.__anaStop = stopFn;
+  fx.addEventListener("click", end);
+  function frame(now){
+    if (done || !fx.isConnected) return;   // VER 8.2: 次の演出に置きかわったら止める
+    const el = now - t0, t = held ? (el % DUR)/DUR * .999 : (el >= DUR ? 1 : el/DUR), p = Math.min(1, t), cx = W/2, cy = H*.44, R = Math.min(W, H)*.5;
+    if (held && el > MAX) { held = false; relEl = el; }
+    if (NEWFX[MODE]) { if (NEWFX[MODE](now, el)) return end(); requestAnimationFrame(frame); return; }
+    if (MODE === "orange" || MODE === "off") {
+      if (MODE === "orange") drawOrange(now, el, p); else drawOff(now, el);
+      if (!held && el >= DUR + (MODE === "off" ? 900 : 0)) return end();
+      requestAnimationFrame(frame); return;
+    }
+    const lines = el > DUR ? lines2 : lines1;
+    ctx.fillStyle = "rgba(0,0,0,.28)"; ctx.fillRect(0,0,W,H);
+    // 光の粒が中心に吸いこまれる
+    pts.forEach(o => { const r = R*o.r*Math.max(0, 1 - ((p*o.s*1.4) % 1)), x = cx + Math.cos(o.a + p*2)*r, y = cy + Math.sin(o.a + p*2)*r;
+      ctx.fillStyle = "rgba(190,245,255,.9)"; ctx.shadowColor = "#5fe0ff"; ctx.shadowBlur = 8; ctx.fillRect(x, y, 2, 2); });
+    // 広がる波紋
+    for (let i = 0; i < 3; i++) { const q = ((now/700) + i/3) % 1; ctx.strokeStyle = "rgba(90,220,255," + (1-q)*.6 + ")"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(cx, cy, R*.15 + q*R*.75, 0, Math.PI*2); ctx.stroke(); }
+    // 照準(四隅のカギが中心に寄る)
+    const k = R*(.62 - .32*Math.min(1, p*1.8)), L = 16; ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.lineWidth = 2; ctx.shadowBlur = 12;
+    [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([sx,sy]) => { const x = cx + sx*k, y = cy + sy*k; ctx.beginPath();
+      ctx.moveTo(x, y - sy*L); ctx.lineTo(x, y); ctx.lineTo(x - sx*L, y); ctx.stroke(); });
+    // 中心の光点
+    const pulse = 6 + 4*Math.sin(now/80); const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, pulse*5);
+    g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(.25, "rgba(120,230,255,.8)"); g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, pulse*5, 0, Math.PI*2); ctx.fill();
+    // 横一文字のレーザー
+    const lw = W*Math.min(1, p*2.2); ctx.fillStyle = "rgba(160,240,255,.9)"; ctx.fillRect(cx - lw/2, cy - .75, lw, 1.5);
+    ctx.shadowBlur = 0;
+    // 文字
+    ctx.textAlign = "center"; ctx.fillStyle = "#fff"; ctx.shadowColor = "#5fe0ff"; ctx.shadowBlur = 16;
+    ctx.font = "700 " + Math.max(22, Math.min(38, W*.08)) + "px ui-monospace,Menlo,Consolas,monospace";
+    const flick = Math.random() < .08 ? .35 : 1; ctx.globalAlpha = flick;
+    ctx.fillText("ANALYZING" + ".".repeat(1 + Math.floor(now/250) % 3), cx, cy + R*.62 + 20);
+    ctx.globalAlpha = 1; ctx.shadowBlur = 6; ctx.font = "12px ui-monospace,Menlo,Consolas,monospace"; ctx.fillStyle = "rgba(160,235,255,.9)";
+    ctx.textAlign = "left";
+    const n = Math.min(lines.length, Math.floor(p*lines.length*1.15) + 1), lx = Math.max(16, cx - 130), ly = cy + R*.62 + 50;
+    for (let i = 0; i < n; i++) { const full = lines[i], show = i < n-1 ? full : full.slice(0, Math.floor(((p*lines.length*1.15) % 1)*full.length) + 1);
+      ctx.fillText(show + (i === n-1 && Math.floor(now/200) % 2 ? "_" : ""), lx, ly + i*17); }
+    ctx.shadowBlur = 0;
+    if (!held && el >= DUR) return end();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+};
+</script>
+</body>
+</html>
