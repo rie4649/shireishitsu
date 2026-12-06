@@ -160,6 +160,18 @@
     letter-spacing: .06em; color: #fff; background: rgba(61,139,255,.22); border: 2px solid var(--glow); border-radius: 12px; box-shadow: 0 0 14px rgba(61,139,255,.35); }
   .askrow button.kbbtn span { font-size: 19px; letter-spacing: .06em; }
   .askrow button.kbbtn.on { background: rgba(61,139,255,.45); }
+  /* VER 8.7: 自己紹介・会社案内ボタン(川村さんが押すと、司令室を開いている全員の画面に同時に出る。AIなし) */
+  .introrow { display: flex; gap: 8px; margin: 0 0 8px; }
+  .introrow button { flex: 0 1 220px; min-width: 0; min-height: 40px; display: flex; align-items: center; justify-content: center; gap: 6px;
+    font-family: var(--jp); font-size: 15px; font-weight: 700; letter-spacing: .04em; color: #fff; cursor: pointer; white-space: nowrap;
+    background: rgba(0,200,255,.12); border: 1px solid var(--glow2); border-radius: 10px; box-shadow: 0 0 10px rgba(80,200,255,.25); }
+  .introrow button small { font-family: var(--mono); font-size: 9px; letter-spacing: .14em; color: var(--glow2); font-weight: 400; }
+  .introrow button:disabled { opacity: .5; cursor: default; }
+  @media (max-width: 520px) { .introrow button { flex: 1 1 0; font-size: 14px; padding: 0 4px; } .introrow button small { display: none; } }
+  .rx .more { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .rx .more button { flex: 1 1 0; min-height: 38px; font-family: var(--jp); font-size: 14px; font-weight: 700; color: #fff; cursor: pointer;
+    background: rgba(61,139,255,.25); border: 1px solid var(--glow); border-radius: 8px; }
+  .rx .more button.sub { flex: 0 1 auto; padding: 0 12px; background: rgba(4,14,36,.7); border-color: var(--line); color: var(--glow2); font-weight: 400; }
   button.micbig .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--dim); flex: none; }
   button.micbig.on { background: rgba(255,70,90,.30); border-color: #ff5a6e; box-shadow: 0 0 20px rgba(255,90,110,.65); }
   button.micbig.on .dot { background: #ff5a6e; box-shadow: 0 0 10px #ff5a6e; animation: micblink 1.2s infinite; }
@@ -480,6 +492,7 @@
       <div class="hd"><span>◤ INCOMING ▸ STACK</span><span class="when" id="rxWhen"></span></div>
       <h2 id="rxTitle"></h2>
       <div class="say" id="rxSay"></div>
+      <div class="more" id="rxMore" hidden><button type="button" data-q="次">次へ ▶</button><button type="button" class="sub" data-q="もう一回">もう一回</button><button type="button" class="sub" data-q="やめて">やめる</button></div>
       <dl id="rxData"></dl>
       <div class="viz" id="rxViz" hidden></div>
       <div class="bar" id="rxBar"></div>
@@ -504,6 +517,10 @@
       <div class="askrow">
         <button class="micbig" id="micBtn" type="button" aria-pressed="false"><span class="dot" aria-hidden="true"></span><span id="micLabel">🎤 声で聞く</span></button>
         <button class="kbbtn" id="kbBtn" type="button" aria-pressed="false"><span>⌨ 文字で聞く</span></button>
+      </div>
+      <div class="introrow">
+        <button id="introBtn" type="button" title="スタックの自己紹介(人事ファイル)"><small>PROFILE</small>🪪 自己紹介</button>
+        <button id="annaiBtn" type="button" title="関根商店の会社案内"><small>COMPANY</small>🏢 会社案内</button>
       </div>
       <div class="btns">
         <button class="chip" id="infoBtn" type="button" hidden>INFO</button>
@@ -599,7 +616,7 @@
 
 <script>
 /* ---- 版の自動更新: 新しい版が出ていたら自分で読み直す ---- */
-const PAGE_VER = "8.6";
+const PAGE_VER = "8.7";
 (() => {
   const v = document.getElementById("ver"); if (v) v.textContent = PAGE_VER;
   let busy = false;
@@ -736,7 +753,7 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
   ];
   function renderLinks(msg) {
     let box = $("rxLinks");
-    if (!box) { box = document.createElement("div"); box.id = "rxLinks"; box.className = "links"; $("rxSay").after(box); }
+    if (!box) { box = document.createElement("div"); box.id = "rxLinks"; box.className = "links"; $("rxMore").after(box); }
     let hits = [];
     if (msg.id === "convo") {
       const q = msg.q || "";
@@ -748,6 +765,7 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
       }
       if (hits.some((a) => a.only)) hits = hits.filter((a) => a.only).slice(0, 1);  // VER 7.1: 単価の質問は単価管理だけ(取引先情報ではない)。VER 7.3: マニフェストも台帳だけ
       hits = hits.slice(0, 2);
+      if (/^(自己紹介して|会社案内して|次|もう一回|やめて)$/.test(q) || /続きは「次」って言ってね|会社案内|人事ファイル/.test(msg.text || "")) hits = [];  // VER 8.7: 自己紹介・会社案内の答えには開くボタンを出さない(見せる用)
     } else if (msg.map) {
       hits = APP_LINKS.filter((a) => a.url === CLIENTS_URL);
     }
@@ -771,6 +789,7 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     const dl = $("rxData"); dl.innerHTML = dataRows(msg.data); dl.hidden = !dl.innerHTML;
     renderViz(msg);
     const say = $("rxSay"); say.classList.remove("done"); say.textContent = "";
+    $("rxMore").hidden = !/続きは「次」って言ってね。?\s*$/.test(msg.text || "");   // VER 8.7: 会社案内の途中なら「次へ」ボタン
     // VER 7.5: 画面が開く時と、スタックの答えが届いた時はブラウン管テレビの電源ON演出
     const wasOpen = rx.classList.contains("show") && !rx.classList.contains("crt-off");
     const tv = !wasOpen || /^(スタック|司令室)[：:]/.test(msg.text || "") || msg.id !== "convo";
@@ -1340,6 +1359,10 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     }
   }
   $("talkForm").onsubmit = (e) => { e.preventDefault(); talk($("talkIn").value); };
+  /* VER 8.7: 自己紹介・会社案内ボタン。決まった言葉を送るだけ(頭脳サーバーがAIなしで決まった文を返す=料金は増えない) */
+  $("introBtn").onclick = () => talk("自己紹介して");
+  $("annaiBtn").onclick = () => talk("会社案内して");
+  $("rxMore").onclick = (e) => { const b = e.target.closest("button[data-q]"); if (b) { $("rxMore").hidden = true; talk(b.dataset.q); } };
   $("kbBtn").onclick = () => {
     const open = $("talkPanel").hidden;
     $("talkPanel").hidden = !open; $("kbBtn").classList.toggle("on", open); $("kbBtn").setAttribute("aria-pressed", open ? "true" : "false");
