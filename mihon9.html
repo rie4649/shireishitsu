@@ -526,6 +526,19 @@
     .introrow button { font-size: 14px; letter-spacing: .06em; } .introrow button small { display: block; }
     .askrow button.micbig .dot { left: 8px; width: 8px; height: 8px; margin-top: -4px; }
   }
+
+  /* VER 9.0 見本2: 文字を白→青白い光に、ボタンを小さく(川村さん「白いから目立つ」「もう少し小さくしたらスマート」) */
+  .askrow button.micbig, .askrow button.kbbtn, .introrow button { color: #9fc8ff; text-shadow: 0 0 8px rgba(61,139,255,.55); }
+  .askrow button.micbig, .askrow button.kbbtn { min-height: 46px; flex-basis: 190px; width: 190px; }
+  .askrow #micLabel, .askrow button.kbbtn span { font-size: 15px; font-weight: 500; letter-spacing: .14em; }
+  .introrow button { min-height: 36px; flex-basis: 190px; font-size: 13px; font-weight: 500; color: #8fd8f5; text-shadow: 0 0 8px rgba(0,190,255,.45); }
+  .askrow button .en, .introrow button .en { font-size: 8px; opacity: .7; }
+  .askrow, .introrow { margin-bottom: 6px; }
+  @media (max-width: 520px) {
+    .askrow #micLabel, .askrow button.kbbtn span { font-size: 14px; }
+    .introrow button { font-size: 12px; min-height: 34px; }
+    .askrow button .en, .introrow button .en { font-size: 7px; }
+  }
 </style>
 </head>
 <body>
