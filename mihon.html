@@ -710,7 +710,7 @@
 
 <script>
 /* ---- 版の自動更新: 新しい版が出ていたら自分で読み直す ---- */
-const PAGE_VER = "9.1";
+const PAGE_VER = "9.2";
 (() => {
   const v = document.getElementById("ver"); if (v) v.textContent = PAGE_VER;
   let busy = false;
@@ -894,14 +894,24 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     window.__bgPulse && window.__bgPulse();
     setSt("RECEIVING", "受信中");
     const text = msg.text || "";
+    // VER 9.2: スタックの答えは、声の速さ(1.1倍)に合わせて1文字ずつ出す(川村さん「言葉と文字が合わない」)。
+    //  かな≒0.12秒・漢字≒0.22秒(読みが長い)・「、」0.25秒・「。」や改行0.4秒。そのほかの知らせは今まで通り速く出す
+    const spoken = /^スタック[：:]/.test(text) || (msg.title === "スタック" && msg.id !== "convo");
+    const head = spoken ? (text.match(/^スタック[：:]/) || [""])[0].length : 0;
+    const charMs = (c) => /[\u4e00-\u9fff々]/.test(c) ? 220 : /[ぁ-んァ-ヶー]/.test(c) ? 120 : /[0-9A-Za-z０-９]/.test(c) ? 150
+      : /[、，,　]/.test(c) ? 250 : /[。！？!?\n…]/.test(c) ? 400 : /[「」【】『』（）()・※]/.test(c) ? 40 : 110;
+    const fastMs = Math.max(22, Math.min(55, Math.round(4500 / Math.max(1, text.length))));   // VER 7.5: 知らせは約4.5秒で全部出す
     let i = tv && !CRT_REDUCE ? -9 : 0;   // 演出が終わってから文字を打ち始める
-    typeTimer = setInterval(() => {
-      if (i < 0) { i++; return; }
+    if (spoken && i === 0) i = head;
+    const step = () => {
+      if (i < 0) { i++; if (i === 0 && spoken) i = head; typeTimer = setTimeout(step, 55); return; }
       i++; say.textContent = text.slice(0, i);
       if (rx.scrollHeight > rx.clientHeight + 4) rx.scrollTop = rx.scrollHeight;   // VER 9.1: はみ出す時は、打っている所が見えるように下へ送る
       setMouth(!/[、。！？…\s]/.test(text[i - 1] || "") && i % 2 === 0);
-      if (i >= text.length) { clearInterval(typeTimer); mouthIdle(); say.classList.add("done"); setSt("STANDBY", "通信待機中"); moreHint(); }
-    }, Math.max(22, Math.min(55, Math.round(4500 / Math.max(1, text.length)))));   // VER 7.5: 長い答えも約4.5秒で全部出す
+      if (i >= text.length) { mouthIdle(); say.classList.add("done"); setSt("STANDBY", "通信待機中"); moreHint(); return; }
+      typeTimer = setTimeout(step, spoken ? charMs(text[i - 1]) : fastMs);
+    };
+    typeTimer = setTimeout(step, 55);
     if (opts.voice) speakAloud(text);
     const bar = $("rxBar");
     bar.style.transition = "none"; bar.style.transform = "scaleX(1)";
