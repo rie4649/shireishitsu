@@ -539,6 +539,17 @@
     .introrow button { font-size: 12px; min-height: 34px; }
     .askrow button .en, .introrow button .en { font-size: 7px; }
   }
+
+  /* VER 9.1: 長い答え(自己紹介など)は文字を少し小さくして枠に収める。それでもはみ出す時は、打ちながら下へ自動で送る */
+  .rx.long .say, .rx.long.convo .say { font-size: clamp(15px, 1.7vw, 20px); line-height: 1.6; }
+  @media (max-width: 520px) { .rx.long .say, .rx.long.convo .say { font-size: 13.5px; line-height: 1.5; } .rx.long.convo dl { max-height: 8vh; } }
+  .rx .morehint { position: sticky; bottom: -14px; margin: 6px -18px -14px; padding: 6px 0 8px; text-align: center; font: 400 10px/1 var(--mono); letter-spacing: .3em;
+    color: var(--glow2); background: linear-gradient(180deg, transparent, rgba(3,10,28,.95) 55%); pointer-events: none; }
+  /* 相手の画面: 誰かが司令室から聞いた時の「受信」合図 */
+  .rxin { position: fixed; left: 50%; top: calc(14px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 100000; pointer-events: none; text-align: center; white-space: nowrap;
+    font: 400 12px/1.4 var(--mono); letter-spacing: .32em; color: #bfe0ff; text-shadow: 0 0 12px #3d8bff; animation: rxinB 1s steps(2) infinite; }
+  .rxin b { display: block; font: 700 15px/1.6 var(--jp); letter-spacing: .1em; color: #fff; margin-top: 4px; white-space: normal; max-width: 86vw; }
+  @keyframes rxinB { 50% { opacity: .55; } }
 </style>
 </head>
 <body>
@@ -699,7 +710,7 @@
 
 <script>
 /* ---- 版の自動更新: 新しい版が出ていたら自分で読み直す ---- */
-const PAGE_VER = "9.0";
+const PAGE_VER = "9.3";
 (() => {
   const v = document.getElementById("ver"); if (v) v.textContent = PAGE_VER;
   let busy = false;
@@ -864,6 +875,7 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     current = msg;
     clearInterval(typeTimer); clearTimeout(hideTimer);
     rx.classList.toggle("convo", msg.id === "convo");
+    rx.classList.toggle("long", (msg.text || "").length > 110 || ((msg.text || "").match(/\n/g) || []).length >= 4);   // VER 9.1
     if (/^スタック[：:]/.test(msg.text || "")) { try { stackAnalyzeStop(); } catch {} }
     renderLinks(msg);
     $("rxWhen").textContent = timeLabel(msg.time);
@@ -882,18 +894,37 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     window.__bgPulse && window.__bgPulse();
     setSt("RECEIVING", "受信中");
     const text = msg.text || "";
+    // VER 9.2: スタックの答えは、声の速さ(1.1倍)に合わせて1文字ずつ出す(川村さん「言葉と文字が合わない」)。
+    //  かな≒0.12秒・漢字≒0.22秒(読みが長い)・「、」0.25秒・「。」や改行0.4秒。そのほかの知らせは今まで通り速く出す
+    const spoken = /^スタック[：:]/.test(text) || (msg.title === "スタック" && msg.id !== "convo");
+    const head = spoken ? (text.match(/^スタック[：:]/) || [""])[0].length : 0;
+    const charMs = (c) => /[\u4e00-\u9fff々]/.test(c) ? 220 : /[ぁ-んァ-ヶー]/.test(c) ? 120 : /[0-9A-Za-z０-９]/.test(c) ? 150
+      : /[、，,　]/.test(c) ? 250 : /[。！？!?\n…]/.test(c) ? 400 : /[「」【】『』（）()・※]/.test(c) ? 40 : 110;
+    const fastMs = Math.max(22, Math.min(55, Math.round(4500 / Math.max(1, text.length))));   // VER 7.5: 知らせは約4.5秒で全部出す
     let i = tv && !CRT_REDUCE ? -9 : 0;   // 演出が終わってから文字を打ち始める
-    typeTimer = setInterval(() => {
-      if (i < 0) { i++; return; }
+    if (spoken && i === 0) i = head;
+    const step = () => {
+      if (i < 0) { i++; if (i === 0 && spoken) i = head; typeTimer = setTimeout(step, 55); return; }
       i++; say.textContent = text.slice(0, i);
+      if (rx.scrollHeight > rx.clientHeight + 4) rx.scrollTop = rx.scrollHeight;   // VER 9.1: はみ出す時は、打っている所が見えるように下へ送る
       setMouth(!/[、。！？…\s]/.test(text[i - 1] || "") && i % 2 === 0);
-      if (i >= text.length) { clearInterval(typeTimer); mouthIdle(); say.classList.add("done"); setSt("STANDBY", "通信待機中"); }
-    }, Math.max(22, Math.min(55, Math.round(4500 / Math.max(1, text.length)))));   // VER 7.5: 長い答えも約4.5秒で全部出す
+      if (i >= text.length) { mouthIdle(); say.classList.add("done"); setSt("STANDBY", "通信待機中"); moreHint(); return; }
+      typeTimer = setTimeout(step, spoken ? charMs(text[i - 1]) : fastMs);
+    };
+    typeTimer = setTimeout(step, 55);
     if (opts.voice) speakAloud(text);
     const bar = $("rxBar");
     bar.style.transition = "none"; bar.style.transform = "scaleX(1)";
     requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.transition = `transform ${SHOW_SEC}s linear`; bar.style.transform = "scaleX(0)"; }));
     hideTimer = setTimeout(hide, SHOW_SEC * 1000);
+  }
+  // VER 9.1: 打ち終わっても枠からはみ出している時は「▲ 上にスクロール」の印
+  function moreHint() {
+    let h = rx.querySelector(".morehint"); if (h) h.remove();
+    if (rx.scrollHeight <= rx.clientHeight + 4) return;
+    h = document.createElement("div"); h.className = "morehint"; h.textContent = "▲ SCROLL ・ 指でずらすと全部読めるよ"; rx.appendChild(h);
+    const off = () => { if (rx.scrollTop < 20 || rx.scrollTop + rx.clientHeight >= rx.scrollHeight - 4) {} };
+    rx.addEventListener("scroll", function f() { h.remove(); rx.removeEventListener("scroll", f); }, { once: true });
   }
   /* ---------------- 図(地図・表) ---------------- */
   let leafletP = null, mapObj = null;
@@ -1053,8 +1084,9 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
       };
       el.querySelector(".del").onclick = () => {
         const log = getLog(), i = log.findIndex((x) => x.id === el.dataset.id); if (i < 0) return;
-        const gone = getGone(); gone.push(log[i].id); store.set("logGone", JSON.stringify(gone.slice(-300)));
-        log.splice(i, 1); store.set("stackLog", JSON.stringify(log)); renderLog();
+        const id = log[i].id;
+        logDelLocal(id); renderLog();
+        if (!/^(local|convo)/.test(id)) syncSend({ sync: "logdel", id });   // VER 9.3: ほかの司令室でも消す
       };
     });
   }
@@ -1067,9 +1099,28 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     if (Date.now() > clearArm) { clearArm = Date.now() + 4000; $("logClear").textContent = "もう一回押すと全部消すよ"; return; }
     clearArm = 0;
     // 消したものが頭脳サーバーから読み直されて戻らないよう、消した時刻より前の受信は表示しない
-    store.set("stackLog", "[]"); store.set("logClearedAt", String(Date.now()));
+    const at = Date.now();
+    store.set("stackLog", "[]"); store.set("logClearedAt", String(at));
     renderLog(); $("logClear").textContent = "消去したよ";
+    syncSend({ sync: "logclear", at });   // VER 9.3: ほかの司令室でも全部消す
   };
+  /* VER 9.3: LOG・NOW DANGER の「消去」を、司令室を開いている全員の画面にそろえる(無料の中継 ntfy で「消した」印だけ送る。料金・読み取りは増えない) */
+  function logDelLocal(id) {
+    const gone = getGone(); if (!gone.includes(id)) { gone.push(id); store.set("logGone", JSON.stringify(gone.slice(-300))); }
+    store.set("stackLog", JSON.stringify(getLog().filter((x) => x.id !== id)));
+  }
+  function syncSend(obj) { try { publish(obj).catch(() => {}); } catch {} }
+  function applySync(j) {
+    if (!j || !j.sync) return false;
+    if (j.sync === "logdel" && j.id) logDelLocal(String(j.id));
+    else if (j.sync === "logclear" && j.at) {
+      if (+j.at > +(store.get("logClearedAt") || 0)) store.set("logClearedAt", String(+j.at));
+      store.set("stackLog", JSON.stringify(getLog().filter((x) => (x.time || 0) >= +j.at)));
+    } else if (j.sync === "dzdel" && j.id) { const g = getDzGone(); if (!g.includes(j.id)) { g.push(j.id); setDzGone(g); } try { renderDanger(); dzButton(); } catch {} }
+    else return true;
+    if (!$("logSheet").hidden) renderLog();
+    return true;
+  }
 
   /* ---------------- VER 7.6: NOW DANGER(本日の要注意) ----------------
      平日の朝、頭脳サーバーがデータの照合だけで作って <通信キー>-danger.json に置く(14日分)。
@@ -1136,7 +1187,7 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     $("dzBack").hidden = all.length === live.length;
     $("dzList").querySelectorAll(".dzi").forEach((el) => {
       el.querySelector(".bd").onclick = () => el.classList.toggle("open");
-      el.querySelector(".del").onclick = () => { const g = getDzGone(); g.push(el.dataset.id); setDzGone(g); renderDanger(); dzButton(); };
+      el.querySelector(".del").onclick = () => { const g = getDzGone(); g.push(el.dataset.id); setDzGone(g); renderDanger(); dzButton(); syncSend({ sync: "dzdel", id: el.dataset.id }); };
     });
   }
   function openDanger(day) {
@@ -1185,8 +1236,10 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     try { const j = JSON.parse(body); if (j && typeof j === "object") m = j; else m = { text: String(j) }; } catch { m = { text: body }; }
     return { id: n.id, time: (n.time || Date.now() / 1000) * 1000, title: m.title || n.title || "", text: m.text || "", data: m.data || null };
   }
+  const syncOf = (n) => { try { const j = JSON.parse(n.message || ""); return j && j.sync ? j : null; } catch { return null; } };
   function receive(n, live) {
     if (n.event && n.event !== "message") return;
+    const sj = syncOf(n); if (sj) { applySync(sj); return; }   // VER 9.3: 消去の合図
     const m = normalize(n);
     if (addLog(m) && live) show(m);
   }
@@ -1199,7 +1252,7 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
       if (!r.ok) return;
       const lines = (await r.text()).trim().split("\n").filter(Boolean).map((l) => JSON.parse(l));
       let latest = null;
-      for (const n of lines) { if (n.event !== "message") continue; const m = normalize(n); addLog(m); if (!latest || m.time > latest.time) latest = m; }
+      for (const n of lines) { if (n.event !== "message") continue; const sj = syncOf(n); if (sj) { applySync(sj); continue; } const m = normalize(n); addLog(m); if (!latest || m.time > latest.time) latest = m; }
       if (latest && Date.now() - latest.time < 10 * 60000) show(latest);
     } catch {}
   }
@@ -1231,10 +1284,17 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
         }
         // MICで会話を表示している時は、スタック本体の本当の返事を会話の中に入れる(会話カードで上書きして消さない)
         if (!boxFirst && fresh.length) {
-          fresh.sort((a, b) => a.time - b.time).forEach((m) => {
+          fresh.sort((a, b) => a.time - b.time);
+          // VER 9.1: ほかの人の質問と答えが同時に届いた時は、演出が見えるよう答えを少し遅らせる
+          const qi = fresh.findIndex((m) => m.title === "司令室から" && !(myAsk && myAsk.text === m.text.trim() && Date.now() - myAsk.t < 180000));
+          const handle = (m, idx) => {
             // 図: 会話中なら会話カードに地図・表をつける。会話していない時は図をそのまま大きく出す
             if (m.map || m.table || m.card) { lastViz = m; setTimeout(() => show(current && current.id === "convo" ? { ...current, time: Date.now(), map: null, table: null, card: null } : m), 1500); return; }
-            if (m.title === "司令室から") return;               // 司令室から聞いた言葉はもう出している
+            if (m.title === "司令室から") {               // 自分が聞いた言葉はもう出している
+              // VER 9.1: ほかの人の司令室から聞いた時は、この画面でも「受信」の演出を出してから答えを見せる(急に文章が出ないように)
+              if (!(myAsk && myAsk.text === m.text.trim() && Date.now() - myAsk.t < 180000)) remoteAsk(m.text);
+              return;
+            }
             if (m.title === "本体") { convoAdd("あなた(本体)", m.text); return; }
             const body = m.title && m.title !== "スタック" ? `【${m.title}】${m.text}` : m.text;
             convoAdd("スタック", body);
@@ -1242,7 +1302,8 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
             if (askWait && m.title === "スタック" && m.time > askWait.t) {
               if (askWait.mode === "text") { speakAloud(m.text); askWait = null; } else askWait.text = m.text;
             }
-          });
+          };
+          fresh.forEach((m, idx) => { if (qi >= 0 && idx > qi) setTimeout(() => handle(m, idx), 2600); else handle(m, idx); });
         } else if (latest && (!boxFirst || Date.now() - latest.time < 10 * 60000)) show(latest);
         boxFirst = false;
         if (dangerFresh) { dangerFresh = false; loadDanger(true); }
@@ -1390,6 +1451,20 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
      本体が寝ている時は、スマホから「スタック」と声をかけて起こしてから送り直す。 */
   const ASK_URL = "https://stack-brain-660948285864.asia-northeast1.run.app/ask";
   let talking = false;
+  let myAsk = null;
+  /* VER 9.1: ほかの人の司令室から質問が届いた → この画面でも検索中の演出と「受信」の合図。答えが届くと止まる(最長60秒) */
+  function remoteAsk(q) {
+    try { stackAnalyzeFx({ hold: true }); } catch {}
+    const old = document.querySelector(".rxin"); if (old) old.remove();
+    const el = document.createElement("div"); el.className = "rxin";
+    el.innerHTML = "◤ INCOMING TRANSMISSION ◢<b>司令室から送信「" + esc(String(q).slice(0, 30)) + "」</b>";
+    document.body.appendChild(el);
+    askSt("▸ ほかの司令室から質問が届いたよ。スタックが答えるね");
+    const box = document.getElementById("stackAnaBox");
+    const gone = () => { el.remove(); clearInterval(iv); };
+    const iv = setInterval(() => { if (!document.getElementById("stackAnaBox")) gone(); }, 300);
+    setTimeout(gone, 62000);
+  }
   let askWait = null;   // 司令室から聞いた答えを待っている間の印(スマホで読み上げるため)
   let askStT = 0;
   const askSt = (s) => { $("heard").textContent = s; clearTimeout(askStT); if (s) askStT = setTimeout(() => { if ($("heard").textContent === s) $("heard").textContent = ""; }, 15000); };
@@ -1406,6 +1481,7 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     // iPhone はボタンを押した瞬間でないと声を出せないので、ここで声の準備をしておく
     try { if ("speechSynthesis" in window) { const p = new SpeechSynthesisUtterance(" "); p.volume = 0; speechSynthesis.speak(p); } } catch {}
     askWait = { t: Date.now() - 2000, mode: null, text: null };
+    myAsk = { text, t: Date.now() };   // VER 9.1: 自分が聞いた言葉(ほかの人の質問と見分ける)
     closeKeyboard();
     try { stackAnalyzeFx({ hold: true }); } catch {}
     convoAdd("あなた(司令室)", text);
