@@ -728,7 +728,7 @@
 
 <script>
 /* ---- 版の自動更新: 新しい版が出ていたら自分で読み直す ---- */
-const PAGE_VER = "9.4";
+const PAGE_VER = "9.5";
 (() => {
   const v = document.getElementById("ver"); if (v) v.textContent = PAGE_VER;
   let busy = false;
@@ -1171,6 +1171,8 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     } catch {}
     dzButton();
     const rep = dzData && dzData.days && dzData.days[0];
+    // VER 9.5: もう消してある要注意があれば、開いた時に1回ライトを合わせる
+    if (rep && rep.day === todayStr() && !dzLed.sent && dzLive(rep).length < (rep.items || []).length) { dzLed.sent = true; dzLed(); }
     if (!$("dzSheet").hidden) renderDanger();
     dzTimer = setTimeout(loadDanger, 5 * 60000);
   }
@@ -1205,8 +1207,16 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     $("dzBack").hidden = all.length === live.length;
     $("dzList").querySelectorAll(".dzi").forEach((el) => {
       el.querySelector(".bd").onclick = () => el.classList.toggle("open");
-      el.querySelector(".del").onclick = () => { const g = getDzGone(); g.push(el.dataset.id); setDzGone(g); renderDanger(); dzButton(); syncSend({ sync: "dzdel", id: el.dataset.id }); };
+      el.querySelector(".del").onclick = () => { const g = getDzGone(); g.push(el.dataset.id); setDzGone(g); renderDanger(); dzButton(); syncSend({ sync: "dzdel", id: el.dataset.id }); dzLed(); };
     });
+  }
+  // VER 9.5: 要注意を消したら、本体の頭の横のライトも合わせる(残りに赤→赤・黄だけ→橙・なし→消える)。川村さん「消したのに赤いのが消えない」
+  function dzLed() {
+    const rep = dzData && dzData.days && dzData.days[0];
+    if (!rep || rep.day !== todayStr()) return;
+    const live = dzLive(rep), red = live.filter((x) => x.lv === "red").length;
+    fetch("https://stack-brain-660948285864.asia-northeast1.run.app/led", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key: TOPIC, day: rep.day, red, amber: live.length - red }) }).catch(() => {});
   }
   function openDanger(day) {
     closeKeyboard(); closeSheets();
@@ -1218,7 +1228,7 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
   $("dzBtn").onclick = () => { dzDay = null; openDanger(); };
   $("dzBack").onclick = () => {
     const rep = ((dzData && dzData.days) || []).find((d) => d.day === dzDay); if (!rep) return;
-    const ids = (rep.items || []).map((x) => x.id); setDzGone(getDzGone().filter((id) => !ids.includes(id))); renderDanger(); dzButton();
+    const ids = (rep.items || []).map((x) => x.id); setDzGone(getDzGone().filter((id) => !ids.includes(id))); renderDanger(); dzButton(); dzLed();
   };
   /* ---------------- VER 6.6: ホーム画面に追加 ---------------- */
   let installEvt = null;
