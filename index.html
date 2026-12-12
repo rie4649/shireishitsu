@@ -728,7 +728,7 @@
 
 <script>
 /* ---- 版の自動更新: 新しい版が出ていたら自分で読み直す ---- */
-const PAGE_VER = "9.5";
+const PAGE_VER = "9.6";
 (() => {
   const v = document.getElementById("ver"); if (v) v.textContent = PAGE_VER;
   let busy = false;
@@ -930,12 +930,15 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
       typeTimer = setTimeout(step, spoken ? charMs(text[i - 1]) : fastMs);
     };
     typeTimer = setTimeout(step, 55);
+    // VER 9.6: 文字を打っている途中で答えの枠をタップすると、残りを一気に出す(声はそのまま続く)
+    rx.__skipType = () => { if (say.classList.contains("done") || current !== msg) return; clearTimeout(typeTimer); i = text.length; say.textContent = text; mouthIdle(); say.classList.add("done"); setSt("STANDBY", "通信待機中"); moreHint(); };
     if (opts.voice) speakAloud(text);
     const bar = $("rxBar");
     bar.style.transition = "none"; bar.style.transform = "scaleX(1)";
     requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.transition = `transform ${SHOW_SEC}s linear`; bar.style.transform = "scaleX(0)"; }));
     hideTimer = setTimeout(hide, SHOW_SEC * 1000);
   }
+  rx.addEventListener("click", (e) => { if (e.target.closest("a,button,input,textarea,select,.leaflet-container")) return; if (rx.__skipType) rx.__skipType(); });
   // VER 9.1: 打ち終わっても枠からはみ出している時は「▲ 上にスクロール」の印
   function moreHint() {
     let h = rx.querySelector(".morehint"); if (h) h.remove();
@@ -2245,7 +2248,8 @@ stackFx();
 window.stackAnalyzeStop = function(){ const f = window.__anaStop; if (f) f(); };
 window.stackAnalyzeFx = function(opt){
   opt = opt || {};
-  const DUR = 2000, HOLD = !!opt.hold, MAX = 60000;
+  // VER 9.6: 「演出が長くて待ちきれない」(川村さん) → 答えが届いたらすぐ締める。最短1.2秒、待つのは最長25秒(それ以降は普通の画面に戻して、答えは届いたら出る)。画面タップでいつでも飛ばせる
+  const DUR = 1200, HOLD = !!opt.hold, MAX = 25000;
   // VER 7.9: 2回に1回は別の演出(川村さん。7.8は3回に1回)(オレンジの光と数字の嵐 / テレビが消えるようにプシュンと真っ暗)。交互に出す
   let MODE = opt.mode || "blue";
   // VER 9.0: 「いつも同じが出やすい」(川村さん) → 6種類をくじ引きの袋に入れて、袋が空になるまで重ならずに出す。袋をまたいでも同じのは続けない
@@ -2344,7 +2348,7 @@ window.stackAnalyzeFx = function(opt){
   // 白の渦巻き: 4本の腕の銀河のような白い光の粒が回りながら中心へ吸いこまれる
   const sw = Array.from({length:620}, () => ({ arm: Math.random()*4|0, r: Math.random(), j: (Math.random()-.5)*.35, v: .12 + Math.random()*.3, z: Math.random() }));
   function drawSwirl(now, el){
-    const cx = W/2, cy = H*.45, R = Math.min(W, H)*.48, E = gEnd(DUR + 200);
+    const cx = W/2, cy = H*.45, R = Math.min(W, H)*.48, E = gEnd(DUR);
     ctx.fillStyle = "rgba(0,0,6,.2)"; ctx.fillRect(0,0,W,H);
     const spin = now/1000*(1.2 + Math.min(3, el/1500)), suck = el > E ? 1 + (el - E)/120 : 1;
     ctx.globalCompositeOperation = "lighter";
@@ -2367,26 +2371,26 @@ window.stackAnalyzeFx = function(opt){
     textBlock("VORTEX SEARCH", "SEARCHING", cx, cy + R*.82 + 26, "#ffffff", "rgba(210,230,255,.9)", now, el,
       ["> SPIRAL INDEX ▸ 4 ARMS", "> GRAVITY SORT " + String(Math.floor(el*3.1)).padStart(6, "0"), "> CONVERGING TO CORE"]);
     // 最後は真っ白に吸いこまれて閃光
-    if (el > E) { const q = (el - E)/420; ctx.fillStyle = "rgba(255,255,255," + Math.min(1, q*q) + ")"; ctx.fillRect(0,0,W,H); if (q >= 1) return true; }
+    if (el > E) { const q = (el - E)/300; ctx.fillStyle = "rgba(255,255,255," + Math.min(1, q*q) + ")"; ctx.fillRect(0,0,W,H); if (q >= 1) return true; }
   }
   // 暗証番号: キーが1つずつ光って入力 → VERIFYING → ACCESS GRANTED
   const code = Array.from({length:6}, () => Math.random()*10|0), KEYS = ["1","2","3","4","5","6","7","8","9","✱","0","#"];
   function drawPin(now, el){
     const cx = W/2, b = Math.max(46, Math.min(W*.18, H*.085, 70)), gap = b*.22, kw = b*3 + gap*2;
-    const top = H*.5 - (b*4 + gap*3)/2 + b*.5, E = gEnd(2300), ok = el > E, q = ok ? Math.min(1, (el - E)/300) : 0;
+    const top = H*.5 - (b*4 + gap*3)/2 + b*.5, E = gEnd(1500), ok = el > E, q = ok ? Math.min(1, (el - E)/300) : 0;
     ctx.fillStyle = "rgba(0,3,10,.55)"; ctx.fillRect(0,0,W,H);
     // うしろの細かい格子
     ctx.strokeStyle = "rgba(90,200,255,.07)"; ctx.lineWidth = 1;
     for (let x = (now/40) % 28; x < W; x += 28) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
     // 入力欄(6桁)
-    const typed = Math.min(6, Math.max(0, Math.floor((el - 250)/190) + 1)), dy = top - b*1.35, slot = Math.min(36, kw/6.6);
+    const typed = Math.min(6, Math.max(0, Math.floor((el - 150)/150) + 1)), dy = top - b*1.35, slot = Math.min(36, kw/6.6);
     const col = ok ? "95,255,176" : "120,225,255";
     ctx.strokeStyle = "rgba(" + col + ",.8)"; ctx.lineWidth = 1.5; ctx.strokeRect(cx - kw/2 - 6, dy - slot*.75, kw + 12, slot*1.5);
     ctx.textAlign = "center"; ctx.font = "700 " + (slot*.8) + "px " + MONO; ctx.shadowColor = "rgb(" + col + ")"; ctx.shadowBlur = 12;
     for (let i = 0; i < 6; i++) { const x = cx - kw/2 + (i + .5)*kw/6; ctx.fillStyle = "rgba(" + col + "," + (i < typed ? 1 : .25) + ")";
-      const justNow = i === typed - 1 && el - (250 + i*190) < 160; ctx.fillText(i < typed ? (justNow ? String(code[i]) : "●") : "_", x, dy + slot*.28); }
+      const justNow = i === typed - 1 && el - (150 + i*150) < 130; ctx.fillText(i < typed ? (justNow ? String(code[i]) : "●") : "_", x, dy + slot*.28); }
     // キー
-    const pressed = typed > 0 && typed <= 6 && el - (250 + (typed - 1)*190) < 160 ? code[typed - 1] : -1;
+    const pressed = typed > 0 && typed <= 6 && el - (150 + (typed - 1)*150) < 130 ? code[typed - 1] : -1;
     KEYS.forEach((k, i) => { const x = cx - kw/2 + (i % 3)*(b + gap), y = top + Math.floor(i/3)*(b + gap), on = String(pressed) === k;
       ctx.shadowBlur = on ? 26 : 6; ctx.fillStyle = on ? "rgba(200,245,255,.9)" : "rgba(" + col + ",.06)"; ctx.fillRect(x, y, b, b);
       ctx.strokeStyle = "rgba(" + col + "," + (on ? 1 : .55) + ")"; ctx.lineWidth = 1.2; ctx.strokeRect(x + .5, y + .5, b - 1, b - 1);
@@ -2394,11 +2398,11 @@ window.stackAnalyzeFx = function(opt){
     ctx.shadowBlur = 0;
     // 下の文字
     const ly = top + b*4 + gap*3 + 34;
-    if (!ok) { const ver = el > 1450;
+    if (!ok) { const ver = el > 1050;
       ctx.font = "700 " + Math.max(18, Math.min(28, W*.06)) + "px " + MONO; ctx.fillStyle = "#e8fbff"; ctx.shadowColor = "#5fe0ff"; ctx.shadowBlur = 14;
       ctx.fillText(ver ? "VERIFYING" + ".".repeat(1 + Math.floor(now/250) % 3) : "ENTER ACCESS CODE", cx, ly);
       if (ver) { ctx.fillStyle = "rgba(120,225,255,.22)"; ctx.fillRect(cx - kw/2, ly + 12, kw, 3);
-        ctx.fillStyle = "#8ff0ff"; ctx.fillRect(cx - kw/2, ly + 12, kw*Math.min(1, held ? ((el - 1450)/1600) % 1 : (el - 1450)/(Math.max(1, E - 1450))), 3);
+        ctx.fillStyle = "#8ff0ff"; ctx.fillRect(cx - kw/2, ly + 12, kw*Math.min(1, held ? ((el - 1050)/1600) % 1 : (el - 1050)/(Math.max(1, E - 1050))), 3);
         ctx.shadowBlur = 0; ctx.font = "12px " + MONO; ctx.fillStyle = "rgba(160,235,255,.85)";
         ctx.fillText("HASH " + rnd(8) + rnd(8) + "  ▸  KEY " + String(Math.floor(el*2.7)).padStart(6, "0"), cx, ly + 32); }
       ctx.shadowBlur = 0; return; }
@@ -2408,7 +2412,7 @@ window.stackAnalyzeFx = function(opt){
     ctx.save(); ctx.translate(cx, ly - 4); ctx.scale(1 + (1 - q)*.25, 1 + (1 - q)*.25); ctx.fillText("ACCESS GRANTED", 0, 0); ctx.restore();
     ctx.shadowBlur = 6; ctx.font = "13px " + MONO; ctx.fillStyle = "rgba(150,255,200,.95)"; ctx.fillText("CLEARANCE LEVEL ▸ TOP SECRET", cx, ly + 26);
     ctx.shadowBlur = 0;
-    if (el > E + 950) return true;
+    if (el > E + 550) return true;
   }
   // 指紋認証: 指紋の線を光の線が下から上へなめる → 特徴点 → IDENTITY CONFIRMED
   const ridges = Array.from({length:15}, (_, i) => ({ gaps: Array.from({length:1 + (Math.random()*2|0)}, () => [Math.random()*Math.PI*2, .12 + Math.random()*.25]), dx: Math.sin(i*1.7)*1.5 }));
@@ -2422,7 +2426,7 @@ window.stackAnalyzeFx = function(opt){
       ctx.stroke(); });
   }
   function drawFinger(now, el){
-    const cx = W/2, s = Math.min(W*.42, H*.3), cy = H*.42, E = gEnd(2100), ok = el > E, q = ok ? Math.min(1, (el - E)/300) : 0;
+    const cx = W/2, s = Math.min(W*.42, H*.3), cy = H*.42, E = gEnd(1300), ok = el > E, q = ok ? Math.min(1, (el - E)/300) : 0;
     const top = cy - s*1.25, bot = cy + s*1.1;
     ctx.fillStyle = "rgba(0,3,10,.5)"; ctx.fillRect(0,0,W,H);
     const col = ok ? "95,255,176" : "95,210,255";
@@ -2460,7 +2464,7 @@ window.stackAnalyzeFx = function(opt){
     ctx.fillText("IDENTITY CONFIRMED", cx, ly);
     ctx.shadowBlur = 6; ctx.font = "13px " + MONO; ctx.fillStyle = "rgba(150,255,200,.95)"; ctx.fillText("MATCH 100%  ▸  AGENT VERIFIED", cx, ly + 24);
     ctx.shadowBlur = 0;
-    if (el > E + 950) return true;
+    if (el > E + 550) return true;
   }
   // 渦巻き用の文字(大きな題・点滅する ...・下に流れる行)
   function textBlock(title, big, cx, y, c1, c2, now, el, rows){
@@ -2476,6 +2480,11 @@ window.stackAnalyzeFx = function(opt){
   const stopFn = () => { if (held) relEl = performance.now() - t0; held = false; };
   window.__anaStop = stopFn;
   fx.addEventListener("click", end);
+  // VER 9.6: 待っている間は右下に「タップで飛ばす」の小さな印(2.5秒後から)
+  const skip = document.createElement("div");
+  skip.textContent = "TAP TO SKIP ▸ タップで飛ばす";
+  skip.style.cssText = "position:absolute;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));font:11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;color:rgba(200,235,255,.75);border:1px solid rgba(160,220,255,.35);padding:6px 10px;background:rgba(0,10,20,.5);opacity:0;transition:opacity .5s;pointer-events:none";
+  fx.appendChild(skip); setTimeout(() => { if (!done && held) skip.style.opacity = "1"; }, 2500);
   function frame(now){
     if (done || !fx.isConnected) return;   // VER 8.2: 次の演出に置きかわったら止める
     const el = now - t0, t = held ? (el % DUR)/DUR * .999 : (el >= DUR ? 1 : el/DUR), p = Math.min(1, t), cx = W/2, cy = H*.44, R = Math.min(W, H)*.5;
@@ -2483,7 +2492,7 @@ window.stackAnalyzeFx = function(opt){
     if (NEWFX[MODE]) { if (NEWFX[MODE](now, el)) return end(); requestAnimationFrame(frame); return; }
     if (MODE === "orange" || MODE === "off") {
       if (MODE === "orange") drawOrange(now, el, p); else drawOff(now, el);
-      if (!held && el >= DUR + (MODE === "off" ? 900 : 0)) return end();
+      if (!held && el >= DUR + (MODE === "off" ? 500 : 0)) return end();
       requestAnimationFrame(frame); return;
     }
     const lines = el > DUR ? lines2 : lines1;
