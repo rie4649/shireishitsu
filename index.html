@@ -54,6 +54,10 @@
   .clock { text-align: right; font-variant-numeric: tabular-nums; }
   .clock .t { color: var(--ice); font-size: 15px; }
   #link.on { color: var(--glow2); } #link.off { color: var(--warn); }
+  /* VER 9.9: 環境への取り組み(ISO管理)と連動している間だけ出る印 */
+  #isoLink { color: #ffb15c; letter-spacing: .08em; font-family: var(--jp); }
+  #isoLink i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #ff9a3c; margin-right: 5px; vertical-align: 1px; animation: isoBlink 1.1s ease-in-out infinite; }
+  @keyframes isoBlink { 50% { opacity: .25; } }
 
   /* ---------- 中央: 受信パネル ---------- */
   .center { display: flex; align-items: center; justify-content: center; min-height: 0; pointer-events: none; }
@@ -616,7 +620,7 @@
 <div class="app locked" id="app" aria-hidden="true">
   <header class="topbar">
     <div><div class="tag"><b>■</b> STACK<span class="long"> // COMMAND ROOM</span></div>
-      <div class="sub">LINK ▸ <span id="link">----</span> · VER <span id="ver"></span></div></div>
+      <div class="sub">LINK ▸ <span id="link">----</span> · VER <span id="ver"></span><span id="isoLink" hidden> · <i></i>ISO管理と通信中</span></div></div>
     <div class="clock"><div class="t" id="clock">--:--:--</div><div id="date">----</div></div>
   </header>
   <div class="dzrow"><button class="dz" id="dzBtn" type="button" aria-label="本日の要注意を見る"><span class="tri" aria-hidden="true"></span>
@@ -771,7 +775,7 @@
 
 <script>
 /* ---- 版の自動更新: 新しい版が出ていたら自分で読み直す ---- */
-const PAGE_VER = "9.8";
+const PAGE_VER = "9.9";
 (() => {
   const v = document.getElementById("ver"); if (v) v.textContent = PAGE_VER;
   let busy = false;
@@ -1383,8 +1387,14 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     // 画面の光が消えたら(10秒)、少し待ってから元に戻す(案内中ならそのページへ)
     shHlTimer = setTimeout(() => { if (shTour) shPage(shTour); else $("shw").classList.remove("on"); }, ((Number(h.sec) || 10) + 6) * 1000);
   }
+  let isoT = null;
+  function isoLit(on, ms) {   // 案内中はずっと、光らせた時は3分、終わったら30秒で消える
+    clearTimeout(isoT); $("isoLink").hidden = !on;
+    if (on && ms) isoT = setTimeout(() => { $("isoLink").hidden = true; }, ms);
+  }
   function showLink(sh) {
     if (!sh || !sh.mode) return;
+    isoLit(true, sh.mode === "tour" ? 0 : sh.mode === "off" ? 30000 : 180000);
     if (sh.mode === "tour") { shTour = sh; clearTimeout(shHlTimer); shPage(sh); shSubtitle(sh); return; }
     if (sh.mode === "hl") { shHl(sh); return; }
     if (sh.mode === "off") { shTour = null; $("shSub").classList.remove("on"); if (!$("shw").querySelector(".big")) $("shw").classList.remove("on"); }
