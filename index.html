@@ -617,6 +617,8 @@
     font-size: clamp(16px, 2.3vw, 21px); line-height: 1.65; color: #f2f7ff; display: none; }
   .shsub.on { display: block; }
   .shsub .tg { display: block; font-family: var(--mono); font-size: 11px; color: #ffb15c; letter-spacing: .18em; margin-bottom: 2px; }
+  /* VER 10.1: ボタンが4つになったので、スマホでは英字の小見出しを消して文字を少し小さく */
+  @media (max-width: 520px) { .introrow { gap: 6px; } .introrow button .en { display: none; } .introrow button span { font-size: 13px; letter-spacing: 0; } }
 </style>
 </head>
 <body>
@@ -681,6 +683,7 @@
         <button class="kbbtn" id="kbBtn" type="button" aria-pressed="false"><small class="en">TEXT ▸ INPUT</small><span>文字で聞く</span></button>
       </div>
       <div class="introrow">
+        <button id="wakeBtn" type="button" title="寝ているスタック本体を起こす(顔をタップするのと同じ。起きたら名前なしで話しかけられる)"><small class="en">WAKE ▸ STACK</small><span>起こす</span></button>
         <button id="introBtn" type="button" title="スタックの自己紹介(人事ファイル)"><small class="en">FILE ▸ PROFILE</small><span>自己紹介</span></button>
         <button id="annaiBtn" type="button" title="関根商店の会社案内"><small class="en">FILE ▸ COMPANY</small><span>会社案内</span></button>
         <button id="tourBtn" type="button" title="タブレットの「環境への取り組み」を、スタックが1ページずつ案内する"><small class="en">GUIDE ▸ ISO</small><span>環境の案内</span></button>
@@ -781,7 +784,7 @@
 
 <script>
 /* ---- 版の自動更新: 新しい版が出ていたら自分で読み直す ---- */
-const PAGE_VER = "10.0";
+const PAGE_VER = "10.1";
 (() => {
   const v = document.getElementById("ver"); if (v) v.textContent = PAGE_VER;
   let busy = false;
@@ -1707,6 +1710,7 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
   $("talkForm").onsubmit = (e) => { e.preventDefault(); talk($("talkIn").value); };
   /* VER 8.7: 自己紹介・会社案内ボタン。決まった言葉を送るだけ(頭脳サーバーがAIなしで決まった文を返す=料金は増えない) */
   $("introBtn").onclick = () => talk("自己紹介して");
+  $("wakeBtn").onclick = () => talk("起きて");   // VER 10.1: 顔タップの代わり。本体が起きて「なあに？たとえば…」と言い、45秒は名前なしで話せる(AIなし)
   $("annaiBtn").onclick = () => talk("会社案内して");
   $("tourBtn").onclick = () => talk("案内して");   // VER 9.8: 環境への取り組みの案内(タブレットとスタック本体が連動。AIなし)
   $("rxMore").onclick = (e) => { const b = e.target.closest("button[data-q]"); if (b) { $("rxMore").hidden = true; talk(b.dataset.q); } };
