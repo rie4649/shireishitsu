@@ -688,6 +688,12 @@
         <button id="annaiBtn" type="button" title="関根商店の会社案内"><small class="en">FILE ▸ COMPANY</small><span>会社案内</span></button>
         <button id="tourBtn" type="button" title="タブレットの「環境への取り組み」を、スタックが1ページずつ案内する"><small class="en">GUIDE ▸ ISO</small><span>環境の案内</span></button>
       </div>
+      <div class="introrow" id="missionRow">
+        <button type="button" data-q="審査の練習して" title="スタックが審査員になって1問ずつ練習(ISO14001)"><small class="en">DRILL ▸ AUDIT</small><span>審査練習</span></button>
+        <button type="button" data-q="抜けチェック" title="審査の前に、ISO管理の記録の抜けを調べる"><small class="en">SCAN ▸ GAPS</small><span>抜け確認</span></button>
+        <button type="button" data-q="今日の成果" title="スタックが今日・今月に答えた回数と実績"><small class="en">STATS ▸ TODAY</small><span>成果</span></button>
+        <button type="button" data-q="答えられなかった質問" title="スタックが答えられなかった質問の一覧"><small class="en">LOG ▸ MISSED</small><span>未回答</span></button>
+      </div>
       <div class="btns">
         <button class="chip" id="infoBtn" type="button" hidden>INFO</button>
         <button class="chip" id="secBtn" type="button" title="本日の任務報告">REPORT</button>
@@ -784,7 +790,7 @@
 
 <script>
 /* ---- 版の自動更新: 新しい版が出ていたら自分で読み直す ---- */
-const PAGE_VER = "10.1";
+const PAGE_VER = "10.2";
 (() => {
   const v = document.getElementById("ver"); if (v) v.textContent = PAGE_VER;
   let busy = false;
@@ -1710,6 +1716,8 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
   $("talkForm").onsubmit = (e) => { e.preventDefault(); talk($("talkIn").value); };
   /* VER 8.7: 自己紹介・会社案内ボタン。決まった言葉を送るだけ(頭脳サーバーがAIなしで決まった文を返す=料金は増えない) */
   $("introBtn").onclick = () => talk("自己紹介して");
+  /* VER 10.2: 任務ボタン(川村さん「いろいろなボタンがあれば面白い」)。決まった言葉を送るだけ・AIなし */
+  $("missionRow").onclick = (e) => { const b = e.target.closest("button[data-q]"); if (b) talk(b.dataset.q); };
   $("wakeBtn").onclick = () => talk("起きて");   // VER 10.1: 顔タップの代わり。本体が起きて「なあに？たとえば…」と言い、45秒は名前なしで話せる(AIなし)
   $("annaiBtn").onclick = () => talk("会社案内して");
   $("tourBtn").onclick = () => talk("案内して");   // VER 9.8: 環境への取り組みの案内(タブレットとスタック本体が連動。AIなし)
