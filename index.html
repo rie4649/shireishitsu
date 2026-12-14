@@ -154,6 +154,13 @@
   #ops.in .osec:nth-of-type(4) button { animation-delay: .15s; } #ops.in .osec:nth-of-type(5) button { animation-delay: .2s; }
   #ops.in .osec:nth-of-type(6) button { animation-delay: .25s; } #ops.in .osec:nth-of-type(7) button { animation-delay: .3s; }
   @keyframes opsIn { from { opacity: 0; transform: translateY(6px); filter: blur(2px); } to { opacity: 1; transform: none; filter: none; } }
+  /* VER 10.5: 下の閉じるボタン(川村さん「閉じるボタンが上すぎて携帯だと消しにくい」)。スクロールしてもいつも下に見える */
+  #ops .oclose { position: sticky; bottom: -12px; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%;
+    margin: 12px 0 -2px; min-height: 52px; border-radius: 0; font-family: var(--jp); font-size: 17px; letter-spacing: .3em; color: #d8f4ff;
+    background: linear-gradient(180deg, #0a2854, #030c20); border: 1px solid rgba(143,230,255,.75);
+    box-shadow: 0 -10px 24px rgba(1,6,18,.9), 0 0 14px rgba(0,190,255,.3); cursor: pointer; }
+  #ops .oclose small { font-size: 10px; letter-spacing: .3em; }
+  #ops .oclose:active { transform: scale(.98); }
   #ops .ofoot { margin: 12px 0 0; font: 400 10px/1.4 var(--mono); letter-spacing: .18em; color: rgba(140,200,240,.55); }
   #opsBtn { border-color: rgba(143,230,255,.75) !important; color: #d8f4ff !important; }
   #opsBtn.on { box-shadow: 0 0 14px rgba(0,190,255,.5); }
@@ -852,6 +859,7 @@
       <button type="button" data-kan="patrol"><small class="oen">SAFETY</small><b>安全パトロール</b><i>現場の写真から危ないところを探す</i></button>
     </div></section>
     <p class="ofoot">FUNCTIONS: 31 ▸ 押すと決まった言葉をスタックに送るだけ。</p>
+    <button class="oclose" id="opsX2" type="button"><small class="oen">CLOSE</small>閉じる</button>
   </div>
 </div>
 <div id="kan" hidden role="dialog" aria-label="鑑識">
@@ -967,7 +975,7 @@
 
 <script>
 /* ---- 版の自動更新: 新しい版が出ていたら自分で読み直す ---- */
-const PAGE_VER = "10.4";
+const PAGE_VER = "10.5";
 (() => {
   const v = document.getElementById("ver"); if (v) v.textContent = PAGE_VER;
   let busy = false;
@@ -1897,9 +1905,10 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     if (on) { $("ops").classList.remove("in"); void $("ops").offsetWidth; $("ops").classList.add("in"); $("ops").querySelector(".ow").scrollTop = 0; } };
   $("opsBtn").onclick = () => opsOpen($("ops").hidden);
   $("opsX").onclick = () => opsOpen(false);
+  $("opsX2").onclick = () => opsOpen(false);   // VER 10.5: 携帯で押しやすいよう、下にも閉じるボタン(いつも見える)
   $("ops").onclick = (e) => {
     if (e.target === $("ops")) return opsOpen(false);
-    const b = e.target.closest("button"); if (!b || b === $("opsX")) return;
+    const b = e.target.closest("button"); if (!b || b === $("opsX") || b === $("opsX2")) return;
     const d = b.dataset;
     if (d.q) { opsOpen(false); talk(d.q); }
     else if (d.act === "danger") { opsOpen(false); $("dzBtn").click(); }
