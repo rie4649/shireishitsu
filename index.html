@@ -55,10 +55,122 @@
   .clock .t { color: var(--ice); font-size: 15px; }
   #link.on { color: var(--glow2); } #link.off { color: var(--warn); }
   /* VER 9.9: 環境への取り組み(ISO管理)と連動している間だけ出る印 */
-  #isoLink { color: #ffb15c; letter-spacing: .08em; font-family: var(--jp); }
-  #isoLink i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #ff9a3c; margin-right: 5px; vertical-align: 1px; animation: isoBlink 1.1s ease-in-out infinite; }
-  @keyframes isoBlink { 50% { opacity: .25; } }
+  /* VER 10.4: 赤い札にして点滅(川村さん「連動中は赤く点滅」) */
+  #isoLink { letter-spacing: .08em; font-family: var(--jp); }
+  #isoLink b { display: inline-block; margin-left: 6px; padding: 1px 8px 1px 6px; font-weight: 700; font-size: 11px; color: #fff;
+    border: 1px solid #ff3b4e; border-radius: 3px; background: rgba(255,40,60,.35); box-shadow: 0 0 10px rgba(255,50,70,.7);
+    animation: isoBlink .9s steps(1, end) infinite; }
+  #isoLink i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #ff3b4e; margin-right: 5px; vertical-align: 1px; box-shadow: 0 0 6px #ff3b4e; }
+  @keyframes isoBlink { 50% { background: rgba(255,40,60,.08); box-shadow: none; color: #ff8a96; } }
 
+  /* ---------- VER 10.4: 鑑識(写真をAIに見てもらう) ---------- */
+  #kan { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 12px;
+    background: rgba(0,4,14,.82); backdrop-filter: blur(3px); }
+  #kan[hidden] { display: none; }
+  #kan .kw { position: relative; width: min(760px, 100%); max-height: 100%; overflow: auto; padding: 16px 18px 18px;
+    background: linear-gradient(180deg, rgba(8,22,52,.96), rgba(2,8,22,.97)); border: 1px solid rgba(127,182,255,.55);
+    box-shadow: 0 0 40px rgba(61,139,255,.35), inset 0 0 30px rgba(61,139,255,.12); color: var(--ice); font-family: var(--jp); }
+  #kan .kh { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+  #kan .kh b { font-family: var(--mono); letter-spacing: .2em; color: var(--glow2); font-size: 12px; font-weight: 400; }
+  #kan .kh b em { font-style: normal; color: #fff; font-family: var(--jp); font-size: 18px; letter-spacing: .1em; margin-left: 8px; font-weight: 700; }
+  #kan .kx { background: none; border: 1px solid rgba(127,182,255,.5); color: var(--ice); width: 34px; height: 34px; font-size: 18px; cursor: pointer; }
+  #kan .km { display: flex; gap: 8px; margin-bottom: 10px; }
+  #kan .km button { flex: 1 1 0; min-height: 52px; cursor: pointer; color: #fff; font-family: var(--jp); font-size: 15px; font-weight: 700;
+    background: rgba(4,14,36,.7); border: 1px solid rgba(127,182,255,.4); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+  #kan .km button small { font-family: var(--mono); font-size: 9px; letter-spacing: .14em; color: var(--glow2); font-weight: 400; }
+  #kan .km button.on { background: rgba(61,139,255,.32); border-color: var(--glow2); box-shadow: 0 0 14px rgba(80,200,255,.45); }
+  #kan .khint { width: 100%; box-sizing: border-box; margin-bottom: 10px; padding: 8px 10px; font-family: var(--jp); font-size: 14px;
+    color: #fff; background: rgba(0,0,0,.35); border: 1px solid rgba(127,182,255,.35); }
+  #kan .kgo { display: flex; gap: 8px; }
+  #kan .kgo label, #kan .kgo button { flex: 1 1 0; min-height: 50px; display: flex; align-items: center; justify-content: center; cursor: pointer;
+    font-size: 16px; font-weight: 700; color: #fff; background: rgba(61,139,255,.28); border: 1px solid var(--glow); font-family: var(--jp); }
+  #kan .kgo input { display: none; }
+  #kan .kev { position: relative; margin-top: 12px; display: none; border: 1px solid rgba(127,182,255,.4); background: #000; overflow: hidden; }
+  #kan .kev.on { display: block; }
+  #kan .kev img { display: block; width: 100%; max-height: 300px; object-fit: contain; }
+  #kan .kev .scan { position: absolute; inset: 0; pointer-events: none; display: none;
+    background-image: linear-gradient(rgba(80,200,255,.14) 1px, transparent 1px), linear-gradient(90deg, rgba(80,200,255,.14) 1px, transparent 1px);
+    background-size: 24px 24px; }
+  #kan .kev.busy .scan { display: block; }
+  #kan .kev .scan::after { content: ""; position: absolute; left: 0; right: 0; height: 3px; background: #6ff; box-shadow: 0 0 16px 4px rgba(100,255,255,.7);
+    animation: kanScan 1.6s linear infinite; }
+  #kan .kev .scan b { position: absolute; left: 10px; bottom: 8px; font-family: var(--mono); font-weight: 400; font-size: 12px; letter-spacing: .18em; color: #8ff;
+    text-shadow: 0 0 8px #0ff; animation: kanTxt .8s steps(1,end) infinite; }
+  #kan .kev .tag { position: absolute; top: 8px; left: 8px; padding: 2px 8px; font-family: var(--mono); font-size: 11px; letter-spacing: .16em;
+    color: #ffd27a; border: 1px solid #ffb84d; background: rgba(30,18,0,.7); }
+  @keyframes kanScan { 0% { top: 0; } 100% { top: 100%; } }
+  @keyframes kanTxt { 50% { opacity: .3; } }
+  #kan .kres { margin-top: 12px; font-size: 15px; line-height: 1.6; }
+  #kan .kres h4 { margin: 0 0 6px; font-family: var(--mono); font-weight: 400; font-size: 12px; letter-spacing: .2em; color: var(--glow2); }
+  #kan .kres table { width: 100%; border-collapse: collapse; }
+  #kan .kres td { padding: 5px 8px; border-bottom: 1px solid rgba(127,182,255,.18); vertical-align: top; }
+  #kan .kres td:first-child { color: var(--glow2); white-space: nowrap; width: 9em; font-size: 13px; }
+  #kan .kres td.uns { color: #ffcf7a; }
+  #kan .kres .cand { display: flex; gap: 10px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid rgba(127,182,255,.18); }
+  #kan .kres .cand b { font-size: 18px; color: #fff; }
+  #kan .kres .lv { flex: none; padding: 0 7px; font-size: 12px; font-weight: 700; border: 1px solid; }
+  #kan .kres .lv.hi, #kan .kres .lv.ok { color: #7dffb0; } #kan .kres .lv.mid, #kan .kres .lv.care { color: #ffcf7a; } #kan .kres .lv.lo, #kan .kres .lv.now { color: #ff6b7a; }
+  #kan .kres .note { margin-top: 10px; padding: 8px 10px; font-size: 13px; color: #ffcf7a; border: 1px dashed rgba(255,207,122,.6); }
+  #kan .kres .err { color: #ff8a96; }
+  @media (max-width: 520px) { #kan .kh .ken { display: none; } #kan .kh b em { margin-left: 0; } #kan .km button { font-size: 14px; } #kan .km button small { display: none; } }
+
+  /* VER 10.4: できること一覧(MISSION CONSOLE)。ふだんはしまい、押すと開く */
+  #ops[hidden] { display: none; }
+  #ops { position: fixed; inset: 0; z-index: 60; background: rgba(1,6,18,.78); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    display: flex; align-items: center; justify-content: center; padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom)); }
+  #ops .ow { position: relative; width: min(1060px, 100%); max-height: 100%; overflow-y: auto; padding: 14px 18px 12px;
+    background: linear-gradient(180deg, rgba(6,22,54,.94), rgba(2,8,24,.96)); border: 1px solid rgba(127,220,255,.45);
+    box-shadow: 0 0 50px rgba(0,160,255,.25), inset 0 0 40px rgba(0,160,255,.08); }
+  #ops .ow::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: linear-gradient(90deg, transparent, #8fe6ff, transparent); }
+  #ops.in .ow::after { content: ""; position: absolute; left: 0; right: 0; height: 60px; top: -60px; pointer-events: none;
+    background: linear-gradient(180deg, transparent, rgba(120,220,255,.16), transparent); animation: opsScan 1.1s ease-out 1; }
+  @keyframes opsScan { to { top: 100%; } }
+  #ops .oen { font-family: var(--mono); font-weight: 400; letter-spacing: .22em; color: rgba(140,225,255,.8); }
+  #ops .oh { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid rgba(127,220,255,.3); padding-bottom: 8px; }
+  #ops .oh b { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; } #ops .oh .oen { font-size: 11px; }
+  #ops .oh em { font-style: normal; font-size: 20px; font-weight: 500; letter-spacing: .18em; color: #bfefff; text-shadow: 0 0 10px rgba(0,190,255,.6); }
+  #ops .ox { flex: none; width: 40px; height: 40px; background: transparent; border: 1px solid rgba(127,220,255,.5); color: #bfefff; font-size: 20px; border-radius: 0; }
+  #ops .olead { margin: 8px 0 4px; font-size: 14px; line-height: 1.6; color: #cfe9ff; }
+  #ops .olead span { display: block; font-size: 12px; color: rgba(160,200,240,.75); }
+  #ops .osec { margin-top: 12px; }
+  #ops h3 { margin: 0 0 6px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; font-size: 15px; font-weight: 500; letter-spacing: .14em; color: #e6f7ff; }
+  #ops h3 .oen { font-size: 10px; color: #6fd6ff; }
+  #ops h3 small { font-size: 12px; letter-spacing: .04em; color: rgba(160,200,240,.7); font-weight: 400; }
+  #ops .ogrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 7px; }
+  #ops .ogrid button { position: relative; text-align: left; display: flex; flex-direction: column; gap: 2px; min-height: 64px; padding: 7px 10px 8px 12px;
+    border-radius: 0; color: #9fdcff; font-family: var(--jp); cursor: pointer;
+    background: linear-gradient(180deg, rgba(0,200,255,.09), rgba(4,14,36,.65)); border: 1px solid rgba(127,220,255,.32);
+    box-shadow: inset 0 0 16px rgba(0,190,255,.08); transition: border-color .15s, box-shadow .15s, transform .1s; }
+  #ops .ogrid button::before { content: ""; position: absolute; left: -1px; top: -1px; bottom: -1px; width: 3px; background: rgba(120,220,255,.65); }
+  #ops .ogrid button:hover, #ops .ogrid button:focus-visible { border-color: #8fe6ff; box-shadow: 0 0 14px rgba(0,190,255,.35), inset 0 0 18px rgba(0,190,255,.16); outline: none; }
+  #ops .ogrid button:active { transform: scale(.98); }
+  #ops .ogrid button small { font-size: 9px; letter-spacing: .24em; }
+  #ops .ogrid button b { font-size: 16px; font-weight: 500; letter-spacing: .1em; color: #d8f4ff; text-shadow: 0 0 8px rgba(0,190,255,.45); }
+  #ops .ogrid button i { font-style: normal; font-size: 12px; line-height: 1.45; color: rgba(170,205,240,.78); }
+  #ops .ogrid button[data-fill] small::after { content: "  ▸ 入れて聞く"; font-size: 10px; letter-spacing: .1em; color: #ffcf7a; }
+  #ops .ogrid button[data-kan] small::after { content: "  ▸ 写真"; font-size: 10px; letter-spacing: .1em; color: #ffcf7a; }
+  #ops.in .ogrid button { animation: opsIn .45s ease-out both; }
+  #ops.in .osec:nth-of-type(2) button { animation-delay: .05s; } #ops.in .osec:nth-of-type(3) button { animation-delay: .1s; }
+  #ops.in .osec:nth-of-type(4) button { animation-delay: .15s; } #ops.in .osec:nth-of-type(5) button { animation-delay: .2s; }
+  #ops.in .osec:nth-of-type(6) button { animation-delay: .25s; } #ops.in .osec:nth-of-type(7) button { animation-delay: .3s; }
+  @keyframes opsIn { from { opacity: 0; transform: translateY(6px); filter: blur(2px); } to { opacity: 1; transform: none; filter: none; } }
+  #ops .ofoot { margin: 12px 0 0; font: 400 10px/1.4 var(--mono); letter-spacing: .18em; color: rgba(140,200,240,.55); }
+  #opsBtn { border-color: rgba(143,230,255,.75) !important; color: #d8f4ff !important; }
+  #opsBtn.on { box-shadow: 0 0 14px rgba(0,190,255,.5); }
+  #opsBtn { animation: opsGlow 3.2s ease-in-out infinite; }
+  @keyframes opsGlow { 50% { box-shadow: 0 0 16px rgba(0,200,255,.45), inset 0 0 20px rgba(0,200,255,.18); } }
+  @media (max-width: 520px) {
+    #ops { padding: 6px; } #ops .ow { padding: 10px 10px 10px; }
+    #ops .oh .oen { display: none; } #ops .oh em { font-size: 17px; }
+    #ops .ogrid { grid-template-columns: 1fr 1fr; gap: 6px; }
+    #ops .ogrid button { min-height: 58px; padding: 6px 7px 7px 9px; } #ops .ogrid button b { font-size: 14px; letter-spacing: .04em; }
+    #ops .ogrid button i { font-size: 11px; } #ops h3 { font-size: 14px; } #ops h3 { row-gap: 2px; } #ops h3 small { flex-basis: 100%; }
+  }
+  button.chip { white-space: nowrap; }
+  @media (max-width: 520px) {
+    .btns { gap: 5px; } .btns button.chip { padding: 5px 6px; letter-spacing: .04em; font-size: 10px; } #homeAdd .hl { display: none; }
+    #mainRow { gap: 6px; } #mainRow button { flex: 1 1 0; font-size: 14px; }
+  }
   /* ---------- 中央: 受信パネル ---------- */
   .center { display: flex; align-items: center; justify-content: center; min-height: 0; pointer-events: none; }
   .rx {
@@ -631,7 +743,7 @@
 <div class="app locked" id="app" aria-hidden="true">
   <header class="topbar">
     <div><div class="tag"><b>■</b> STACK<span class="long"> // COMMAND ROOM</span></div>
-      <div class="sub">LINK ▸ <span id="link">----</span> · VER <span id="ver"></span><span id="isoLink" hidden> · <i></i>ISO管理と通信中</span></div></div>
+      <div class="sub">LINK ▸ <span id="link">----</span> · VER <span id="ver"></span><span id="isoLink" hidden><b><i></i>ISO管理と通信中</b></span></div></div>
     <div class="clock"><div class="t" id="clock">--:--:--</div><div id="date">----</div></div>
   </header>
   <div class="dzrow"><button class="dz" id="dzBtn" type="button" aria-label="本日の要注意を見る"><span class="tri" aria-hidden="true"></span>
@@ -686,18 +798,79 @@
         <button class="micbig" id="micBtn" type="button" aria-pressed="false"><span class="dot" aria-hidden="true"></span><small class="en">VOICE ▸ INPUT</small><span id="micLabel">声で聞く</span></button>
         <button class="kbbtn" id="kbBtn" type="button" aria-pressed="false"><small class="en">TEXT ▸ INPUT</small><span>文字で聞く</span></button>
       </div>
-      <div class="introrow">
+      <div class="introrow" id="mainRow">
         <button id="wakeBtn" type="button" title="寝ているスタック本体を起こす(顔をタップするのと同じ。起きたら名前なしで話しかけられる)"><small class="en">WAKE ▸ STACK</small><span>起こす</span></button>
-        <button id="introBtn" type="button" title="スタックの自己紹介(人事ファイル)"><small class="en">FILE ▸ PROFILE</small><span>自己紹介</span></button>
-        <button id="annaiBtn" type="button" title="関根商店の会社案内"><small class="en">FILE ▸ COMPANY</small><span>会社案内</span></button>
-        <button id="tourBtn" type="button" title="タブレットの「環境への取り組み」を、スタックが1ページずつ案内する"><small class="en">GUIDE ▸ ISO</small><span>環境の案内</span></button>
+        <button id="opsBtn" type="button" aria-expanded="false" title="スタックにできることを全部ボタンで出す"><small class="en">MISSION ▸ CONSOLE</small><span>できること一覧</span></button>
       </div>
-      <div class="introrow" id="missionRow">
-        <button type="button" data-q="審査の練習して" title="スタックが審査員になって1問ずつ練習(ISO14001)"><small class="en">DRILL ▸ AUDIT</small><span>審査練習</span></button>
-        <button type="button" data-q="抜けチェック" title="審査の前に、ISO管理の記録の抜けを調べる"><small class="en">SCAN ▸ GAPS</small><span>抜け確認</span></button>
-        <button type="button" data-q="今日の成果" title="スタックが今日・今月に答えた回数と実績"><small class="en">STATS ▸ TODAY</small><span>成果</span></button>
-        <button type="button" data-q="答えられなかった質問" title="スタックが答えられなかった質問の一覧"><small class="en">LOG ▸ MISSED</small><span>未回答</span></button>
-      </div>
+<div id="ops" hidden role="dialog" aria-label="できること一覧">
+  <div class="ow">
+    <div class="oh"><b><span class="oen">MISSION CONSOLE ▸ ALL FUNCTIONS</span><em>できること一覧</em></b><button class="ox" id="opsX" type="button" aria-label="閉じる">×</button></div>
+    <p class="olead">押すだけで、スタックが調べて答えるよ。答えは画面と声で届くのよ。<span>ここにない事も、「声で聞く」「文字で聞く」でそのまま聞けるよ。</span></p>
+    <section class="osec"><h3><span class="oen">01 // BRIEFING</span>はじめての方へ<small>まずはここから。スタックが自分と会社のことを話すよ</small></h3><div class="ogrid">
+      <button type="button" data-q="自己紹介して"><small class="oen">PROFILE</small><b>自己紹介</b><i>スタックって何者？ 機密の人事ファイルを読み上げる</i></button>
+      <button type="button" data-q="何ができるの？"><small class="oen">ABILITY</small><b>何ができる？</b><i>スタック自身が、得意な任務を説明する</i></button>
+      <button type="button" data-q="会社案内して"><small class="oen">COMPANY</small><b>会社案内</b><i>関根商店の仕事を、スタックが順番に紹介する</i></button>
+      <button type="button" data-q="案内して"><small class="oen">GUIDE ▸ ISO</small><b>環境の案内</b><i>タブレットの「環境への取り組み」を1ページずつ案内</i></button>
+    </div></section>
+    <section class="osec"><h3><span class="oen">02 // TODAY</span>きょうの状況<small>朝いちばんに押すと、今日の動きがつかめる</small></h3><div class="ogrid">
+      <button type="button" data-act="danger"><small class="oen">ALERT</small><b>本日の要注意</b><i>車検・許可証・マニフェストの遅れなど、今日の注意点</i></button>
+      <button type="button" data-q="今日の天気は？"><small class="oen">WEATHER</small><b>上田の天気</b><i>今日の天気と、凍結・雪・暑さの注意</i></button>
+      <button type="button" data-q="今日のISOは？"><small class="oen">ISO ▸ TODAY</small><b>今日のISO</b><i>今日と明日のISOの予定・やること</i></button>
+      <button type="button" data-q="業界のニュースは？"><small class="oen">NEWS</small><b>業界ニュース</b><i>法令の変わり目・行政処分・通行止め・リコール</i></button>
+      <button type="button" data-act="report"><small class="oen">REPORT</small><b>本日の任務報告</b><i>今日のまとめを1枚の報告書で</i></button>
+    </div></section>
+    <section class="osec"><h3><span class="oen">03 // FIELD</span>クルマと現場<small>トラック・機械・引き取りの予定をすぐ確認</small></h3><div class="ogrid">
+      <button type="button" data-q="トラックの車検は？"><small class="oen">VEHICLE</small><b>車検</b><i>期限が近いトラックと、予約が済んでいるか</i></button>
+      <button type="button" data-q="今週の機械作業は？"><small class="oen">MACHINE</small><b>機械作業</b><i>今週の機械作業の予定と現場</i></button>
+      <button type="button" data-q="電話依頼は？"><small class="oen">PHONE</small><b>電話依頼</b><i>電話で受けた引き取りの依頼</i></button>
+      <button type="button" data-q="今日のトラックは？"><small class="oen">FLEET</small><b>今日のトラック</b><i>今日のトラックの動きと気をつけること</i></button>
+      <button type="button" data-q="A班の休みは？"><small class="oen">SHIFT</small><b>班の休み</b><i>A班・B班の休みの日</i></button>
+    </div></section>
+    <section class="osec"><h3><span class="oen">04 // INTEL</span>取引先と人<small>名前を入れるだけで、場所・契約・最近の動きまで</small></h3><div class="ogrid">
+      <button type="button" data-fill="|会社名を入れて「聞く」 例: astemo"><small class="oen">SEARCH</small><b>取引先をしらべる</b><i>会社名を入れて聞く。工場がいくつもあれば選べる</i></button>
+      <button type="button" data-q="声をかけたい取引先は？"><small class="oen">CONTACT</small><b>声をかけたい取引先</b><i>いつもより間があいている会社</i></button>
+      <button type="button" data-fill="|名前を入れて「聞く」 例: 松下さん"><small class="oen">PERSON</small><b>社員をしらべる</b><i>名前を入れて聞く。班・資格・出動の予定</i></button>
+      <button type="button" data-act="report"><small class="oen">MONTHLY</small><b>月の任務報告</b><i>先月の取引先の動きのまとめ</i></button>
+    </div></section>
+    <section class="osec"><h3><span class="oen">05 // AUDIT</span>ISOと審査<small>審査の前の確認を、スタックが先回り</small></h3><div class="ogrid">
+      <button type="button" data-q="抜けチェック"><small class="oen">SCAN</small><b>抜けチェック</b><i>ISO管理の記録に抜けがないか調べる</i></button>
+      <button type="button" data-q="審査までの予定"><small class="oen">COUNTDOWN</small><b>審査までの予定</b><i>次の審査までに済ませること</i></button>
+      <button type="button" data-q="マネジメントレビューの下書き"><small class="oen">REVIEW</small><b>会議の下書き</b><i>マネジメントレビュー(社長と話す14項目)を表で</i></button>
+      <button type="button" data-fill="|知りたいことを入れて「聞く」 例: 廃棄物の保管の手順は？"><small class="oen">MANUAL</small><b>手順書をしらべる</b><i>知りたい手順を入れて聞く。手順書を見ながら答える</i></button>
+    </div></section>
+    <section class="osec"><h3><span class="oen">06 // MEMORY</span>記録とメモ<small>スタックに覚えさせる・書きとめる</small></h3><div class="ogrid">
+      <button type="button" data-fill="メモして、|続けて書いて「聞く」 例: メモして、見積もりを出す"><small class="oen">MEMO ▸ ADD</small><b>メモする</b><i>やることを書きとめる</i></button>
+      <button type="button" data-q="メモ教えて"><small class="oen">MEMO</small><b>メモを見る</b><i>書きとめたやることの一覧</i></button>
+      <button type="button" data-q="覚えたこと教えて"><small class="oen">LEARNED</small><b>覚えたこと</b><i>教えてもらって覚えた答え</i></button>
+      <button type="button" data-q="今日の成果"><small class="oen">STATS</small><b>今日の成果</b><i>今日・今月に答えた回数と実績</i></button>
+      <button type="button" data-q="答えられなかった質問"><small class="oen">MISSED</small><b>答えられなかった質問</b><i>まだ答えられない質問。教えると覚える</i></button>
+      <button type="button" data-q="案内の記録"><small class="oen">VISITS</small><b>案内の記録</b><i>来客に案内した日と回数</i></button>
+    </div></section>
+    <section class="osec"><h3><span class="oen">07 // FORENSIC</span>鑑識(写真)<small>写真を撮ると、AIが読み取り・見分けをする</small></h3><div class="ogrid">
+      <button type="button" data-kan="doc"><small class="oen">DOC ▸ READ</small><b>書類を読む</b><i>伝票や書類の文字を表にする</i></button>
+      <button type="button" data-kan="metal"><small class="oen">METAL ▸ ID</small><b>金属を見分ける</b><i>銅・アルミ・真鍮などの候補</i></button>
+      <button type="button" data-kan="patrol"><small class="oen">SAFETY</small><b>安全パトロール</b><i>現場の写真から危ないところを探す</i></button>
+    </div></section>
+    <p class="ofoot">FUNCTIONS: 31 ▸ 押すと決まった言葉をスタックに送るだけ。</p>
+  </div>
+</div>
+<div id="kan" hidden role="dialog" aria-label="鑑識">
+  <div class="kw">
+    <div class="kh"><b><span class="ken">FORENSIC LAB ▸ PHOTO ANALYSIS</span><em>鑑識</em></b><button class="kx" id="kanX" type="button" aria-label="閉じる">×</button></div>
+    <div class="km" id="kanMode">
+      <button type="button" data-m="doc" class="on"><small>DOC ▸ READ</small>書類を読む</button>
+      <button type="button" data-m="metal"><small>METAL ▸ ID</small>金属を見分ける</button>
+      <button type="button" data-m="patrol"><small>SAFETY ▸ PATROL</small>安全パトロール</button>
+    </div>
+    <input class="khint" id="kanHint" type="text" placeholder="ひとこと(なくてもOK) 例: 計量伝票です／銅かアルミか知りたい">
+    <div class="kgo">
+      <label>撮る<input id="kanCam" type="file" accept="image/*" capture="environment"></label>
+      <label>写真を選ぶ<input id="kanPick" type="file" accept="image/*"></label>
+    </div>
+    <div class="kev" id="kanEv"><img id="kanImg" alt=""><div class="tag">EVIDENCE</div><div class="scan"><b>ANALYZING EVIDENCE…</b></div></div>
+    <div class="kres" id="kanRes"></div>
+  </div>
+</div>
       <div class="btns">
         <button class="chip" id="infoBtn" type="button" hidden>INFO</button>
         <button class="chip" id="secBtn" type="button" title="本日の任務報告">REPORT</button>
@@ -794,7 +967,7 @@
 
 <script>
 /* ---- 版の自動更新: 新しい版が出ていたら自分で読み直す ---- */
-const PAGE_VER = "10.3";
+const PAGE_VER = "10.4";
 (() => {
   const v = document.getElementById("ver"); if (v) v.textContent = PAGE_VER;
   let busy = false;
@@ -1719,15 +1892,97 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
   }
   $("talkForm").onsubmit = (e) => { e.preventDefault(); talk($("talkIn").value); };
   /* VER 8.7: 自己紹介・会社案内ボタン。決まった言葉を送るだけ(頭脳サーバーがAIなしで決まった文を返す=料金は増えない) */
-  $("introBtn").onclick = () => talk("自己紹介して");
-  /* VER 10.2: 任務ボタン(川村さん「いろいろなボタンがあれば面白い」)。決まった言葉を送るだけ・AIなし */
-  $("missionRow").onclick = (e) => { const b = e.target.closest("button[data-q]"); if (b) talk(b.dataset.q); };
+  /* VER 10.4: できること一覧(川村さん「初めての人が見ただけで分かり、押すだけで使える形に」)。押すと決まった言葉を送るだけ・料金は文字で聞くのと同じ */
+  const opsOpen = (on) => { $("ops").hidden = !on; $("opsBtn").classList.toggle("on", on); $("opsBtn").setAttribute("aria-expanded", on);
+    if (on) { $("ops").classList.remove("in"); void $("ops").offsetWidth; $("ops").classList.add("in"); $("ops").querySelector(".ow").scrollTop = 0; } };
+  $("opsBtn").onclick = () => opsOpen($("ops").hidden);
+  $("opsX").onclick = () => opsOpen(false);
+  $("ops").onclick = (e) => {
+    if (e.target === $("ops")) return opsOpen(false);
+    const b = e.target.closest("button"); if (!b || b === $("opsX")) return;
+    const d = b.dataset;
+    if (d.q) { opsOpen(false); talk(d.q); }
+    else if (d.act === "danger") { opsOpen(false); $("dzBtn").click(); }
+    else if (d.act === "report") { opsOpen(false); $("secBtn").click(); }
+    else if (d.kan) { opsOpen(false); $("kan").hidden = false; const m = $("kanMode").querySelector('[data-m="' + d.kan + '"]'); if (m) m.click(); }
+    else if (d.fill != null) {
+      opsOpen(false); const [val, ph] = d.fill.split("|");
+      if ($("talkPanel").hidden) $("kbBtn").click();
+      $("talkIn").value = val; if (ph) $("talkIn").placeholder = ph;
+      setTimeout(() => { const t = $("talkIn"); t.focus(); t.setSelectionRange(t.value.length, t.value.length); }, 80);
+    }
+  };
+  /* ---------------- VER 10.4: 鑑識(写真をAIに見てもらう) ----------------
+     撮った写真(または選んだ写真)を縮めて頭脳サーバーの /ai/photo へ。写真はどこにも保存しない。1日30枚まで。
+     会社アプリの読み取りは0。答えはAIの推測なので、必ず目で確かめる。 */
+  const PHOTO_URL = ASK_URL.replace(/\/ask$/, "/ai/photo");
+  let kanMode = "doc", kanBusy = false;
+  const KAN_LV = { "高": "hi", "中": "mid", "低": "lo", "すぐ直す": "now", "気をつける": "care", "よい": "ok" };
+  $("kanX").onclick = () => { if (!kanBusy) $("kan").hidden = true; };
+  $("kanMode").onclick = (e) => {
+    const b = e.target.closest("button[data-m]"); if (!b || kanBusy) return;
+    kanMode = b.dataset.m; [...$("kanMode").children].forEach((x) => x.classList.toggle("on", x === b));
+    $("kanHint").placeholder = { doc: "ひとこと(なくてもOK) 例: 計量伝票です", metal: "ひとこと(なくてもOK) 例: 銅かアルミか知りたい", patrol: "ひとこと(なくてもOK) 例: 第2置き場" }[kanMode];
+  };
+  function kanShrink(file) {   // 長い辺1600pxのJPEGにして、2MBを超えないようにする
+    return new Promise((ok, ng) => {
+      const url = URL.createObjectURL(file), im = new Image();
+      im.onload = () => {
+        let w = im.naturalWidth, h = im.naturalHeight; const k = Math.min(1, 1600 / Math.max(w, h)); w = Math.round(w * k); h = Math.round(h * k);
+        const c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(im, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        let q = .82, d = c.toDataURL("image/jpeg", q);
+        while (d.length > 1.9e6 && q > .4) { q -= .12; d = c.toDataURL("image/jpeg", q); }
+        ok(d);
+      };
+      im.onerror = () => { URL.revokeObjectURL(url); ng(new Error("img")); };
+      im.src = url;
+    });
+  }
+  function kanShow(j) {
+    const r = j.result || {}; let h = "";
+    if (j.mode === "doc") {
+      const uns = new Set(r.unsure || []);
+      const rows = Object.entries(r.fields || {}).filter(([, v]) => String(v || "").trim());
+      h = "<h4>READ ▸ " + esc(r.kind || "書類") + "</h4>" + (rows.length ? "<table>" + rows.map(([k, v]) =>
+        "<tr><td" + (uns.has(k) ? ' class="uns"' : "") + ">" + esc(k) + (uns.has(k) ? " ?" : "") + "</td><td>" + esc(v) + "</td></tr>").join("") + "</table>" : "<p>読み取れる文字が見つからなかったのよ。</p>");
+      if (uns.size) h += '<p class="uns" style="color:#ffcf7a;font-size:13px">？は読みにくかった項目よ。</p>';
+    } else if (j.mode === "metal") {
+      h = "<h4>IDENTIFY ▸ 候補</h4>" + (r.candidates || []).map((c) =>
+        '<div class="cand"><span class="lv ' + (KAN_LV[c.sure] || "mid") + '">' + esc(c.sure || "?") + "</span><div><b>" + esc(c.name) + "</b><br><small>" + esc(c.why || "") + "</small></div></div>").join("");
+      if (r.tips) h += "<p><small>確かめ方: " + esc(r.tips) + "</small></p>";
+    } else {
+      h = "<h4>PATROL ▸ 気づき</h4>" + ((r.notes || []).map((n) =>
+        '<div class="cand"><span class="lv ' + (KAN_LV[n.level] || "care") + '">' + esc(n.level || "") + "</span><div><b style=\"font-size:16px\">" + esc(n.what) + "</b><br><small>" + esc(n.where || "") + "</small></div></div>").join("") || "<p>気づきは見つからなかったのよ。</p>");
+    }
+    h += '<div class="note">' + esc(j.note || "AIの推測です。必ず目で確かめてください。") + (j.left != null ? "　(今日はあと" + j.left + "枚)" : "") + "</div>";
+    $("kanRes").innerHTML = h;
+  }
+  async function kanGo(file) {
+    if (!file || kanBusy) return;
+    if (!TOPIC) { $("kanRes").innerHTML = '<p class="err">合言葉を入れてから使ってね。</p>'; return; }
+    kanBusy = true; $("kanRes").innerHTML = "";
+    let img;
+    try { img = await kanShrink(file); } catch { kanBusy = false; $("kanRes").innerHTML = '<p class="err">写真が読めなかったのよ。別の写真でためしてね。</p>'; return; }
+    $("kanImg").src = img; $("kanEv").classList.add("on", "busy");
+    let j;
+    try {
+      const r = await fetch(PHOTO_URL, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ key: TOPIC, mode: kanMode, image: img, hint: $("kanHint").value.trim() }) });
+      j = await r.json().catch(() => ({ ok: false, reason: "うまく受け取れなかったのよ(" + r.status + ")" }));
+    } catch { j = { ok: false, reason: "頭脳サーバーにつながらなかったのよ。少し待ってもう一度ためしてね。" }; }
+    $("kanEv").classList.remove("busy"); kanBusy = false;
+    if (!j.ok) { $("kanRes").innerHTML = '<p class="err">' + esc(j.reason === "key" ? "合言葉がちがうみたい。入れ直してね。" : (j.reason || "うまくいかなかったのよ。")) + "</p>"; return; }
+    kanShow(j);
+  }
+  $("kanCam").onchange = (e) => { kanGo(e.target.files[0]); e.target.value = ""; };
+  $("kanPick").onchange = (e) => { kanGo(e.target.files[0]); e.target.value = ""; };
+  window.kanTest = (j) => { $("kan").hidden = false; kanShow(j); };
+
   $("wakeBtn").onclick = () => talk("起きて");   // VER 10.1: 顔タップの代わり。本体が起きて「なあに？たとえば…」と言い、45秒は名前なしで話せる(AIなし)
-  $("annaiBtn").onclick = () => talk("会社案内して");
-  $("tourBtn").onclick = () => talk("案内して");   // VER 9.8: 環境への取り組みの案内(タブレットとスタック本体が連動。AIなし)
   $("rxMore").onclick = (e) => { const b = e.target.closest("button[data-q]"); if (b) { $("rxMore").hidden = true; talk(b.dataset.q); } };
   /* VER 10.0: 「こう聞いてね」の例。開くたびに4つ入れかわる */
-  const TRY_QS = ["今日の要注意は？", "今日のISOは？", "審査の練習して", "トラックの車検は？", "今日の成果", "何ができるの？",
+  const TRY_QS = ["今日のトラックは？", "今日のISOは？", "声をかけたい取引先は？", "トラックの車検は？", "今日の成果", "何ができるの？",
     "抜けチェック", "今週の機械作業は？", "A班の休みは？", "今日の天気は？", "覚えたこと教えて", "メモ教えて", "審査までの予定", "案内の記録"];
   function renderTry() {
     const row = $("tryRow"); if (!row) return;
