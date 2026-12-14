@@ -822,9 +822,9 @@
     <section class="osec"><h3><span class="oen">03 // FIELD</span>クルマと現場<small>トラック・機械・引き取りの予定をすぐ確認</small></h3><div class="ogrid">
       <button type="button" data-q="トラックの車検は？"><small class="oen">VEHICLE</small><b>車検</b><i>期限が近いトラックと、予約が済んでいるか</i></button>
       <button type="button" data-q="今週の機械作業は？"><small class="oen">MACHINE</small><b>機械作業</b><i>今週の機械作業の予定と現場</i></button>
-      <button type="button" data-q="今日の電話依頼は？"><small class="oen">PHONE</small><b>電話依頼</b><i>電話で受けた引き取りの依頼</i></button>
-      <button type="button" data-q="今日の引き取りは？"><small class="oen">PICKUP</small><b>今日の引き取り</b><i>今日まわる引き取りと備考</i></button>
-      <button type="button" data-q="A班とB班の休みは？"><small class="oen">SHIFT</small><b>班の休み</b><i>A班・B班の休みの日</i></button>
+      <button type="button" data-q="電話依頼は？"><small class="oen">PHONE</small><b>電話依頼</b><i>電話で受けた引き取りの依頼</i></button>
+      <button type="button" data-q="今日のトラックは？"><small class="oen">FLEET</small><b>今日のトラック</b><i>今日のトラックの動きと気をつけること</i></button>
+      <button type="button" data-q="A班の休みは？"><small class="oen">SHIFT</small><b>班の休み</b><i>A班・B班の休みの日</i></button>
     </div></section>
     <section class="osec"><h3><span class="oen">04 // INTEL</span>取引先と人<small>名前を入れるだけで、場所・契約・最近の動きまで</small></h3><div class="ogrid">
       <button type="button" data-fill="|会社名を入れて「聞く」 例: astemo"><small class="oen">SEARCH</small><b>取引先をしらべる</b><i>会社名を入れて聞く。工場がいくつもあれば選べる</i></button>
@@ -1982,7 +1982,7 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
   $("wakeBtn").onclick = () => talk("起きて");   // VER 10.1: 顔タップの代わり。本体が起きて「なあに？たとえば…」と言い、45秒は名前なしで話せる(AIなし)
   $("rxMore").onclick = (e) => { const b = e.target.closest("button[data-q]"); if (b) { $("rxMore").hidden = true; talk(b.dataset.q); } };
   /* VER 10.0: 「こう聞いてね」の例。開くたびに4つ入れかわる */
-  const TRY_QS = ["今日の要注意は？", "今日のISOは？", "声をかけたい取引先は？", "トラックの車検は？", "今日の成果", "何ができるの？",
+  const TRY_QS = ["今日のトラックは？", "今日のISOは？", "声をかけたい取引先は？", "トラックの車検は？", "今日の成果", "何ができるの？",
     "抜けチェック", "今週の機械作業は？", "A班の休みは？", "今日の天気は？", "覚えたこと教えて", "メモ教えて", "審査までの予定", "案内の記録"];
   function renderTry() {
     const row = $("tryRow"); if (!row) return;
