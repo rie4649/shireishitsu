@@ -114,6 +114,14 @@
   #kan .kres .err { color: #ff8a96; }
   @media (max-width: 520px) { #kan .kh .ken { display: none; } #kan .kh b em { margin-left: 0; } #kan .km button { font-size: 14px; } #kan .km button small { display: none; } }
 
+  /* VER 10.4: 任務ボタン(審査練習など)はふだんしまっておく */
+  #missionRow[hidden] { display: none; }
+  button.chip { white-space: nowrap; }
+  @media (max-width: 520px) {
+    .btns { gap: 5px; } .btns button.chip { padding: 5px 6px; letter-spacing: .04em; font-size: 10px; } #homeAdd .hl { display: none; }
+    .introrow:not(#missionRow) { flex-wrap: wrap; gap: 5px; } .introrow:not(#missionRow) button { flex: 1 1 30%; font-size: 14px; }
+  }
+  #misBtn.on { color: #fff; border-color: var(--glow2); box-shadow: 0 0 10px rgba(80,200,255,.45); }
   /* ---------- 中央: 受信パネル ---------- */
   .center { display: flex; align-items: center; justify-content: center; min-height: 0; pointer-events: none; }
   .rx {
@@ -765,7 +773,7 @@
     <div class="kres" id="kanRes"></div>
   </div>
 </div>
-      <div class="introrow" id="missionRow">
+      <div class="introrow" id="missionRow" hidden>
         <button type="button" data-q="審査の練習して" title="スタックが審査員になって1問ずつ練習(ISO14001)"><small class="en">DRILL ▸ AUDIT</small><span>審査練習</span></button>
         <button type="button" data-q="抜けチェック" title="審査の前に、ISO管理の記録の抜けを調べる"><small class="en">SCAN ▸ GAPS</small><span>抜け確認</span></button>
         <button type="button" data-q="今日の成果" title="スタックが今日・今月に答えた回数と実績"><small class="en">STATS ▸ TODAY</small><span>成果</span></button>
@@ -773,6 +781,7 @@
       </div>
       <div class="btns">
         <button class="chip" id="infoBtn" type="button" hidden>INFO</button>
+        <button class="chip" id="misBtn" type="button" aria-expanded="false" title="審査練習・抜け確認・成果・未回答を出す／しまう">MISSION ▾</button>
         <button class="chip" id="secBtn" type="button" title="本日の任務報告">REPORT</button>
         <button class="chip" id="logBtn" type="button">LOG</button>
         <button class="chip" id="setBtn" type="button">SET</button>
@@ -1794,7 +1803,9 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
   /* VER 8.7: 自己紹介・会社案内ボタン。決まった言葉を送るだけ(頭脳サーバーがAIなしで決まった文を返す=料金は増えない) */
   $("introBtn").onclick = () => talk("自己紹介して");
   /* VER 10.2: 任務ボタン(川村さん「いろいろなボタンがあれば面白い」)。決まった言葉を送るだけ・AIなし */
-  $("missionRow").onclick = (e) => { const b = e.target.closest("button[data-q]"); if (b) talk(b.dataset.q); };
+  const misOpen = (on) => { $("missionRow").hidden = !on; $("misBtn").classList.toggle("on", on); $("misBtn").setAttribute("aria-expanded", on); $("misBtn").textContent = on ? "MISSION ▴" : "MISSION ▾"; };
+  $("misBtn").onclick = () => misOpen($("missionRow").hidden);
+  $("missionRow").onclick = (e) => { const b = e.target.closest("button[data-q]"); if (b) { misOpen(false); talk(b.dataset.q); } };
   /* ---------------- VER 10.4: 鑑識(写真をAIに見てもらう) ----------------
      撮った写真(または選んだ写真)を縮めて頭脳サーバーの /ai/photo へ。写真はどこにも保存しない。1日30枚まで。
      会社アプリの読み取りは0。答えはAIの推測なので、必ず目で確かめる。 */
