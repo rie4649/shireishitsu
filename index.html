@@ -218,6 +218,30 @@
   .rx .viz td { padding: 6px 8px; border-top: 1px solid rgba(120,175,255,.14); vertical-align: top; }
   .rx .viz tr:nth-child(even) td { background: rgba(61,139,255,.06); }
   .rx .viz .msg { font-size: 12px; color: var(--warn); }
+  /* VER 10.7: 表を見やすく(川村さん「もっと見やすくできる？」) */
+  .rx dd { min-width: 0; overflow-wrap: anywhere; }
+  .rx a.ulink { display: inline-block; padding: 3px 12px; border: 1px solid var(--glow2); color: #d8f4ff; text-decoration: none; font-size: 13px; letter-spacing: .06em; background: rgba(61,139,255,.16); }
+  .rx .viz .tcount { display: none; }
+  .rx .viz td { overflow-wrap: anywhere; }
+  .rx .viz td:first-child { white-space: nowrap; }
+  @media (max-width: 760px) {
+    .rx .viz .tbl { max-height: none; overflow: visible; border: 0; }
+    .rx .viz .tcount { display: block; font: 400 11px/1 var(--mono); letter-spacing: .2em; color: var(--glow2); margin: 2px 0 8px; }
+    .rx .viz table, .rx .viz tbody { display: block; }
+    .rx .viz thead { display: none; }
+    .rx .viz tr { display: block; margin-bottom: 8px; padding: 10px 12px 10px 14px; position: relative;
+      border: 1px solid rgba(127,182,255,.35); background: linear-gradient(180deg, rgba(61,139,255,.12), rgba(4,14,36,.5)); }
+    .rx .viz tr::before { content: ""; position: absolute; left: -1px; top: -1px; bottom: -1px; width: 3px; background: var(--glow2); }
+    .rx .viz tr:nth-child(even) td { background: none; }
+    .rx .viz td { display: block; padding: 2px 0; border: 0; font-size: 14px; line-height: 1.55; white-space: normal; }
+    .rx .viz td:empty { display: none; }
+    /* 1列目=小さな札、2列目=見出し(太字)、3列目から=「列名  中身」 */
+    .rx .viz td:first-child { display: inline-block; padding: 1px 8px; margin-bottom: 4px; font-size: 11px; letter-spacing: .08em; color: #ffcf7a; border: 1px solid rgba(255,207,122,.55); }
+    .rx .viz td:nth-child(2) { font-size: 15px; font-weight: 700; color: #fff; }
+    .rx .viz td:nth-child(n+3)::before { content: attr(data-l); display: inline-block; min-width: 4.5em; margin-right: 8px; font-size: 11px; color: var(--dim); letter-spacing: .06em; }
+    .rx .viz td:nth-child(n+3) { font-size: 13px; color: var(--ice); }
+    #rx.wide .say { font-size: 15px; line-height: 1.65; }   /* 表がある時、上の文は小さめ(表が主役) */
+  }
   /* VER 7.2: 注意書きははっきり見える大きさと色に(川村さん「見にくい」) */
   .rx .links .lknote { width: 100%; font-size: 15px; font-weight: 700; line-height: 1.5; color: #ffd166;
     background: rgba(255, 209, 102, .12); border: 1px solid rgba(255, 209, 102, .7); border-radius: 8px;
@@ -975,7 +999,7 @@
 
 <script>
 /* ---- 版の自動更新: 新しい版が出ていたら自分で読み直す ---- */
-const PAGE_VER = "10.6";
+const PAGE_VER = "10.7";
 (() => {
   const v = document.getElementById("ver"); if (v) v.textContent = PAGE_VER;
   let busy = false;
@@ -1079,11 +1103,18 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
   const rx = $("rx");
   let typeTimer = null, hideTimer = null, current = null;
   function timeLabel(ms) { const d = jst(new Date(ms)); return `${d.getMonth() + 1}/${d.getDate()} ${p2(d.getHours())}:${p2(d.getMinutes())}`; }
+  /* VER 10.7: URLは「〇〇を開く ↗」の短いボタンにする */
+  function urlLink(u, label) {
+    const name = /docs\.google\.com\/spreadsheets/.test(u) ? "スプレッドシート" : /drive\.google/.test(u) ? "ドライブ" : (label && !/^(url|リンク|link)$/i.test(label) ? label : "ページ");
+    return `<a class="ulink" href="${esc(u)}" target="_blank" rel="noopener">${esc(name)}を開く ↗</a>`;
+  }
+  function cellHtml(c) { const v = String(c == null ? "" : c).trim(); return /^https?:\/\/\S+$/.test(v) ? urlLink(v) : esc(v); }
   function dataRows(data) {
     if (!data || typeof data !== "object") return "";
     return Object.entries(data).filter(([, v]) => v !== "" && v != null).slice(0, 14).map(([k, v]) => {
       const val = typeof v === "object" ? JSON.stringify(v) : String(v);
       const num = /^[-+]?\d+(\.\d+)?\s*(度|℃|%|％)?$/.test(val.trim());
+      if (/^https?:\/\/\S+$/.test(val.trim())) return `<dt>${esc(k)}</dt><dd><a class="ulink" href="${esc(val.trim())}" target="_blank" rel="noopener">開く ↗</a></dd>`;   // VER 10.7: URLはむき出しにせず「開く」ボタン
       return `<dt>${esc(k)}</dt><dd class="${num ? "num" : ""}">${esc(val)}</dd>`;
     }).join("");
   }
@@ -1222,9 +1253,11 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     if (mapObj) { mapObj.remove(); mapObj = null; }
     box.innerHTML = ""; box.hidden = true; rx.classList.remove("wide");
     if (msg.table && Array.isArray(msg.table.cols)) {
-      const th = msg.table.cols.map((c) => `<th>${esc(c)}</th>`).join("");
-      const tb = (msg.table.rows || []).map((r) => `<tr>${(r || []).map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("");
-      box.innerHTML = `<div class="tbl"><table><thead><tr>${th}</tr></thead><tbody>${tb}</tbody></table></div>`;
+      const cols = msg.table.cols;
+      const th = cols.map((c) => `<th>${esc(c)}</th>`).join("");
+      // VER 10.7: 各マスに列名を持たせる(スマホでは1行を1枚のカードにして「列名: 中身」で見せる)
+      const tb = (msg.table.rows || []).map((r) => `<tr>${(r || []).map((c, i) => `<td data-l="${esc(cols[i] || "")}">${cellHtml(c)}</td>`).join("")}</tr>`).join("");
+      box.innerHTML = `<div class="tbl"><div class="tcount">${(msg.table.rows || []).length}件</div><table><thead><tr>${th}</tr></thead><tbody>${tb}</tbody></table></div>`;
       box.hidden = false; rx.classList.add("wide"); return;
     }
     // VER 6.9: 会社カード(会社名・電話(押すとかける)・住所・地図・契約・電話依頼)
