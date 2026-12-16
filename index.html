@@ -999,7 +999,7 @@
 
 <script>
 /* ---- 版の自動更新: 新しい版が出ていたら自分で読み直す ---- */
-const PAGE_VER = "10.7";
+const PAGE_VER = "10.8";
 (() => {
   const v = document.getElementById("ver"); if (v) v.textContent = PAGE_VER;
   let busy = false;
@@ -1993,6 +1993,9 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
       h = "<h4>IDENTIFY ▸ 候補</h4>" + (r.candidates || []).map((c) =>
         '<div class="cand"><span class="lv ' + (KAN_LV[c.sure] || "mid") + '">' + esc(c.sure || "?") + "</span><div><b>" + esc(c.name) + "</b><br><small>" + esc(c.why || "") + "</small></div></div>").join("");
       if (r.tips) h += "<p><small>確かめ方: " + esc(r.tips) + "</small></p>";
+      const z = j.zukan;   // VER 10.8: 品目図鑑へ候補として送った結果(決めるのは人。図鑑では「確認待ち」)
+      if (z) h += z.sent ? '<p style="color:#7fe0ff;font-size:13px">ZUKAN ▸ 品目図鑑に「' + esc(z.candidate || "") + '」を候補として送ったのよ(' + (z.row ? esc(z.row) + "行目・" : "") + '確認待ち)。</p>'
+        : '<p style="color:#ffcf7a;font-size:13px">ZUKAN ▸ 図鑑には送れなかったのよ。' + esc(z.reason || "") + "</p>";
     } else {
       h = "<h4>PATROL ▸ 気づき</h4>" + ((r.notes || []).map((n) =>
         '<div class="cand"><span class="lv ' + (KAN_LV[n.level] || "care") + '">' + esc(n.level || "") + "</span><div><b style=\"font-size:16px\">" + esc(n.what) + "</b><br><small>" + esc(n.where || "") + "</small></div></div>").join("") || "<p>気づきは見つからなかったのよ。</p>");
