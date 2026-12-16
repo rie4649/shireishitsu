@@ -106,6 +106,21 @@
   #kan .kres td { padding: 5px 8px; border-bottom: 1px solid rgba(127,182,255,.18); vertical-align: top; }
   #kan .kres td:first-child { color: var(--glow2); white-space: nowrap; width: 9em; font-size: 13px; }
   #kan .kres td.uns { color: #ffcf7a; }
+  /* VER 10.9: 図鑑に保存(人が選んでから) */
+  #kan .zc { display: flex; gap: 10px; align-items: baseline; width: 100%; text-align: left; padding: 8px 10px; margin: 0 0 6px; cursor: pointer;
+    background: rgba(10,30,60,.5); border: 1px solid rgba(127,182,255,.3); color: #fff; font-family: var(--jp); font-size: 15px; }
+  #kan .zc.on { border-color: #7fe0ff; background: rgba(61,139,255,.28); box-shadow: 0 0 12px rgba(80,200,255,.35); }
+  #kan .zc .nz { font-size: 11px; color: #ffcf7a; margin-left: 6px; }
+  #kan .zbox { margin-top: 10px; padding: 10px; border: 1px solid rgba(127,182,255,.35); background: rgba(0,10,30,.5); }
+  #kan .zbox label { display: block; font-size: 12px; color: var(--glow2); margin: 8px 0 4px; }
+  #kan .zbox select, #kan .zbox input { width: 100%; box-sizing: border-box; padding: 8px; font-size: 15px; font-family: var(--jp);
+    background: #02101f; color: #fff; border: 1px solid rgba(127,182,255,.4); }
+  #kan .zrow { display: flex; gap: 8px; margin-top: 10px; }
+  #kan .zrow button { flex: 1 1 0; min-height: 46px; cursor: pointer; font-family: var(--jp); font-size: 15px; font-weight: 700; color: #fff;
+    background: rgba(20,50,90,.6); border: 1px solid rgba(127,182,255,.45); }
+  #kan .zrow button.zsave { background: rgba(61,139,255,.45); border-color: #7fe0ff; }
+  #kan .zrow.mag button { min-height: 38px; font-size: 13px; font-weight: 400; }
+  #kan .zmsg { margin-top: 8px; font-size: 14px; }
   #kan .kres .cand { display: flex; gap: 10px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid rgba(127,182,255,.18); }
   #kan .kres .cand b { font-size: 18px; color: #fff; }
   #kan .kres .lv { flex: none; padding: 0 7px; font-size: 12px; font-weight: 700; border: 1px solid; }
@@ -999,7 +1014,7 @@
 
 <script>
 /* ---- 版の自動更新: 新しい版が出ていたら自分で読み直す ---- */
-const PAGE_VER = "10.8";
+const PAGE_VER = "10.9";
 (() => {
   const v = document.getElementById("ver"); if (v) v.textContent = PAGE_VER;
   let busy = false;
@@ -1958,6 +1973,7 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
      撮った写真(または選んだ写真)を縮めて頭脳サーバーの /ai/photo へ。写真はどこにも保存しない。1日30枚まで。
      会社アプリの読み取りは0。答えはAIの推測なので、必ず目で確かめる。 */
   const PHOTO_URL = ASK_URL.replace(/\/ask$/, "/ai/photo");
+  const ZUKAN_URL = ASK_URL.replace(/\/ask$/, "/ai/zukan");
   let kanMode = "doc", kanBusy = false;
   const KAN_LV = { "高": "hi", "中": "mid", "低": "lo", "すぐ直す": "now", "気をつける": "care", "よい": "ok" };
   $("kanX").onclick = () => { if (!kanBusy) $("kan").hidden = true; };
@@ -1989,26 +2005,80 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
       h = "<h4>READ ▸ " + esc(r.kind || "書類") + "</h4>" + (rows.length ? "<table>" + rows.map(([k, v]) =>
         "<tr><td" + (uns.has(k) ? ' class="uns"' : "") + ">" + esc(k) + (uns.has(k) ? " ?" : "") + "</td><td>" + esc(v) + "</td></tr>").join("") + "</table>" : "<p>読み取れる文字が見つからなかったのよ。</p>");
       if (uns.size) h += '<p class="uns" style="color:#ffcf7a;font-size:13px">？は読みにくかった項目よ。</p>';
-    } else if (j.mode === "metal") {
-      h = "<h4>IDENTIFY ▸ 候補</h4>" + (r.candidates || []).map((c) =>
-        '<div class="cand"><span class="lv ' + (KAN_LV[c.sure] || "mid") + '">' + esc(c.sure || "?") + "</span><div><b>" + esc(c.name) + "</b><br><small>" + esc(c.why || "") + "</small></div></div>").join("");
-      if (r.tips) h += "<p><small>確かめ方: " + esc(r.tips) + "</small></p>";
-      const z = j.zukan;   // VER 10.8: 品目図鑑へ候補として送った結果(決めるのは人。図鑑では「確認待ち」)
-      if (z) h += z.sent ? '<p style="color:#7fe0ff;font-size:13px">ZUKAN ▸ 品目図鑑に「' + esc(z.candidate || "") + '」を候補として送ったのよ(' + (z.row ? esc(z.row) + "行目・" : "") + '確認待ち)。</p>'
-        : '<p style="color:#ffcf7a;font-size:13px">ZUKAN ▸ 図鑑には送れなかったのよ。' + esc(z.reason || "") + "</p>";
+    } else if (j.mode === "metal") {   // VER 10.9: 自動で送らない。候補を選んで「保存する」を押した時だけ図鑑へ
+      const cs = (r.candidates || []).filter((c) => c && c.name);
+      if (r.is_metal === false) h = '<p style="color:#ffcf7a">金属の実物が写っていないみたいなのよ。金属を撮り直してね。</p>';
+      h += "<h4>IDENTIFY ▸ 材質 " + esc(r.material || "?") + "</h4>" + (r.material_why ? "<p><small>" + esc(r.material_why) + "</small></p>" : "");
+      h += '<div id="zCands">' + cs.map((c, i) =>
+        '<button type="button" class="zc' + (i === 0 ? " on" : "") + '" data-i="' + i + '"><span class="lv ' + (KAN_LV[c.sure] || "mid") + '">' + esc(c.sure || "?") + "</span><div><b>" + esc(c.name) + "</b>" +
+        (c.in_zukan === false ? '<span class="nz">図鑑にない名前</span>' : "") + "<br><small>" + esc(c.why || "") + (c.check ? "<br>確かめ方: " + esc(c.check) : "") + "</small></div></button>").join("") + "</div>";
+      if (r.tips) h += "<p><small>見分け方: " + esc(r.tips) + "</small></p>";
+      h += '<div class="zrow mag"><button type="button" data-mag="付く">磁石に付く</button><button type="button" data-mag="付かない">磁石に付かない</button><button type="button" data-mag="少し付く">少し付く</button></div>' +
+        '<p style="font-size:12px;color:#9ab;margin:4px 0 0">磁石で確かめたら押してね。その結果でもう一度見てもらうのよ(1枚使う)。</p>';
+      const z = j.zukan || {};
+      if (z.ready && r.is_metal !== false) {
+        kanZ = { cs, names: z.names || [] };
+        h += '<div class="zbox" id="zBox"><b style="font-size:13px;color:#7fe0ff">ZUKAN ▸ 品目図鑑に保存する？</b>' +
+          '<label>品名(上の候補を押すか、一覧から選ぶ)</label><select id="zSel">' +
+          [...new Set([...cs.map((c) => c.name), ...kanZ.names])].map((n) => "<option>" + esc(n) + "</option>").join("") + "</select>" +
+          '<label>確かめ方(1〜2文、直してOK)</label><input id="zHow" type="text" maxlength="200" value="' + esc((cs[0] && cs[0].check) || r.tips || "") + '">' +
+          '<div class="zrow"><button type="button" class="zsave" id="zYes">保存する</button><button type="button" id="zNo">保存しない</button></div>' +
+          '<div class="zmsg" id="zMsg">決めるのは人よ。図鑑では「確認待ち」で入るのよ。</div></div>';
+      }
     } else {
       h = "<h4>PATROL ▸ 気づき</h4>" + ((r.notes || []).map((n) =>
         '<div class="cand"><span class="lv ' + (KAN_LV[n.level] || "care") + '">' + esc(n.level || "") + "</span><div><b style=\"font-size:16px\">" + esc(n.what) + "</b><br><small>" + esc(n.where || "") + "</small></div></div>").join("") || "<p>気づきは見つからなかったのよ。</p>");
     }
     h += '<div class="note">' + esc(j.note || "AIの推測です。必ず目で確かめてください。") + (j.left != null ? "　(今日はあと" + j.left + "枚)" : "") + "</div>";
     $("kanRes").innerHTML = h;
+    if (j.mode === "metal") kanWire();
+  }
+  let kanZ = null, kanLast = null;
+  function kanSmall(src, side) {   // VER 10.9: 図鑑に送る写真は長い辺800px
+    return new Promise((ok) => { const im = new Image(); im.onload = () => {
+      const k = Math.min(1, side / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas");
+      c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+      ok(c.toDataURL("image/jpeg", .8)); }; im.onerror = () => ok(src); im.src = src; });
+  }
+  function kanWire() {
+    const cands = $("zCands");
+    if (cands) cands.onclick = (e) => {
+      const b = e.target.closest(".zc"); if (!b) return;
+      [...cands.children].forEach((x) => x.classList.toggle("on", x === b));
+      const c = kanZ && kanZ.cs[+b.dataset.i];
+      if (c && $("zSel")) { $("zSel").value = c.name; if (c.check) $("zHow").value = c.check; }
+    };
+    if ($("zSel")) $("zSel").onchange = () => { [...(cands ? cands.children : [])].forEach((x) => x.classList.toggle("on", kanZ.cs[+x.dataset.i] && kanZ.cs[+x.dataset.i].name === $("zSel").value)); };
+    document.querySelectorAll("#kanRes [data-mag]").forEach((b) => b.onclick = () => {
+      if (!kanLast || kanBusy) return;
+      $("kanHint").value = "磁石: " + b.dataset.mag;
+      kanRun(kanLast);
+    });
+    if ($("zNo")) $("zNo").onclick = () => { $("zBox").innerHTML = '<div class="zmsg">保存しなかったのよ。図鑑には何も送っていないよ。</div>'; };
+    if ($("zYes")) $("zYes").onclick = async () => {
+      const name = $("zSel").value, how = $("zHow").value.trim();
+      if (!name || !kanLast) return;
+      $("zYes").disabled = $("zNo").disabled = true; $("zMsg").textContent = "図鑑に送っているのよ…";
+      let j;
+      try {
+        const r = await fetch(ZUKAN_URL, { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ key: TOPIC, image: await kanSmall(kanLast, 800), candidate: name, howto: how }) });
+        j = await r.json().catch(() => ({ ok: false, reason: "うまく受け取れなかったのよ(" + r.status + ")" }));
+      } catch { j = { ok: false, reason: "頭脳サーバーにつながらなかったのよ。" }; }
+      if (j.ok) $("zBox").innerHTML = '<div class="zmsg" style="color:#7fe0ff">保存したのよ。品目図鑑の' + (j.row ? esc(j.row) + "行目に" : "") + "「" + esc(j.candidate || name) + "」を確認待ちで入れたよ。</div>";
+      else { $("zMsg").innerHTML = '<span style="color:#ffcf7a">' + esc(j.reason || "保存できなかったのよ。") + "</span>"; $("zYes").disabled = $("zNo").disabled = false; }
+    };
   }
   async function kanGo(file) {
     if (!file || kanBusy) return;
     if (!TOPIC) { $("kanRes").innerHTML = '<p class="err">合言葉を入れてから使ってね。</p>'; return; }
-    kanBusy = true; $("kanRes").innerHTML = "";
     let img;
-    try { img = await kanShrink(file); } catch { kanBusy = false; $("kanRes").innerHTML = '<p class="err">写真が読めなかったのよ。別の写真でためしてね。</p>'; return; }
+    try { img = await kanShrink(file); } catch { $("kanRes").innerHTML = '<p class="err">写真が読めなかったのよ。別の写真でためしてね。</p>'; return; }
+    kanRun(img);
+  }
+  async function kanRun(img) {   // VER 10.9: 同じ写真でもう一度見てもらえるように分けた
+    if (kanBusy) return;
+    kanBusy = true; kanLast = img; kanZ = null; $("kanRes").innerHTML = "";
     $("kanImg").src = img; $("kanEv").classList.add("on", "busy");
     let j;
     try {
