@@ -879,6 +879,7 @@
       <button type="button" data-act="report"><small class="oen">MONTHLY</small><b>月の任務報告</b><i>先月の取引先の動きのまとめ</i></button>
     </div></section>
     <section class="osec"><h3><span class="oen">05 // AUDIT</span>ISOと審査<small>審査の前の確認を、スタックが先回り</small></h3><div class="ogrid">
+      <button type="button" data-q="ISOで今なにが足りない？"><small class="oen">PUZZLE</small><b>ISOの完成図</b><i>21のピースのうち、まだ足りないもの</i></button>
       <button type="button" data-q="抜けチェック"><small class="oen">SCAN</small><b>抜けチェック</b><i>ISO管理の記録に抜けがないか調べる</i></button>
       <button type="button" data-q="審査までの予定"><small class="oen">COUNTDOWN</small><b>審査までの予定</b><i>次の審査までに済ませること</i></button>
       <button type="button" data-q="マネジメントレビューの下書き"><small class="oen">REVIEW</small><b>会議の下書き</b><i>マネジメントレビュー(社長と話す14項目)を表で</i></button>
@@ -1014,7 +1015,7 @@
 
 <script>
 /* ---- 版の自動更新: 新しい版が出ていたら自分で読み直す ---- */
-const PAGE_VER = "10.9";
+const PAGE_VER = "11.0";
 (() => {
   const v = document.getElementById("ver"); if (v) v.textContent = PAGE_VER;
   let busy = false;
@@ -2098,7 +2099,7 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
   $("rxMore").onclick = (e) => { const b = e.target.closest("button[data-q]"); if (b) { $("rxMore").hidden = true; talk(b.dataset.q); } };
   /* VER 10.0: 「こう聞いてね」の例。開くたびに4つ入れかわる */
   const TRY_QS = ["今日のトラックは？", "今日のISOは？", "声をかけたい取引先は？", "トラックの車検は？", "今日の成果", "何ができるの？",
-    "抜けチェック", "今週の機械作業は？", "A班の休みは？", "今日の天気は？", "覚えたこと教えて", "メモ教えて", "審査までの予定", "案内の記録"];
+    "抜けチェック", "ISOで今なにが足りない？", "今週の機械作業は？", "A班の休みは？", "今日の天気は？", "覚えたこと教えて", "メモ教えて", "審査までの予定", "案内の記録"];
   function renderTry() {
     const row = $("tryRow"); if (!row) return;
     const pool = TRY_QS.slice(); const pick = [];
