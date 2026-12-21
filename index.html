@@ -1903,6 +1903,18 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     catch { return { ok: false, reason: "http599" }; }
     return r.json().catch(() => ({ ok: false, reason: "http" + r.status }));
   }
+  async function sendWake() {   // VER 11.0: 起こす合図(ntfy.sh)。結果を "ok" か理由で返す
+    let why = "";
+    for (let i = 0; i < 2; i++) {
+      try {
+        const r = await fetch(RELAY + TOPIC + "-wake", { method: "POST", body: "wake", cache: "no-store" });
+        if (r.ok) return "ok";
+        why = "中継の返事" + r.status;
+      } catch { why = "中継につながらない"; }
+      await wait(800);
+    }
+    return why;
+  }
   async function talk(raw) {
     const text = (raw || "").trim();
     if (!text || talking) return;
@@ -1918,8 +1930,10 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     try {
       askSt("▸ スタックに送信中…(考えるのに少しかかるよ)");
       /* VER 8.0: 寝ているスタック本体へ「起きて」の合図(無料の中継 ntfy.sh 経由。本体は待機中この合図だけを待っている) */
-      try { fetch(RELAY + TOPIC + "-wake", { method: "POST", body: "wake" }).catch(() => {}); } catch {}
+      /* VER 11.0: 合図が中継に届いたかを確かめ、だめなら1回だけ送り直す(12/21 合図が中継に0件で本体が起きなかった) */
+      const wakeP = sendWake();
       let j = await askOnce(text);
+      const wk = await wakeP;
       if (!j.ok && j.reason === "sleep") {
         askSt("▸ スタックを起こしてるよ(スマホから声をかけるね)");
         if ("speechSynthesis" in window) await utter(wakeWord());
@@ -1932,7 +1946,7 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
         j = await askOnce(text);
       }
       if (j.ok) {
-        askSt(j.mode === "text" ? "▸ スタックが答えたよ" : "▸ 送ったよ。スタックが答えるね"); $("talkIn").value = "";
+        askSt(j.mode === "text" ? (wk === "ok" ? "▸ スタックが答えたよ(本体は起きなかったので画面で)" : `▸ スタックが答えたよ(本体を起こす合図が届かなかったの: ${wk})`) : "▸ 送ったよ。スタックが答えるね"); $("talkIn").value = "";
         if (j.mode === "text") stackAnalyzeStop();
         if (j.mode === "text" && askWait) { if (askWait.text) { speakAloud(askWait.text); askWait = null; } else askWait.mode = "text"; }
         else askWait = null;   // 本体が起きている時は本体がしゃべる
