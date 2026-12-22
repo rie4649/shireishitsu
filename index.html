@@ -775,6 +775,12 @@
   .shw table { width: 100%; border-collapse: collapse; font-size: 13px; }
   .shw th, .shw td { padding: 5px 8px; border-bottom: 1px solid rgba(120,175,255,.14); text-align: left; white-space: nowrap; }
   .shw th { color: var(--glow2); font-family: var(--mono); font-weight: 400; position: sticky; top: 0; background: #071330; }
+  .shw .shk { display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px; align-items: center; margin-top: 14px; }   /* VER 11.4: アプリの仕組み */
+  .shw .shkc { display: flex; flex-wrap: wrap; gap: 6px; } .shw .shkc .k { width: 100%; font-family: var(--mono); font-size: 11px; letter-spacing: .16em; color: var(--glow2); }
+  .shw .shkc span { border: 1px solid var(--glow); border-radius: 4px; padding: 5px 9px; font-size: 13px; color: #e6f1ff; background: rgba(13,30,66,.7); }
+  .shw .shkh { border: 2px solid #ffb15c; border-radius: 999px; padding: 14px 18px; color: #ffd6a6; font-weight: 700; text-align: center; box-shadow: 0 0 18px rgba(255,154,60,.35); }
+  .shw .shkh::before { content: "▸ "; } .shw .shkh::after { content: " ▸"; }
+  @media (max-width: 700px) { .shw .shk { grid-template-columns: 1fr; gap: 10px; } .shw .shkh { padding: 8px 14px; justify-self: center; } .shw .shkh::before { content: "▾ "; } .shw .shkh::after { content: " ▾"; } }
   .shw .net { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 16px; position: relative; }
   .shw .net span { border: 1px solid var(--glow); border-radius: 4px; padding: 8px 12px; font-size: 14px; color: #e6f1ff; background: rgba(13,30,66,.7);
     box-shadow: 0 0 10px rgba(61,139,255,.25); animation: shwNode 2.4s ease-in-out infinite; }
@@ -863,6 +869,7 @@
       <button type="button" data-q="何ができるの？"><small class="oen">ABILITY</small><b>何ができる？</b><i>スタック自身が、得意な任務を説明する</i></button>
       <button type="button" data-q="会社案内して"><small class="oen">COMPANY</small><b>会社案内</b><i>関根商店の仕事を、スタックが順番に紹介する</i></button>
       <button type="button" data-q="案内して"><small class="oen">GUIDE ▸ ISO</small><b>環境の案内</b><i>タブレットの「環境への取り組み」を1ページずつ案内</i></button>
+      <button type="button" data-q="アプリの仕組みを紹介して"><small class="oen">SYSTEM ▸ MAP</small><b>アプリの仕組み</b><i>どのアプリの記録が集まり、だれに届くかを図と声で紹介</i></button>
     </div></section>
     <section class="osec"><h3><span class="oen">02 // TODAY</span>きょうの状況<small>朝いちばんに押すと、今日の動きがつかめる</small></h3><div class="ogrid">
       <button type="button" data-act="danger"><small class="oen">ALERT</small><b>本日の要注意</b><i>車検・許可証・マニフェストの遅れなど、今日の注意点</i></button>
@@ -1021,7 +1028,7 @@
 
 <script>
 /* ---- 版の自動更新: 新しい版が出ていたら自分で読み直す ---- */
-const PAGE_VER = "11.3";
+const PAGE_VER = "11.4";
 (() => {
   const v = document.getElementById("ver"); if (v) v.textContent = PAGE_VER;
   let busy = false;
@@ -1633,9 +1640,13 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     let body = `<div class="pg">${esc(t.name || "環境への取り組み")}</div><div class="pgs">GUIDE ${esc(t.step || "")}${t.total ? " / " + esc(t.total) : ""}</div>`;
     if (t.key === "dash" && Array.isArray(t.facts) && t.facts.length)
       body += `<div class="shfx">${t.facts.map((f) => `<div><div class="k">${esc(f.label)}</div><div class="v">${esc(f.value)}<small>${esc(f.unit)}</small></div><div class="s">${esc(f.sub)}</div></div>`).join("")}</div>`;
+    else if (t.key === "shikumi") {   // VER 11.4: アプリの仕組み(入口 → まん中 → 届く先)
+      const col = (h, a) => `<div class="shkc"><div class="k">${h}</div>${(a || []).map((x) => `<span>${esc(x)}</span>`).join("")}</div>`;
+      body += `<div class="shk">${col("INPUT", t.ins)}<div class="shkh">${esc(t.hub || "")}</div>${col("OUTPUT", t.outs)}</div>`;
+    }
     else if (t.key === "tsunagari")
       body += `<div class="net">${SH_NET.map((n) => `<span>${esc(n)}</span>`).join("")}<span class="c">スタック</span><span class="c">司令室</span></div>`;
-    $("shw").innerHTML = shHead("<b>●</b> ENVIRONMENT GUIDE", "ISO 14001") + body;
+    $("shw").innerHTML = shHead(t.key === "shikumi" ? "<b>●</b> SYSTEM MAP" : "<b>●</b> ENVIRONMENT GUIDE", t.key === "shikumi" ? "ISO ▸ APPS" : "ISO 14001") + body;
     $("shw").classList.add("on");
   }
   function shSubtitle(t) {
@@ -2146,7 +2157,7 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
   $("rxMore").onclick = (e) => { const b = e.target.closest("button[data-q]"); if (b) { $("rxMore").hidden = true; talk(b.dataset.q); } };
   /* VER 10.0: 「こう聞いてね」の例。開くたびに4つ入れかわる */
   const TRY_QS = ["今日のトラックは？", "今日のISOは？", "声をかけたい取引先は？", "トラックの車検は？", "今日の成果", "何ができるの？",
-    "抜けチェック", "ISOで今なにが足りない？", "今週の機械作業は？", "A班の休みは？", "今日の天気は？", "覚えたこと教えて", "メモ教えて", "審査までの予定", "案内の記録"];
+    "抜けチェック", "ISOで今なにが足りない？", "今週の機械作業は？", "A班の休みは？", "今日の天気は？", "アプリの仕組みを紹介して", "覚えたこと教えて", "メモ教えて", "審査までの予定", "案内の記録"];
   function renderTry() {
     const row = $("tryRow"); if (!row) return;
     const pool = TRY_QS.slice(); const pick = [];
