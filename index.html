@@ -1021,7 +1021,7 @@
 
 <script>
 /* ---- 版の自動更新: 新しい版が出ていたら自分で読み直す ---- */
-const PAGE_VER = "11.3";
+const PAGE_VER = "11.4";
 (() => {
   const v = document.getElementById("ver"); if (v) v.textContent = PAGE_VER;
   let busy = false;
@@ -1538,9 +1538,10 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
   function dzLed() {
     const rep = dzData && dzData.days && dzData.days[0];
     if (!rep || rep.day !== todayStr()) return;
-    const live = dzLive(rep), red = live.filter((x) => x.lv === "red").length;
+    // VER 11.4: マニフェストの期限過ぎではライトを赤くしない(橙に数える。画面の赤はそのまま)。12/23 川村さん
+    const live = dzLive(rep), red = live.filter((x) => x.lv === "red" && x.kind !== "マニフェスト").length;
     fetch("https://stack-brain-660948285864.asia-northeast1.run.app/led", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ key: TOPIC, day: rep.day, red, amber: live.filter((x) => x.lv === "amber").length }) }).catch(() => {});
+      body: JSON.stringify({ key: TOPIC, day: rep.day, red, amber: live.filter((x) => x.lv === "amber" || (x.lv === "red" && x.kind === "マニフェスト")).length }) }).catch(() => {});
   }
   function openDanger(day) {
     closeKeyboard(); closeSheets();
