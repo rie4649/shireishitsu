@@ -620,6 +620,12 @@
   .dzi .more .tbl { overflow-x: auto; max-height: 40vh; margin-top: 8px; border: 1px solid rgba(255,59,78,.3); }
   .dzi .more table { border-collapse: collapse; font-size: 12px; width: 100%; }
   .dzi .more th, .dzi .more td { padding: 4px 8px; border-bottom: 1px solid rgba(255,59,78,.18); text-align: left; white-space: nowrap; }
+  /* VER 11.3: マニフェストは処分会社ごとに1件。押すと1枚ずつ、処分・最終処分の期限を何日過ぎたか */
+  .dzi .ln { display: flex; gap: 10px; justify-content: space-between; align-items: flex-start; padding: 8px 0; border-top: 1px solid rgba(255,120,130,.22); line-height: 1.55; color: #fff; }
+  .dzi .ln:first-of-type { margin-top: 8px; }
+  .dzi .ln small { display: block; color: #d5a5ab; font-size: 12px; word-break: break-word; }
+  .dzi .ln b { flex: none; text-align: right; font: 700 12px/1.5 var(--jp); color: #ff8d98; }
+  .dzi .ln b.soon { color: var(--amber); }
   .dzi .hint { font-size: 11px; color: #c98a92; margin-top: 3px; }
   .dzi.open .hint { display: none; }
   button.del { flex: none; width: 64px; cursor: pointer; border: 0; border-left: 1px solid rgba(255,59,78,.35); background: rgba(255,59,78,.12);
@@ -1015,7 +1021,7 @@
 
 <script>
 /* ---- 版の自動更新: 新しい版が出ていたら自分で読み直す ---- */
-const PAGE_VER = "11.2";
+const PAGE_VER = "11.3";
 (() => {
   const v = document.getElementById("ver"); if (v) v.textContent = PAGE_VER;
   let busy = false;
@@ -1433,7 +1439,7 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     else if (j.sync === "logclear" && j.at) {
       if (+j.at > +(store.get("logClearedAt") || 0)) store.set("logClearedAt", String(+j.at));
       store.set("stackLog", JSON.stringify(getLog().filter((x) => (x.time || 0) >= +j.at)));
-    } else if (j.sync === "dzdel" && j.id) { const g = getDzGone(); if (!g.includes(j.id)) { g.push(j.id); setDzGone(g); } try { renderDanger(); dzButton(); } catch {} }
+    } else if (j.sync === "dzdel" && j.id) { const g = getDzGone(), add = (Array.isArray(j.ids) ? j.ids : [j.id]).filter((i) => typeof i === "string" && !g.includes(i)); if (add.length) setDzGone([...g, ...add]); try { renderDanger(); dzButton(); } catch {} }
     else return true;
     if (!$("logSheet").hidden) renderLog();
     return true;
@@ -1447,7 +1453,26 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
   const setDzGone = (g) => store.set("dzGone", JSON.stringify(g.slice(-500)));
   const todayStr = () => { const j = jst(); return `${j.getFullYear()}-${p2(j.getMonth() + 1)}-${p2(j.getDate())}`; };
   const dayLabel = (d) => { const [y, m, dd] = d.split("-").map(Number); const w = "日月火水木金土"[new Date(y, m - 1, dd).getDay()]; return `${m}/${dd}(${w})`; };
-  function dzLive(rep) { const g = getDzGone(); return (rep && rep.items || []).filter((x) => !g.includes(x.id)); }
+  // VER 11.3: マニフェストは会社ごとに1件で、中に票(rows)が並ぶ。「消去」は今出ている票だけに付けるので、あとから期限を過ぎた票はまた出る
+  const dzIds = (x) => x.rows ? x.rows.map((r) => r.id) : [x.id];
+  function dzLive(rep) {
+    const g = getDzGone();
+    return (rep && rep.items || []).map((x) => {
+      if (!x.rows) return g.includes(x.id) ? null : x;
+      const rows = x.rows.filter((r) => !g.includes(r.id));
+      if (!rows.length) return null;
+      return rows.length === x.rows.length ? x : { ...x, rows, title: maniTitle(x.name, rows), lv: rows.some((r) => r.over > 0) ? "red" : "amber" };
+    }).filter(Boolean);
+  }
+  function maniTitle(name, rows) {
+    const n = (w) => rows.filter((r) => r.over > 0 && r.what === w).length, soon = rows.filter((r) => r.over <= 0).length;
+    return `${name} ` + [n("処分") && `処分の期限過ぎ${n("処分")}件`, n("最終処分") && `最終処分の期限過ぎ${n("最終処分")}件`, soon && `もうすぐ期限${soon}件`].filter(Boolean).join("・");
+  }
+  function maniRows(rows) {
+    const y = todayStr().slice(0, 4), md = (d) => { const [a, m, n] = String(d).split("-"); return `${a === y ? "" : a + "/"}${+m}/${+n}`; };
+    return rows.map((r) => `<div class="ln"><span>${esc(md(r.day))} ${esc(r.who)}<small>${esc([r.kind === "電子" ? "電子" : "", r.no, r.memo].filter(Boolean).join("　"))}</small></span>`
+      + `<b class="${r.over > 0 ? "" : "soon"}">${esc(r.what)}の期限<br>${r.over > 0 ? `${+r.over}日過ぎ` : `あと${-r.over}日`}</b></div>`).join("");
+  }
   function dzButton() {
     const b = $("dzBtn"), rep = dzData && dzData.days && dzData.days[0];
     const today = rep && rep.day === todayStr();
@@ -1471,12 +1496,12 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     dzButton();
     const rep = dzData && dzData.days && dzData.days[0];
     // VER 9.5: もう消してある要注意があれば、開いた時に1回ライトを合わせる
-    if (rep && rep.day === todayStr() && !dzLed.sent && dzLive(rep).length < (rep.items || []).length) { dzLed.sent = true; dzLed(); }
+    if (rep && rep.day === todayStr() && !dzLed.sent && dzLive(rep).flatMap(dzIds).length < (rep.items || []).flatMap(dzIds).length) { dzLed.sent = true; dzLed(); }
     if (!$("dzSheet").hidden) renderDanger();
     dzTimer = setTimeout(loadDanger, 5 * 60000);
   }
   function dzItem(x) {
-    const extra = (x.data ? `<dl>${dataRows(x.data)}</dl>` : "")
+    const extra = x.rows ? maniRows(x.rows) : (x.data ? `<dl>${dataRows(x.data)}</dl>` : "")
       + (x.table && Array.isArray(x.table.cols) ? `<div class="tbl"><table><thead><tr>${x.table.cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>`
         + (x.table.rows || []).map((r) => `<tr>${(r || []).map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("") + `</tbody></table></div>` : "");
     return `<div class="dzi ${x.lv === "red" ? "" : x.lv === "info" ? "info" : "amber"}" data-id="${esc(x.id)}">
@@ -1503,10 +1528,10 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
       + (rep.src ? `<span>SRC <b>${esc(rep.src)}</b></span>` : "");
     $("dzList").innerHTML = live.length ? live.map(dzItem).join("")
       : `<div class="none">ALL CLEAR<small>${all.length ? "全部済んだね。おつかれさま！" : "この日の要注意はなかったよ"}</small></div>`;
-    $("dzBack").hidden = all.length === live.length;
+    const cnt = (a) => a.reduce((n, x) => n + dzIds(x).length, 0); $("dzBack").hidden = cnt(all) === cnt(live);
     $("dzList").querySelectorAll(".dzi").forEach((el) => {
       el.querySelector(".bd").onclick = () => el.classList.toggle("open");
-      el.querySelector(".del").onclick = () => { const g = getDzGone(); g.push(el.dataset.id); setDzGone(g); renderDanger(); dzButton(); syncSend({ sync: "dzdel", id: el.dataset.id }); dzLed(); };
+      el.querySelector(".del").onclick = () => { const x = live.find((v) => v.id === el.dataset.id), ids = x ? dzIds(x) : [el.dataset.id]; setDzGone([...new Set([...getDzGone(), ...ids])]); renderDanger(); dzButton(); syncSend({ sync: "dzdel", id: ids[0], ids }); dzLed(); };
     });
   }
   // VER 9.5: 要注意を消したら、本体の頭の横のライトも合わせる(残りに赤→赤・黄だけ→橙・なし→消える)。川村さん「消したのに赤いのが消えない」
@@ -1527,7 +1552,7 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
   $("dzBtn").onclick = () => { dzDay = null; openDanger(); };
   $("dzBack").onclick = () => {
     const rep = ((dzData && dzData.days) || []).find((d) => d.day === dzDay); if (!rep) return;
-    const ids = (rep.items || []).map((x) => x.id); setDzGone(getDzGone().filter((id) => !ids.includes(id))); renderDanger(); dzButton(); dzLed();
+    const ids = (rep.items || []).flatMap(dzIds); setDzGone(getDzGone().filter((id) => !ids.includes(id))); renderDanger(); dzButton(); dzLed();
   };
   /* ---------------- VER 6.6: ホーム画面に追加 ---------------- */
   let installEvt = null;
