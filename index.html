@@ -625,6 +625,12 @@
   .dzi .ln:first-of-type { margin-top: 8px; }
   .dzi .ln small { display: block; color: #d5a5ab; font-size: 12px; word-break: break-word; }
   .dzi .ln b { flex: none; text-align: right; font: 700 12px/1.5 var(--jp); color: #ff8d98; }
+  /* VER 11.5: 処分会社ごとに、社内の人へ「確認のお願いを送る」 */
+  .dzi button.snd { display: block; width: 100%; margin: 6px 0 4px; padding: 11px 8px; cursor: pointer; color: #fff; background: rgba(61,139,255,.22); border: 1px solid var(--glow); border-radius: 3px; font: 700 15px/1.3 var(--jp); }
+  #maniSheet { z-index: 60; }
+  #maniSheet textarea { width: 100%; box-sizing: border-box; height: 44vh; padding: 10px; color: #fff; background: rgba(4,14,34,.85); border: 1px solid var(--line); border-radius: 3px; font: 16px/1.65 var(--jp); resize: vertical; }
+  #maniSheet .btns { display: flex; gap: 8px; margin-top: 10px; } #maniSheet .btns .btn { flex: 1; }
+  #maniSheet p { margin: 0 0 8px; font-size: 13px; line-height: 1.6; color: var(--glow2); }
   .dzi .ln b.soon { color: var(--amber); }
   .dzi .hint { font-size: 11px; color: #c98a92; margin-top: 3px; }
   .dzi.open .hint { display: none; }
@@ -775,7 +781,7 @@
   .shw table { width: 100%; border-collapse: collapse; font-size: 13px; }
   .shw th, .shw td { padding: 5px 8px; border-bottom: 1px solid rgba(120,175,255,.14); text-align: left; white-space: nowrap; }
   .shw th { color: var(--glow2); font-family: var(--mono); font-weight: 400; position: sticky; top: 0; background: #071330; }
-  .shw .shk { display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px; align-items: center; margin-top: 14px; }   /* VER 11.4: アプリの仕組み */
+  .shw .shk { display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px; align-items: center; margin-top: 14px; }   /* VER 11.6: アプリの仕組み */
   .shw .shkc { display: flex; flex-wrap: wrap; gap: 6px; } .shw .shkc .k { width: 100%; font-family: var(--mono); font-size: 11px; letter-spacing: .16em; color: var(--glow2); }
   .shw .shkc span { border: 1px solid var(--glow); border-radius: 4px; padding: 5px 9px; font-size: 13px; color: #e6f1ff; background: rgba(13,30,66,.7); }
   .shw .shkh { border: 2px solid #ffb15c; border-radius: 999px; padding: 14px 18px; color: #ffd6a6; font-weight: 700; text-align: center; box-shadow: 0 0 18px rgba(255,154,60,.35); }
@@ -963,6 +969,14 @@
   <div class="foot"><span>内容を押すとくわしく見られるよ。済んだら「消去」を押してね</span><button type="button" id="dzBack" hidden>消したものを戻す</button></div>
 </div></div>
 
+<div class="sheet" id="maniSheet" hidden><div class="in">
+  <div class="hd"><span id="maniTo">確認の文</span><button class="ghost" id="maniX" type="button" aria-label="閉じる">×</button></div>
+  <p>文は直せるよ。送り先は次の画面で選んでね。勝手には送らないよ。</p>
+  <textarea id="maniText" aria-label="送る文"></textarea>
+  <div class="btns"><button class="btn" id="maniCopy" type="button">コピー</button><button class="btn" id="maniShare" type="button">送り先を選ぶ</button></div>
+  <p id="maniNote" role="status" style="margin-top:8px"></p>
+</div></div>
+
 <div class="sheet" id="secSheet" hidden><div class="in sx">
   <div class="hd"><span>DAILY REPORT ▸ 本日の任務報告</span><button class="ghost" data-close type="button" aria-label="閉じる">×</button></div>
   <div id="secBody"></div>
@@ -1028,7 +1042,7 @@
 
 <script>
 /* ---- 版の自動更新: 新しい版が出ていたら自分で読み直す ---- */
-const PAGE_VER = "11.4";
+const PAGE_VER = "11.6";
 (() => {
   const v = document.getElementById("ver"); if (v) v.textContent = PAGE_VER;
   let busy = false;
@@ -1480,6 +1494,30 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     return rows.map((r) => `<div class="ln"><span>${esc(md(r.day))} ${esc(r.who)}<small>${esc([r.kind === "電子" ? "電子" : "", r.no, r.memo].filter(Boolean).join("　"))}</small></span>`
       + `<b class="${r.over > 0 ? "" : "soon"}">${esc(r.what)}の期限<br>${r.over > 0 ? `${+r.over}日過ぎ` : `あと${-r.over}日`}</b></div>`).join("");
   }
+  // VER 11.5: 社内の人に「この票が戻っているか見てください」と頼む文(12/23 川村さんの選択)。送るのは本人(共有画面で送り先を選ぶ)
+  function maniLetter(name, rows) {
+    const md = (d) => { const [a, m, n] = String(d).split("-"); return `${a}年${+m}月${+n}日`; };
+    const who = (w) => { const t = String(w || ""), m = t.match(/^(.+?)\((.+)\)$/); return m && m[2].startsWith(m[1]) ? m[2] : t; };
+    const list = rows.map((r, i) => [`${i + 1}. ${md(r.day)}交付　${who(r.who)}`, `番号 ${r.no || "(台帳に記入なし)"}${r.kind === "電子" ? "(電子)" : ""}`,
+      r.over > 0 ? `${r.what}の期限を${+r.over}日過ぎ` : `${r.what}の期限まであと${-r.over}日`, r.memo ? `メモ: ${r.memo}` : ""].filter(Boolean).join("\n　 ")).join("\n\n");
+    const paper = rows.some((r) => r.kind !== "電子"), denshi = rows.some((r) => r.kind === "電子");
+    return `お疲れさまです。\nマニフェストの確認をお願いします。\n\n処分会社: ${name}(${rows.length}件)\n\n`
+      + (paper ? `この票が戻っているか見てください。\n・戻っていたら、台帳に処分日と最終日を書いてください。\n・戻っていなければ、処分会社に確認してください。\n` : "")
+      + (denshi ? `(電子)のものは、JWNETで終了日が入っているか見てください。\n` : "") + `\n${list}\n\nよろしくお願いします。`;
+  }
+  function openMani(x) {
+    $("maniTo").textContent = `${x.name}の確認をお願いする文`; $("maniText").value = maniLetter(x.name, x.rows); $("maniNote").textContent = "";
+    $("maniShare").hidden = !navigator.share; $("maniSheet").hidden = false; $("maniText").scrollTop = 0;
+  }
+  $("maniX").onclick = () => { $("maniSheet").hidden = true; };
+  $("maniCopy").onclick = async () => {
+    try { await navigator.clipboard.writeText($("maniText").value); $("maniNote").textContent = "コピーしたよ。メールやLINEに貼りつけてね。"; }
+    catch { $("maniText").select(); $("maniNote").textContent = "コピーできなかったよ。文を長押しして、コピーしてね。"; }
+  };
+  $("maniShare").onclick = async () => {
+    try { await navigator.share({ text: $("maniText").value }); $("maniNote").textContent = "共有画面に渡したよ。送れたかは、送ったアプリで見てね。"; }
+    catch (e) { $("maniNote").textContent = e && e.name === "AbortError" ? "送るのをやめたよ。" : "共有画面を開けなかったよ。「コピー」を使ってね。"; }
+  };
   function dzButton() {
     const b = $("dzBtn"), rep = dzData && dzData.days && dzData.days[0];
     const today = rep && rep.day === todayStr();
@@ -1514,7 +1552,7 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     return `<div class="dzi ${x.lv === "red" ? "" : x.lv === "info" ? "info" : "amber"}" data-id="${esc(x.id)}">
       <div class="bd" role="button" tabindex="0"><div class="k">${x.lv === "red" ? "● DANGER" : x.lv === "info" ? "◆ INFO" : "▲ CAUTION"} ▸ ${esc(x.kind || "")}</div>
       <div class="t">${esc(x.title)}</div><div class="hint">▸ 押すとくわしく</div>
-      <div class="more">${esc(x.text || "")}${extra}</div></div>
+      <div class="more">${esc(x.text || "")}${x.rows ? `<button class="snd" type="button">✉ 確認のお願いを送る</button>` : ""}${extra}</div></div>
       <button class="del" type="button" aria-label="この要注意を消去"><i>×</i>消去</button></div>`;
   }
   function renderDanger() {
@@ -1538,6 +1576,7 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     const cnt = (a) => a.reduce((n, x) => n + dzIds(x).length, 0); $("dzBack").hidden = cnt(all) === cnt(live);
     $("dzList").querySelectorAll(".dzi").forEach((el) => {
       el.querySelector(".bd").onclick = () => el.classList.toggle("open");
+      const snd = el.querySelector(".snd"); if (snd) snd.onclick = (e) => { e.stopPropagation(); const x = live.find((v) => v.id === el.dataset.id); if (x) openMani(x); };
       el.querySelector(".del").onclick = () => { const x = live.find((v) => v.id === el.dataset.id), ids = x ? dzIds(x) : [el.dataset.id]; setDzGone([...new Set([...getDzGone(), ...ids])]); renderDanger(); dzButton(); syncSend({ sync: "dzdel", id: ids[0], ids }); dzLed(); };
     });
   }
@@ -1545,9 +1584,10 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
   function dzLed() {
     const rep = dzData && dzData.days && dzData.days[0];
     if (!rep || rep.day !== todayStr()) return;
-    const live = dzLive(rep), red = live.filter((x) => x.lv === "red").length;
+    // VER 11.4: マニフェストの期限過ぎではライトを赤くしない(橙に数える。画面の赤はそのまま)。12/23 川村さん
+    const live = dzLive(rep), red = live.filter((x) => x.lv === "red" && x.kind !== "マニフェスト").length;
     fetch("https://stack-brain-660948285864.asia-northeast1.run.app/led", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ key: TOPIC, day: rep.day, red, amber: live.filter((x) => x.lv === "amber").length }) }).catch(() => {});
+      body: JSON.stringify({ key: TOPIC, day: rep.day, red, amber: live.filter((x) => x.lv === "amber" || (x.lv === "red" && x.kind === "マニフェスト")).length }) }).catch(() => {});
   }
   function openDanger(day) {
     closeKeyboard(); closeSheets();
@@ -1640,7 +1680,7 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     let body = `<div class="pg">${esc(t.name || "環境への取り組み")}</div><div class="pgs">GUIDE ${esc(t.step || "")}${t.total ? " / " + esc(t.total) : ""}</div>`;
     if (t.key === "dash" && Array.isArray(t.facts) && t.facts.length)
       body += `<div class="shfx">${t.facts.map((f) => `<div><div class="k">${esc(f.label)}</div><div class="v">${esc(f.value)}<small>${esc(f.unit)}</small></div><div class="s">${esc(f.sub)}</div></div>`).join("")}</div>`;
-    else if (t.key === "shikumi") {   // VER 11.4: アプリの仕組み(入口 → まん中 → 届く先)
+    else if (t.key === "shikumi") {   // VER 11.6: アプリの仕組み(入口 → まん中 → 届く先)
       const col = (h, a) => `<div class="shkc"><div class="k">${h}</div>${(a || []).map((x) => `<span>${esc(x)}</span>`).join("")}</div>`;
       body += `<div class="shk">${col("INPUT", t.ins)}<div class="shkh">${esc(t.hub || "")}</div>${col("OUTPUT", t.outs)}</div>`;
     }
