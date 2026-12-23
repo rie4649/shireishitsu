@@ -989,7 +989,7 @@
 </div></div>
 
 <div class="sheet" id="prtSheet" hidden><div class="in">
-  <div class="hd"><span>マニフェスト確認表</span><button class="ghost" id="prtX" type="button" aria-label="閉じる">×</button></div>
+  <div class="hd"><span id="prtT">マニフェスト確認表</span><button class="ghost" id="prtX" type="button" aria-label="閉じる">×</button></div>
   <div class="pv" id="prtView"></div>
   <div class="btns"><button class="btn" id="prtGo" type="button">印刷する</button><button class="btn" id="prtShare" type="button">共有から印刷</button></div>
   <p id="prtNote" role="status"></p>
@@ -1060,7 +1060,7 @@
 
 <script>
 /* ---- 版の自動更新: 新しい版が出ていたら自分で読み直す ---- */
-const PAGE_VER = "11.6";
+const PAGE_VER = "11.7";
 (() => {
   const v = document.getElementById("ver"); if (v) v.textContent = PAGE_VER;
   let busy = false;
@@ -1492,6 +1492,8 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
   const setDzGone = (g) => store.set("dzGone", JSON.stringify(g.slice(-500)));
   const todayStr = () => { const j = jst(); return `${j.getFullYear()}-${p2(j.getMonth() + 1)}-${p2(j.getDate())}`; };
   const dayLabel = (d) => { const [y, m, dd] = d.split("-").map(Number); const w = "日月火水木金土"[new Date(y, m - 1, dd).getDay()]; return `${m}/${dd}(${w})`; };
+  // VER 11.7: どちらの期限かと日数を必ず書く(12/23 川村さん)。例「処分の期限(90日)」
+  const maniLimit = (what) => `${what}の期限(${what === "最終処分" ? 180 : 90}日)`;
   // VER 11.3: マニフェストは会社ごとに1件で、中に票(rows)が並ぶ。「消去」は今出ている票だけに付けるので、あとから期限を過ぎた票はまた出る
   const dzIds = (x) => x.rows ? x.rows.map((r) => r.id) : [x.id];
   function dzLive(rep) {
@@ -1500,24 +1502,24 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
       if (!x.rows) return g.includes(x.id) ? null : x;
       const rows = x.rows.filter((r) => !g.includes(r.id));
       if (!rows.length) return null;
-      return rows.length === x.rows.length ? x : { ...x, rows, title: maniTitle(x.name, rows), lv: rows.some((r) => r.over > 0) ? "red" : "amber" };
+      return { ...x, rows, title: maniTitle(x.name, rows), lv: rows.some((r) => r.over > 0) ? "red" : "amber" };
     }).filter(Boolean);
   }
   function maniTitle(name, rows) {
     const n = (w) => rows.filter((r) => r.over > 0 && r.what === w).length, soon = rows.filter((r) => r.over <= 0).length;
-    return `${name} ` + [n("処分") && `処分の期限過ぎ${n("処分")}件`, n("最終処分") && `最終処分の期限過ぎ${n("最終処分")}件`, soon && `もうすぐ期限${soon}件`].filter(Boolean).join("・");
+    return `${name} ` + [n("処分") && `${maniLimit("処分")}過ぎ${n("処分")}件`, n("最終処分") && `${maniLimit("最終処分")}過ぎ${n("最終処分")}件`, soon && `もうすぐ期限${soon}件`].filter(Boolean).join("・");
   }
   function maniRows(rows) {
     const y = todayStr().slice(0, 4), md = (d) => { const [a, m, n] = String(d).split("-"); return `${a === y ? "" : a + "/"}${+m}/${+n}`; };
     return rows.map((r) => `<div class="ln"><span>${esc(md(r.day))} ${esc(r.who)}<small>${esc([r.kind === "電子" ? "電子" : "", r.no, r.memo].filter(Boolean).join("　"))}</small></span>`
-      + `<b class="${r.over > 0 ? "" : "soon"}">${esc(r.what)}の期限<br>${r.over > 0 ? `${+r.over}日過ぎ` : `あと${-r.over}日`}</b></div>`).join("");
+      + `<b class="${r.over > 0 ? "" : "soon"}">${esc(maniLimit(r.what)).replace("(", "<br>(")} ${r.over > 0 ? `${+r.over}日過ぎ` : `あと${-r.over}日`}</b></div>`).join("");
   }
   // VER 11.5: 社内の人に「この票が戻っているか見てください」と頼む文(12/23 川村さんの選択)。送るのは本人(共有画面で送り先を選ぶ)
   function maniLetter(name, rows) {
     const md = (d) => { const [a, m, n] = String(d).split("-"); return `${a}年${+m}月${+n}日`; };
     const who = (w) => { const t = String(w || ""), m = t.match(/^(.+?)\((.+)\)$/); return m && m[2].startsWith(m[1]) ? m[2] : t; };
     const list = rows.map((r, i) => [`${i + 1}. ${md(r.day)}交付　${who(r.who)}`, `番号 ${r.no || "(台帳に記入なし)"}${r.kind === "電子" ? "(電子)" : ""}`,
-      r.over > 0 ? `${r.what}の期限を${+r.over}日過ぎ` : `${r.what}の期限まであと${-r.over}日`, r.memo ? `メモ: ${r.memo}` : ""].filter(Boolean).join("\n　 ")).join("\n\n");
+      r.over > 0 ? `${maniLimit(r.what)}を${+r.over}日過ぎ` : `${maniLimit(r.what)}まであと${-r.over}日`, r.memo ? `メモ: ${r.memo}` : ""].filter(Boolean).join("\n　 ")).join("\n\n");
     const paper = rows.some((r) => r.kind !== "電子"), denshi = rows.some((r) => r.kind === "電子");
     return `お疲れさまです。\nマニフェストの確認をお願いします。\n\n処分会社: ${name}(${rows.length}件)\n\n`
       + (paper ? `この票が戻っているか見てください。\n・戻っていたら、台帳に処分日と最終日を書いてください。\n・戻っていなければ、処分会社に確認してください。\n` : "")
@@ -1530,24 +1532,25 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
   /* VER 11.6: 確認表(A4たて)を絵にして、見本・印刷・共有の3つに同じものを使う。
      iPhoneのホーム画面アプリでは印刷画面が開かないことがあるので、絵を共有画面に渡して「プリント」を選ぶ道も付ける */
   let prtFiles = [], prtSeq = 0;
-  function maniPages(items) {
+  // VER 11.7: fill=true は「台帳の書き入れ表」(書き忘れらしいもの+30日以内に期限のもの)。印刷だけで、一覧・件数・ライトには出さない
+  function maniPages(items, fill) {
     const W = 1494, H = 2100, F = '"Hiragino Sans","Noto Sans JP","Yu Gothic",Meiryo,sans-serif';
-    const C = [["戻った", 96], ["交付日", 172], ["排出事業者・番号", 390], ["過ぎた期限", 216], ["台帳のメモ", 276], ["処分日", 172], ["最終日", 172]];
+    const C = [[fill ? "書けた" : "戻った", 96], ["交付日", 172], ["排出事業者・番号", 356], [fill ? "期限" : "過ぎた期限", 290], ["台帳のメモ", 236], ["処分日", 172], ["最終日", 172]];
     const pages = []; let cv, g, y;
     const font = (px, b) => { g.font = `${b ? 700 : 400} ${px}px ${F}`; };
     const wrap = (t, w, max) => { const out = [""]; for (const ch of String(t || "")) { if (g.measureText(out[out.length - 1] + ch).width > w) { if (out.length === max) { out[max - 1] = out[max - 1].slice(0, -1) + "…"; break; } out.push(""); } out[out.length - 1] += ch; } return out; };
     const heads = () => { let x = 0; g.fillStyle = "#e6e6e6"; g.fillRect(0, y, W, 46); g.fillStyle = "#000"; font(23, 1); C.forEach(([t, w]) => { g.strokeRect(x, y, w, 46); g.fillText(t, x + 8, y + 31); x += w; }); y += 46; };
     const start = () => { cv = document.createElement("canvas"); cv.width = W + 2; cv.height = H + 2; g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, W + 2, H + 2); g.fillStyle = "#000"; g.strokeStyle = "#000"; g.lineWidth = 2; y = 0; pages.push({ cv, end: 0 }); };
     const total = items.reduce((n, x) => n + x.rows.length, 0), rep = (dzData.days || []).find((d) => d.day === dzDay);
-    start(); font(44, 1); g.fillText("マニフェスト確認表(期限過ぎ)", 0, 44);
-    font(25); g.fillText(`${rep ? dayLabel(rep.day) : ""}の時点　${items.length}社 ${total}件`, 0, 90);
-    g.fillText("票が戻っていたら□に✓を付けて、処分日と最終日を書く(台帳にも書く)。戻っていなければ処分会社に確認する。", 0, 128, W);
+    start(); font(44, 1); g.fillText(fill ? "マニフェスト台帳 書き入れ表" : "マニフェスト確認表(期限過ぎ)", 0, 44);
+    font(25); g.fillText(`${rep ? dayLabel(rep.day) : ""}の時点　${new Set(items.map((x) => x.name)).size}社 ${total}件`, 0, 90);
+    g.fillText(fill ? "戻った票を見て、処分日と最終日を台帳に書く。書けたら□に✓を付ける。票がまだなら、期限までに処分会社に確認する。" : "票が戻っていたら□に✓を付けて、処分日と最終日を書く(台帳にも書く)。戻っていなければ処分会社に確認する。", 0, 128, W);
     font(25); g.fillText("確認した人:　　　　　　　　　　日付:　　　　/", W - 600, 90, 600); y = 150;
     const md = (d) => { const [a, m, n] = String(d).split("-"); return `${a}/${+m}/${+n}`; };
     for (const it of items) {
       const hs = it.rows.map((r) => { font(21); const memo = wrap(r.memo, C[4][1] - 16, 3); font(25, 1); const w = wrap(r.who, C[2][1] - 16, 2); return { memo, w, h: Math.max(86, 20 + w.length * 31 + 32, 18 + memo.length * 27) }; });
       if (y + 100 + hs[0].h > H) start();
-      const title = (more) => { y += 14; font(30, 1); g.fillText(`■ ${it.name}${more ? "(つづき)" : `　${it.rows.length}件`}`, 0, y + 30); y += 42; heads(); };
+      const title = (more) => { y += 14; font(30, 1); g.fillText(`■ ${it.name}${fill ? (it.forgot ? "　書き忘れらしいもの(票は送付済みなのに処分日が空き)" : "　もうすぐ期限で、票がまだらしいもの") : ""}${more ? "(つづき)" : `　${it.rows.length}件`}`, 0, y + 30); y += 42; heads(); };
       title(false);
       it.rows.forEach((r, i) => {
         const { memo, w, h } = hs[i];
@@ -1558,17 +1561,18 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
         font(25); g.fillText(md(r.day), X[1], y + 34);
         font(25, 1); w.forEach((t, k) => g.fillText(t, X[2], y + 34 + k * 31));
         font(24); g.fillText(`${r.no || "番号なし"}${r.kind === "電子" ? "(電子)" : ""}`, X[2], y + 34 + w.length * 31);
-        font(25, 1); g.fillText(`${r.what}の期限`, X[3], y + 34); font(25); g.fillText(r.over > 0 ? `${+r.over}日過ぎ` : `あと${-r.over}日`, X[3], y + 66);
+        font(25, 1); g.fillText(maniLimit(r.what), X[3], y + 34); font(25);
+        if (it.forgot) g.fillText(r.sent ? `票は送付済み ${r.sent.slice(5).split("-").map(Number).join("/")}` : "最終日あり", X[3], y + 66); else g.fillText(r.over > 0 ? `${+r.over}日過ぎ` : `あと${-r.over}日`, X[3], y + 66);
         font(21); memo.forEach((t, k) => g.fillText(t, X[4], y + 30 + k * 27));
         y += h; pages[pages.length - 1].end = y;
       });
     }
     return pages.map(({ cv: c, end }) => { const o = document.createElement("canvas"); o.width = W + 12; o.height = end + 12; const q = o.getContext("2d"); q.fillStyle = "#fff"; q.fillRect(0, 0, o.width, o.height); q.drawImage(c, 5, 5); return o; });
   }
-  async function openPrint(items) {
-    const seq = ++prtSeq, cvs = maniPages(items); prtFiles = [];
+  async function openPrint(items, fill) {
+    const seq = ++prtSeq, cvs = maniPages(items, fill); prtFiles = [];
     let paper = $("prtPaper"); if (!paper) { paper = document.createElement("div"); paper.id = "prtPaper"; document.body.appendChild(paper); }
-    paper.innerHTML = ""; $("prtView").innerHTML = ""; $("prtNote").textContent = ""; $("prtShare").hidden = true;
+    paper.innerHTML = ""; $("prtView").innerHTML = ""; $("prtT").textContent = fill ? "台帳の書き入れ表" : "マニフェスト確認表"; $("prtNote").textContent = ""; $("prtShare").hidden = true;
     cvs.forEach((c, i) => { const u = c.toDataURL("image/png"); for (const box of [paper, $("prtView")]) { const im = new Image(); im.alt = `マニフェスト確認表 ${i + 1}枚目`; im.src = u; box.appendChild(im); } });
     $("prtSheet").hidden = false; $("prtView").scrollTop = 0;
     const files = await Promise.all(cvs.map((c, i) => new Promise((ok) => c.toBlob((b) => ok(new File([b], `manifest-kakunin-${i + 1}.png`, { type: "image/png" })), "image/png"))));
@@ -1646,7 +1650,18 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     $("dzList").innerHTML = live.length ? (mani.length > 1 ? `<button class="prtall" type="button">マニフェストの確認表を印刷(${mani.length}社 ${mani.reduce((n, x) => n + x.rows.length, 0)}件)</button>` : "") + live.map(dzItem).join("")
       : `<div class="none">ALL CLEAR<small>${all.length ? "全部済んだね。おつかれさま！" : "この日の要注意はなかったよ"}</small></div>`;
     const cnt = (a) => a.reduce((n, x) => n + dzIds(x).length, 0); $("dzBack").hidden = cnt(all) === cnt(live);
-    const pa = $("dzList").querySelector(".prtall"); if (pa) pa.onclick = () => openPrint(mani);
+    // VER 11.7: 「消去」した分も入れて、何度でも印刷し直せる(12/23 川村さん「もう一度出せるように」)。一覧には戻さない
+    const maniAll = all.filter((x) => x.rows && x.rows.length), nAll = maniAll.reduce((n, x) => n + x.rows.length, 0);
+    if (nAll > mani.reduce((n, x) => n + x.rows.length, 0)) {
+      const b = document.createElement("button"); b.type = "button"; b.className = "prtall"; b.textContent = `消去した分も入れて印刷(${nAll}件)`;
+      b.onclick = () => openPrint(maniAll); $("dzList").appendChild(b);
+    }
+    const fill = Array.isArray(rep.fill) ? rep.fill.filter((x) => x.rows && x.rows.length) : [];
+    if (fill.length) {
+      const b = document.createElement("button"); b.type = "button"; b.className = "prtall"; b.textContent = `台帳の書き入れ表を印刷(${fill.reduce((n, x) => n + x.rows.length, 0)}件)`;
+      b.onclick = () => openPrint(fill, true); $("dzList").appendChild(b);
+    }
+    const pa = $("dzList").querySelector(".prtall"); if (pa && mani.length > 1) pa.onclick = () => openPrint(mani);
     $("dzList").querySelectorAll(".dzi").forEach((el) => {
       el.querySelector(".bd").onclick = () => el.classList.toggle("open");
       const pr = el.querySelector(".pr"); if (pr) pr.onclick = (e) => { e.stopPropagation(); const x = live.find((v) => v.id === el.dataset.id); if (x) openPrint([x]); };
