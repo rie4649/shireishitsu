@@ -627,6 +627,24 @@
   .dzi .ln b { flex: none; text-align: right; font: 700 12px/1.5 var(--jp); color: #ff8d98; }
   /* VER 11.5: 処分会社ごとに、社内の人へ「確認のお願いを送る」 */
   .dzi button.snd { display: block; width: 100%; margin: 6px 0 4px; padding: 11px 8px; cursor: pointer; color: #fff; background: rgba(61,139,255,.22); border: 1px solid var(--glow); border-radius: 3px; font: 700 15px/1.3 var(--jp); }
+  /* VER 11.6: 確認表の印刷(A4)。画面では見本、印刷の時は表の絵だけを出す */
+  .dzi .two { display: flex; gap: 8px; } .dzi .two button.snd { flex: 1; }
+  button.prtall { display: block; width: 100%; margin: 0 0 10px; padding: 12px 8px; cursor: pointer; color: #fff; background: rgba(61,139,255,.22); border: 1px solid var(--glow); border-radius: 3px; font: 700 15px/1.3 var(--jp); }
+  #prtSheet { z-index: 60; }
+  #prtSheet .pv { max-height: 52vh; overflow: auto; background: #fff; border-radius: 3px; }
+  #prtSheet .pv img { display: block; width: 100%; padding: 8px; box-sizing: border-box; }
+  #prtSheet .btns { display: flex; gap: 8px; margin-top: 10px; } #prtSheet .btns .btn { flex: 1; }
+  #prtSheet p { margin: 8px 0 0; font-size: 13px; line-height: 1.6; color: var(--glow2); }
+  #prtPaper { display: none; }
+  @page { size: A4 portrait; margin: 12mm; }
+  @media print {
+    html, body { height: auto !important; overflow: visible !important; background: #fff !important; position: static !important; }
+    body.prt > *:not(#prtPaper) { display: none !important; }
+    body.prt::before, body.prt::after { display: none !important; }
+    body.prt > #prtPaper { display: block !important; }
+    #prtPaper img { display: block; width: 100%; height: auto; break-inside: avoid; }
+    #prtPaper img + img { break-before: page; }
+  }
   #maniSheet { z-index: 60; }
   #maniSheet textarea { width: 100%; box-sizing: border-box; height: 44vh; padding: 10px; color: #fff; background: rgba(4,14,34,.85); border: 1px solid var(--line); border-radius: 3px; font: 16px/1.65 var(--jp); resize: vertical; }
   #maniSheet .btns { display: flex; gap: 8px; margin-top: 10px; } #maniSheet .btns .btn { flex: 1; }
@@ -970,6 +988,13 @@
   <p id="maniNote" role="status" style="margin-top:8px"></p>
 </div></div>
 
+<div class="sheet" id="prtSheet" hidden><div class="in">
+  <div class="hd"><span>マニフェスト確認表</span><button class="ghost" id="prtX" type="button" aria-label="閉じる">×</button></div>
+  <div class="pv" id="prtView"></div>
+  <div class="btns"><button class="btn" id="prtGo" type="button">印刷する</button><button class="btn" id="prtShare" type="button">共有から印刷</button></div>
+  <p id="prtNote" role="status"></p>
+</div></div>
+
 <div class="sheet" id="secSheet" hidden><div class="in sx">
   <div class="hd"><span>DAILY REPORT ▸ 本日の任務報告</span><button class="ghost" data-close type="button" aria-label="閉じる">×</button></div>
   <div id="secBody"></div>
@@ -1035,7 +1060,7 @@
 
 <script>
 /* ---- 版の自動更新: 新しい版が出ていたら自分で読み直す ---- */
-const PAGE_VER = "11.5";
+const PAGE_VER = "11.6";
 (() => {
   const v = document.getElementById("ver"); if (v) v.textContent = PAGE_VER;
   let busy = false;
@@ -1502,6 +1527,59 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     $("maniTo").textContent = `${x.name}の確認をお願いする文`; $("maniText").value = maniLetter(x.name, x.rows); $("maniNote").textContent = "";
     $("maniShare").hidden = !navigator.share; $("maniSheet").hidden = false; $("maniText").scrollTop = 0;
   }
+  /* VER 11.6: 確認表(A4たて)を絵にして、見本・印刷・共有の3つに同じものを使う。
+     iPhoneのホーム画面アプリでは印刷画面が開かないことがあるので、絵を共有画面に渡して「プリント」を選ぶ道も付ける */
+  let prtFiles = [], prtSeq = 0;
+  function maniPages(items) {
+    const W = 1494, H = 2100, F = '"Hiragino Sans","Noto Sans JP","Yu Gothic",Meiryo,sans-serif';
+    const C = [["戻った", 96], ["交付日", 172], ["排出事業者・番号", 390], ["過ぎた期限", 216], ["台帳のメモ", 276], ["処分日", 172], ["最終日", 172]];
+    const pages = []; let cv, g, y;
+    const font = (px, b) => { g.font = `${b ? 700 : 400} ${px}px ${F}`; };
+    const wrap = (t, w, max) => { const out = [""]; for (const ch of String(t || "")) { if (g.measureText(out[out.length - 1] + ch).width > w) { if (out.length === max) { out[max - 1] = out[max - 1].slice(0, -1) + "…"; break; } out.push(""); } out[out.length - 1] += ch; } return out; };
+    const heads = () => { let x = 0; g.fillStyle = "#e6e6e6"; g.fillRect(0, y, W, 46); g.fillStyle = "#000"; font(23, 1); C.forEach(([t, w]) => { g.strokeRect(x, y, w, 46); g.fillText(t, x + 8, y + 31); x += w; }); y += 46; };
+    const start = () => { cv = document.createElement("canvas"); cv.width = W + 2; cv.height = H + 2; g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, W + 2, H + 2); g.fillStyle = "#000"; g.strokeStyle = "#000"; g.lineWidth = 2; y = 0; pages.push({ cv, end: 0 }); };
+    const total = items.reduce((n, x) => n + x.rows.length, 0), rep = (dzData.days || []).find((d) => d.day === dzDay);
+    start(); font(44, 1); g.fillText("マニフェスト確認表(期限過ぎ)", 0, 44);
+    font(25); g.fillText(`${rep ? dayLabel(rep.day) : ""}の時点　${items.length}社 ${total}件`, 0, 90);
+    g.fillText("票が戻っていたら□に✓を付けて、処分日と最終日を書く(台帳にも書く)。戻っていなければ処分会社に確認する。", 0, 128, W);
+    font(25); g.fillText("確認した人:　　　　　　　　　　日付:　　　　/", W - 600, 90, 600); y = 150;
+    const md = (d) => { const [a, m, n] = String(d).split("-"); return `${a}/${+m}/${+n}`; };
+    for (const it of items) {
+      const hs = it.rows.map((r) => { font(21); const memo = wrap(r.memo, C[4][1] - 16, 3); font(25, 1); const w = wrap(r.who, C[2][1] - 16, 2); return { memo, w, h: Math.max(86, 20 + w.length * 31 + 32, 18 + memo.length * 27) }; });
+      if (y + 100 + hs[0].h > H) start();
+      const title = (more) => { y += 14; font(30, 1); g.fillText(`■ ${it.name}${more ? "(つづき)" : `　${it.rows.length}件`}`, 0, y + 30); y += 42; heads(); };
+      title(false);
+      it.rows.forEach((r, i) => {
+        const { memo, w, h } = hs[i];
+        if (y + h > H) { start(); title(true); }
+        let x = 0; C.forEach(([, cw]) => { g.strokeRect(x, y, cw, h); x += cw; });
+        const X = C.map((_, k) => C.slice(0, k).reduce((n, c) => n + c[1], 0) + 8);
+        g.strokeRect(X[0] + 22, y + h / 2 - 18, 36, 36);
+        font(25); g.fillText(md(r.day), X[1], y + 34);
+        font(25, 1); w.forEach((t, k) => g.fillText(t, X[2], y + 34 + k * 31));
+        font(24); g.fillText(`${r.no || "番号なし"}${r.kind === "電子" ? "(電子)" : ""}`, X[2], y + 34 + w.length * 31);
+        font(25, 1); g.fillText(`${r.what}の期限`, X[3], y + 34); font(25); g.fillText(r.over > 0 ? `${+r.over}日過ぎ` : `あと${-r.over}日`, X[3], y + 66);
+        font(21); memo.forEach((t, k) => g.fillText(t, X[4], y + 30 + k * 27));
+        y += h; pages[pages.length - 1].end = y;
+      });
+    }
+    return pages.map(({ cv: c, end }) => { const o = document.createElement("canvas"); o.width = W + 12; o.height = end + 12; const q = o.getContext("2d"); q.fillStyle = "#fff"; q.fillRect(0, 0, o.width, o.height); q.drawImage(c, 5, 5); return o; });
+  }
+  async function openPrint(items) {
+    const seq = ++prtSeq, cvs = maniPages(items); prtFiles = [];
+    let paper = $("prtPaper"); if (!paper) { paper = document.createElement("div"); paper.id = "prtPaper"; document.body.appendChild(paper); }
+    paper.innerHTML = ""; $("prtView").innerHTML = ""; $("prtNote").textContent = ""; $("prtShare").hidden = true;
+    cvs.forEach((c, i) => { const u = c.toDataURL("image/png"); for (const box of [paper, $("prtView")]) { const im = new Image(); im.alt = `マニフェスト確認表 ${i + 1}枚目`; im.src = u; box.appendChild(im); } });
+    $("prtSheet").hidden = false; $("prtView").scrollTop = 0;
+    const files = await Promise.all(cvs.map((c, i) => new Promise((ok) => c.toBlob((b) => ok(new File([b], `manifest-kakunin-${i + 1}.png`, { type: "image/png" })), "image/png"))));
+    if (seq !== prtSeq) return;
+    prtFiles = files; $("prtShare").hidden = !(navigator.canShare && navigator.canShare({ files }));
+    if (!$("prtShare").hidden) $("prtNote").textContent = "「印刷する」で印刷の画面が出ない時は、「共有から印刷」→「プリント」を選んでね。";
+  }
+  $("prtX").onclick = () => { $("prtSheet").hidden = true; };
+  $("prtGo").onclick = () => { document.body.classList.add("prt"); try { window.print(); } catch {} };
+  window.addEventListener("afterprint", () => document.body.classList.remove("prt"));
+  $("prtShare").onclick = async () => { try { await navigator.share({ files: prtFiles }); } catch (e) { if (!e || e.name !== "AbortError") $("prtNote").textContent = "共有画面を開けなかったよ。"; } };
   $("maniX").onclick = () => { $("maniSheet").hidden = true; };
   $("maniCopy").onclick = async () => {
     try { await navigator.clipboard.writeText($("maniText").value); $("maniNote").textContent = "コピーしたよ。メールやLINEに貼りつけてね。"; }
@@ -1545,7 +1623,7 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     return `<div class="dzi ${x.lv === "red" ? "" : x.lv === "info" ? "info" : "amber"}" data-id="${esc(x.id)}">
       <div class="bd" role="button" tabindex="0"><div class="k">${x.lv === "red" ? "● DANGER" : x.lv === "info" ? "◆ INFO" : "▲ CAUTION"} ▸ ${esc(x.kind || "")}</div>
       <div class="t">${esc(x.title)}</div><div class="hint">▸ 押すとくわしく</div>
-      <div class="more">${esc(x.text || "")}${x.rows ? `<button class="snd" type="button">✉ 確認のお願いを送る</button>` : ""}${extra}</div></div>
+      <div class="more">${esc(x.text || "")}${x.rows ? `<div class="two"><button class="snd" type="button">✉ 送る</button><button class="snd pr" type="button">印刷</button></div>` : ""}${extra}</div></div>
       <button class="del" type="button" aria-label="この要注意を消去"><i>×</i>消去</button></div>`;
   }
   function renderDanger() {
@@ -1564,11 +1642,14 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     const made = rep.made ? timeLabel(rep.made * 1000) : "";
     $("dzMeta").innerHTML = `<span>DATE <b>${esc(dayLabel(rep.day))}</b></span><span>ALERT <b>${live.length}</b></span><span>DANGER <b>${red}</b></span><span>SCAN <b>${esc(made)}</b></span>`
       + (rep.src ? `<span>SRC <b>${esc(rep.src)}</b></span>` : "");
-    $("dzList").innerHTML = live.length ? live.map(dzItem).join("")
+    const mani = live.filter((x) => x.rows);
+    $("dzList").innerHTML = live.length ? (mani.length > 1 ? `<button class="prtall" type="button">マニフェストの確認表を印刷(${mani.length}社 ${mani.reduce((n, x) => n + x.rows.length, 0)}件)</button>` : "") + live.map(dzItem).join("")
       : `<div class="none">ALL CLEAR<small>${all.length ? "全部済んだね。おつかれさま！" : "この日の要注意はなかったよ"}</small></div>`;
     const cnt = (a) => a.reduce((n, x) => n + dzIds(x).length, 0); $("dzBack").hidden = cnt(all) === cnt(live);
+    const pa = $("dzList").querySelector(".prtall"); if (pa) pa.onclick = () => openPrint(mani);
     $("dzList").querySelectorAll(".dzi").forEach((el) => {
       el.querySelector(".bd").onclick = () => el.classList.toggle("open");
+      const pr = el.querySelector(".pr"); if (pr) pr.onclick = (e) => { e.stopPropagation(); const x = live.find((v) => v.id === el.dataset.id); if (x) openPrint([x]); };
       const snd = el.querySelector(".snd"); if (snd) snd.onclick = (e) => { e.stopPropagation(); const x = live.find((v) => v.id === el.dataset.id); if (x) openMani(x); };
       el.querySelector(".del").onclick = () => { const x = live.find((v) => v.id === el.dataset.id), ids = x ? dzIds(x) : [el.dataset.id]; setDzGone([...new Set([...getDzGone(), ...ids])]); renderDanger(); dzButton(); syncSend({ sync: "dzdel", id: ids[0], ids }); dzLed(); };
     });
