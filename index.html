@@ -806,7 +806,7 @@
   .shw table { width: 100%; border-collapse: collapse; font-size: 13px; }
   .shw th, .shw td { padding: 5px 8px; border-bottom: 1px solid rgba(120,175,255,.14); text-align: left; white-space: nowrap; }
   .shw th { color: var(--glow2); font-family: var(--mono); font-weight: 400; position: sticky; top: 0; background: #071330; }
-  .shw .shk { display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px; align-items: center; margin-top: 14px; }   /* VER 11.8: アプリの仕組み */
+  .shw .shk { display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px; align-items: center; margin-top: 14px; }   /* VER 11.9: アプリの仕組み */
   .shw .shkc { display: flex; flex-wrap: wrap; gap: 6px; } .shw .shkc .k { width: 100%; font-family: var(--mono); font-size: 11px; letter-spacing: .16em; color: var(--glow2); }
   .shw .shkc span { border: 1px solid var(--glow); border-radius: 4px; padding: 5px 9px; font-size: 13px; color: #e6f1ff; background: rgba(13,30,66,.7); }
   .shw .shkh { border: 2px solid #ffb15c; border-radius: 999px; padding: 14px 18px; color: #ffd6a6; font-weight: 700; text-align: center; box-shadow: 0 0 18px rgba(255,154,60,.35); }
@@ -1074,7 +1074,7 @@
 
 <script>
 /* ---- 版の自動更新: 新しい版が出ていたら自分で読み直す ---- */
-const PAGE_VER = "11.8";
+const PAGE_VER = "11.9";
 (() => {
   const v = document.getElementById("ver"); if (v) v.textContent = PAGE_VER;
   let busy = false;
@@ -1793,7 +1793,7 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     let body = `<div class="pg">${esc(t.name || "環境への取り組み")}</div><div class="pgs">GUIDE ${esc(t.step || "")}${t.total ? " / " + esc(t.total) : ""}</div>`;
     if (t.key === "dash" && Array.isArray(t.facts) && t.facts.length)
       body += `<div class="shfx">${t.facts.map((f) => `<div><div class="k">${esc(f.label)}</div><div class="v">${esc(f.value)}<small>${esc(f.unit)}</small></div><div class="s">${esc(f.sub)}</div></div>`).join("")}</div>`;
-    else if (t.key === "shikumi") {   // VER 11.8: アプリの仕組み(入口 → まん中 → 届く先)
+    else if (t.key === "shikumi") {   // VER 11.9: アプリの仕組み(入口 → まん中 → 届く先)
       const col = (h, a) => `<div class="shkc"><div class="k">${h}</div>${(a || []).map((x) => `<span>${esc(x)}</span>`).join("")}</div>`;
       body += `<div class="shk">${col("INPUT", t.ins)}<div class="shkh">${esc(t.hub || "")}</div>${col("OUTPUT", t.outs)}</div>`;
     }
