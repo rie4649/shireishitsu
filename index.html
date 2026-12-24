@@ -631,8 +631,15 @@
   .dzi .two { display: flex; gap: 8px; } .dzi .two button.snd { flex: 1; }
   button.prtall { display: block; width: 100%; margin: 0 0 10px; padding: 12px 8px; cursor: pointer; color: #fff; background: rgba(61,139,255,.22); border: 1px solid var(--glow); border-radius: 3px; font: 700 15px/1.3 var(--jp); }
   #prtSheet { z-index: 60; }
-  #prtSheet .pv { max-height: 52vh; overflow: auto; background: #fff; border-radius: 3px; }
-  #prtSheet .pv img { display: block; width: 100%; padding: 8px; box-sizing: border-box; }
+  /* VER 11.8: 印刷する前のプレビュー。A4の紙の形で1枚ずつ、押すと大きくなる(12/23 川村さん「プレビューも欲しい」) */
+  #prtSheet .in { display: flex; flex-direction: column; height: calc(100% - env(safe-area-inset-top, 0px) - 12px); max-height: none; box-sizing: border-box; }
+  #prtSheet .hd, #prtSheet .btns, #prtSheet p { flex: none; }
+  #prtSheet .pv { flex: 1; min-height: 0; overflow: auto; background: #2a3140; border-radius: 3px; padding: 8px; -webkit-overflow-scrolling: touch; }
+  #prtSheet .pg { width: 100%; max-width: 760px; margin: 0 auto 14px; cursor: zoom-in; }
+  #prtSheet .pg small { display: block; margin-bottom: 4px; text-align: center; color: #fff; font: 700 13px/1.4 var(--jp); }
+  #prtSheet .pg div { aspect-ratio: 210 / 297; box-sizing: border-box; padding: 5.7%; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.5); }
+  #prtSheet .pg img { display: block; width: 100%; }
+  #prtSheet .pv.big .pg { width: 230%; max-width: none; cursor: zoom-out; }
   #prtSheet .btns { display: flex; gap: 8px; margin-top: 10px; } #prtSheet .btns .btn { flex: 1; }
   #prtSheet p { margin: 8px 0 0; font-size: 13px; line-height: 1.6; color: var(--glow2); }
   #prtPaper { display: none; }
@@ -996,7 +1003,7 @@
 </div></div>
 
 <div class="sheet" id="prtSheet" hidden><div class="in">
-  <div class="hd"><span id="prtT">マニフェスト確認表</span><button class="ghost" id="prtX" type="button" aria-label="閉じる">×</button></div>
+  <div class="hd"><span id="prtT">プレビュー</span><button class="ghost" id="prtX" type="button" aria-label="閉じる">×</button></div>
   <div class="pv" id="prtView"></div>
   <div class="btns"><button class="btn" id="prtGo" type="button">印刷する</button><button class="btn" id="prtShare" type="button">共有から印刷</button></div>
   <p id="prtNote" role="status"></p>
@@ -1576,17 +1583,27 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     }
     return pages.map(({ cv: c, end }) => { const o = document.createElement("canvas"); o.width = W + 12; o.height = end + 12; const q = o.getContext("2d"); q.fillStyle = "#fff"; q.fillRect(0, 0, o.width, o.height); q.drawImage(c, 5, 5); return o; });
   }
+  const PRT_TIP = "紙を押すと大きくなるよ。もう一度押すと、もとに戻るよ。";
   async function openPrint(items, fill) {
     const seq = ++prtSeq, cvs = maniPages(items, fill); prtFiles = [];
     let paper = $("prtPaper"); if (!paper) { paper = document.createElement("div"); paper.id = "prtPaper"; document.body.appendChild(paper); }
-    paper.innerHTML = ""; $("prtView").innerHTML = ""; $("prtT").textContent = fill ? "台帳の書き入れ表" : "マニフェスト確認表"; $("prtNote").textContent = ""; $("prtShare").hidden = true;
-    cvs.forEach((c, i) => { const u = c.toDataURL("image/png"); for (const box of [paper, $("prtView")]) { const im = new Image(); im.alt = `マニフェスト確認表 ${i + 1}枚目`; im.src = u; box.appendChild(im); } });
-    $("prtSheet").hidden = false; $("prtView").scrollTop = 0;
+    paper.innerHTML = ""; $("prtView").innerHTML = ""; $("prtT").textContent = `プレビュー ▸ ${fill ? "台帳の書き入れ表" : "マニフェスト確認表"}`; $("prtView").classList.remove("big"); $("prtNote").textContent = ""; $("prtShare").hidden = true;
+    cvs.forEach((c, i) => { const u = c.toDataURL("image/png"); const pg = document.createElement("div"), sh = document.createElement("div"), no = document.createElement("small");
+      pg.className = "pg"; no.textContent = `${i + 1}枚目 / 全${cvs.length}枚`; pg.append(no, sh); $("prtView").appendChild(pg);
+      for (const box of [paper, sh]) { const im = new Image(); im.alt = `${fill ? "台帳の書き入れ表" : "マニフェスト確認表"} ${i + 1}枚目`; im.src = u; box.appendChild(im); } });
+    $("prtSheet").hidden = false; $("prtView").scrollTop = $("prtView").scrollLeft = 0; $("prtNote").textContent = PRT_TIP;
     const files = await Promise.all(cvs.map((c, i) => new Promise((ok) => c.toBlob((b) => ok(new File([b], `manifest-kakunin-${i + 1}.png`, { type: "image/png" })), "image/png"))));
     if (seq !== prtSeq) return;
     prtFiles = files; $("prtShare").hidden = !(navigator.canShare && navigator.canShare({ files }));
-    if (!$("prtShare").hidden) $("prtNote").textContent = "「印刷する」で印刷の画面が出ない時は、「共有から印刷」→「プリント」を選んでね。";
+    if (!$("prtShare").hidden) $("prtNote").textContent = PRT_TIP + "「印刷する」で印刷の画面が出ない時は、「共有から印刷」→「プリント」を選んでね。";
   }
+  $("prtView").onclick = (e) => {   // 押した所を真ん中にして大きくする
+    const pg = e.target.closest(".pg"); if (!pg) return;
+    const v = $("prtView"), a = pg.getBoundingClientRect(), fx = (e.clientX - a.left) / a.width, fy = (e.clientY - a.top) / a.height;
+    v.classList.toggle("big");
+    const b = pg.getBoundingClientRect(), o = v.getBoundingClientRect();
+    v.scrollLeft += b.left - o.left + fx * b.width - o.width / 2; v.scrollTop += b.top - o.top + fy * b.height - o.height / 2;
+  };
   $("prtX").onclick = () => { $("prtSheet").hidden = true; };
   $("prtGo").onclick = () => { document.body.classList.add("prt"); try { window.print(); } catch {} };
   window.addEventListener("afterprint", () => document.body.classList.remove("prt"));
@@ -1634,7 +1651,7 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     return `<div class="dzi ${x.lv === "red" ? "" : x.lv === "info" ? "info" : "amber"}" data-id="${esc(x.id)}">
       <div class="bd" role="button" tabindex="0"><div class="k">${x.lv === "red" ? "● DANGER" : x.lv === "info" ? "◆ INFO" : "▲ CAUTION"} ▸ ${esc(x.kind || "")}</div>
       <div class="t">${esc(x.title)}</div><div class="hint">▸ 押すとくわしく</div>
-      <div class="more">${esc(x.text || "")}${x.rows ? `<div class="two"><button class="snd" type="button">✉ 送る</button><button class="snd pr" type="button">印刷</button></div>` : ""}${extra}</div></div>
+      <div class="more">${esc(x.text || "")}${x.rows ? `<div class="two"><button class="snd" type="button">✉ 送る</button><button class="snd pr" type="button">プレビュー・印刷</button></div>` : ""}${extra}</div></div>
       <button class="del" type="button" aria-label="この要注意を消去"><i>×</i>消去</button></div>`;
   }
   function renderDanger() {
@@ -1654,18 +1671,18 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     $("dzMeta").innerHTML = `<span>DATE <b>${esc(dayLabel(rep.day))}</b></span><span>ALERT <b>${live.length}</b></span><span>DANGER <b>${red}</b></span><span>SCAN <b>${esc(made)}</b></span>`
       + (rep.src ? `<span>SRC <b>${esc(rep.src)}</b></span>` : "");
     const mani = live.filter((x) => x.rows);
-    $("dzList").innerHTML = live.length ? (mani.length > 1 ? `<button class="prtall" type="button">マニフェストの確認表を印刷(${mani.length}社 ${mani.reduce((n, x) => n + x.rows.length, 0)}件)</button>` : "") + live.map(dzItem).join("")
+    $("dzList").innerHTML = live.length ? (mani.length > 1 ? `<button class="prtall" type="button">確認表のプレビュー・印刷(${mani.length}社 ${mani.reduce((n, x) => n + x.rows.length, 0)}件)</button>` : "") + live.map(dzItem).join("")
       : `<div class="none">ALL CLEAR<small>${all.length ? "全部済んだね。おつかれさま！" : "この日の要注意はなかったよ"}</small></div>`;
     const cnt = (a) => a.reduce((n, x) => n + dzIds(x).length, 0); $("dzBack").hidden = cnt(all) === cnt(live);
     // VER 11.7: 「消去」した分も入れて、何度でも印刷し直せる(12/23 川村さん「もう一度出せるように」)。一覧には戻さない
     const maniAll = all.filter((x) => x.rows && x.rows.length), nAll = maniAll.reduce((n, x) => n + x.rows.length, 0);
     if (nAll > mani.reduce((n, x) => n + x.rows.length, 0)) {
-      const b = document.createElement("button"); b.type = "button"; b.className = "prtall"; b.textContent = `消去した分も入れて印刷(${nAll}件)`;
+      const b = document.createElement("button"); b.type = "button"; b.className = "prtall"; b.textContent = `消去した分も入れてプレビュー・印刷(${nAll}件)`;
       b.onclick = () => openPrint(maniAll); $("dzList").appendChild(b);
     }
     const fill = Array.isArray(rep.fill) ? rep.fill.filter((x) => x.rows && x.rows.length) : [];
     if (fill.length) {
-      const b = document.createElement("button"); b.type = "button"; b.className = "prtall"; b.textContent = `台帳の書き入れ表を印刷(${fill.reduce((n, x) => n + x.rows.length, 0)}件)`;
+      const b = document.createElement("button"); b.type = "button"; b.className = "prtall"; b.textContent = `書き入れ表のプレビュー・印刷(${fill.reduce((n, x) => n + x.rows.length, 0)}件)`;
       b.onclick = () => openPrint(fill, true); $("dzList").appendChild(b);
     }
     const pa = $("dzList").querySelector(".prtall"); if (pa && mani.length > 1) pa.onclick = () => openPrint(mani);
