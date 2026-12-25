@@ -98,6 +98,13 @@
     text-shadow: 0 0 8px #0ff; animation: kanTxt .8s steps(1,end) infinite; }
   #kan .kev .tag { position: absolute; top: 8px; left: 8px; padding: 2px 8px; font-family: var(--mono); font-size: 11px; letter-spacing: .16em;
     color: #ffd27a; border: 1px solid #ffb84d; background: rgba(30,18,0,.7); }
+  /* VER 12.0: 最初の画面から写真を入れた時の「何を見る？」と、パソコンのカメラ */
+  #kan .kask { margin: 0 0 8px; font-size: 16px; font-weight: 700; color: #ffd27a; }
+  #kan .kask[hidden], #kan .kcam[hidden] { display: none; }
+  #kan.ask .km button { border-color: #ffb84d; box-shadow: 0 0 12px rgba(255,184,77,.35); }
+  #kan .kcam { margin-top: 12px; }
+  #kan .kcam video { display: block; width: 100%; max-height: 46vh; background: #000; margin-bottom: 8px; }
+  #kan .kcam button:disabled { opacity: .45; cursor: default; }
   @keyframes kanScan { 0% { top: 0; } 100% { top: 100%; } }
   @keyframes kanTxt { 50% { opacity: .3; } }
   #kan .kres { margin-top: 12px; font-size: 15px; line-height: 1.6; }
@@ -891,6 +898,12 @@
         <button id="wakeBtn" type="button" title="寝ているスタック本体を起こす(顔をタップするのと同じ。起きたら名前なしで話しかけられる)"><small class="en">WAKE ▸ STACK</small><span>起こす</span></button>
         <button id="opsBtn" type="button" aria-expanded="false" title="スタックにできることを全部ボタンで出す"><small class="en">MISSION ▸ CONSOLE</small><span>できること一覧</span></button>
       </div>
+      <div class="introrow" id="kanRow">
+        <button id="kanHomePick" type="button" title="写真を選んで、AIに見てもらう"><small class="en">FORENSIC ▸ PHOTO</small><span>鑑識 写真を選ぶ</span></button>
+        <button id="kanHomeCam" type="button" title="その場で写真を撮って、AIに見てもらう"><small class="en">FORENSIC ▸ CAMERA</small><span>鑑識 写真を撮る</span></button>
+        <input id="kanHomePickIn" type="file" accept="image/*" hidden>
+        <input id="kanHomeCamIn" type="file" accept="image/*" capture="environment" hidden>
+      </div>
 <div id="ops" hidden role="dialog" aria-label="できること一覧">
   <div class="ow">
     <div class="oh"><b><span class="oen">MISSION CONSOLE ▸ ALL FUNCTIONS</span><em>できること一覧</em></b><button class="ox" id="opsX" type="button" aria-label="閉じる">×</button></div>
@@ -937,7 +950,7 @@
       <button type="button" data-q="答えられなかった質問"><small class="oen">MISSED</small><b>答えられなかった質問</b><i>まだ答えられない質問。教えると覚える</i></button>
       <button type="button" data-q="案内の記録"><small class="oen">VISITS</small><b>案内の記録</b><i>来客に案内した日と回数</i></button>
     </div></section>
-    <section class="osec"><h3><span class="oen">07 // FORENSIC</span>鑑識(写真)<small>写真を撮ると、AIが読み取り・見分けをする</small></h3><div class="ogrid">
+    <section class="osec"><h3><span class="oen">07 // FORENSIC</span>鑑識(写真)<small>写真を撮ると、AIが読み取り・見分けをする。最初の画面の「鑑識」ボタンからも使えるよ</small></h3><div class="ogrid">
       <button type="button" data-kan="doc"><small class="oen">DOC ▸ READ</small><b>書類を読む</b><i>伝票や書類の文字を表にする</i></button>
       <button type="button" data-kan="metal"><small class="oen">METAL ▸ ID</small><b>金属を見分ける</b><i>銅・アルミ・真鍮などの候補</i></button>
       <button type="button" data-kan="patrol"><small class="oen">SAFETY</small><b>安全パトロール</b><i>現場の写真から危ないところを探す</i></button>
@@ -949,6 +962,7 @@
 <div id="kan" hidden role="dialog" aria-label="鑑識">
   <div class="kw">
     <div class="kh"><b><span class="ken">FORENSIC LAB ▸ PHOTO ANALYSIS</span><em>鑑識</em></b><button class="kx" id="kanX" type="button" aria-label="閉じる">×</button></div>
+    <p class="kask" id="kanAsk" hidden>何を見る？ 1つ押してね。</p>
     <div class="km" id="kanMode">
       <button type="button" data-m="doc" class="on"><small>DOC ▸ READ</small>書類を読む</button>
       <button type="button" data-m="metal"><small>METAL ▸ ID</small>金属を見分ける</button>
@@ -956,9 +970,11 @@
     </div>
     <input class="khint" id="kanHint" type="text" placeholder="ひとこと(なくてもOK) 例: 計量伝票です／銅かアルミか知りたい">
     <div class="kgo">
-      <label>撮る<input id="kanCam" type="file" accept="image/*" capture="environment"></label>
+      <label id="kanCamL">撮る<input id="kanCam" type="file" accept="image/*" capture="environment"></label>
       <label>写真を選ぶ<input id="kanPick" type="file" accept="image/*"></label>
     </div>
+    <div class="kcam" id="kanCamBox" hidden><video id="kanVideo" playsinline muted></video>
+      <div class="kgo"><button type="button" id="kanShot" disabled>撮影する</button><button type="button" id="kanCamStop">やめる</button></div></div>
     <div class="kev" id="kanEv"><img id="kanImg" alt=""><div class="tag">EVIDENCE</div><div class="scan"><b>ANALYZING EVIDENCE…</b></div></div>
     <div class="kres" id="kanRes"></div>
   </div>
@@ -1074,7 +1090,7 @@
 
 <script>
 /* ---- 版の自動更新: 新しい版が出ていたら自分で読み直す ---- */
-const PAGE_VER = "11.9";
+const PAGE_VER = "12.0";
 (() => {
   const v = document.getElementById("ver"); if (v) v.textContent = PAGE_VER;
   let busy = false;
@@ -2188,11 +2204,14 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
   const ZUKAN_URL = ASK_URL.replace(/\/ask$/, "/ai/zukan");
   let kanMode = "doc", kanBusy = false;
   const KAN_LV = { "高": "hi", "中": "mid", "低": "lo", "すぐ直す": "now", "気をつける": "care", "よい": "ok" };
-  $("kanX").onclick = () => { if (!kanBusy) $("kan").hidden = true; };
+  let kanPend = null, kanCamNo = 0, kanStream = null;   // kanPend: 「何を見る？」の返事待ちの写真
+  const kanWait = (img) => { kanPend = img; $("kanAsk").hidden = !img; $("kan").classList.toggle("ask", !!img); };
+  $("kanX").onclick = () => { if (kanBusy) return; kanCamOff(); if (kanPend) { kanWait(null); $("kanEv").classList.remove("on"); } $("kan").hidden = true; };
   $("kanMode").onclick = (e) => {
     const b = e.target.closest("button[data-m]"); if (!b || kanBusy) return;
     kanMode = b.dataset.m; [...$("kanMode").children].forEach((x) => x.classList.toggle("on", x === b));
     $("kanHint").placeholder = { doc: "ひとこと(なくてもOK) 例: 計量伝票です", metal: "ひとこと(なくてもOK) 例: 銅かアルミか知りたい", patrol: "ひとこと(なくてもOK) 例: 第2置き場" }[kanMode];
+    if (kanPend) { const img = kanPend; kanWait(null); kanRun(img); }
   };
   function kanShrink(file) {   // 長い辺1600pxのJPEGにして、2MBを超えないようにする
     return new Promise((ok, ng) => {
@@ -2281,11 +2300,54 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
       else { $("zMsg").innerHTML = '<span style="color:#ffcf7a">' + esc(j.reason || "保存できなかったのよ。") + "</span>"; $("zYes").disabled = $("zNo").disabled = false; }
     };
   }
-  async function kanGo(file) {
+  /* VER 12.0: 最初の画面の「鑑識 写真を選ぶ・撮る」。写真が先、何を見るかは後で選ぶ(選ぶまでAIには送らない) */
+  function kanOpenHome() {
+    $("kan").hidden = false; $("kanRes").innerHTML = ""; $("kanHint").value = ""; $("kanEv").classList.remove("on");
+    [...$("kanMode").children].forEach((x) => x.classList.remove("on"));
+  }
+  async function kanHome(file) {
     if (!file || kanBusy) return;
+    kanOpenHome(); await kanGo(file, true);
+  }
+  /* パソコンには「撮る」専用の画面がなく、ただのファイル選びになるので、ページの中でカメラを映す */
+  const kanPcCam = () => !matchMedia("(pointer: coarse)").matches && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+  function kanCamOff() {
+    kanCamNo++; if (kanStream) kanStream.getTracks().forEach((t) => t.stop());
+    kanStream = null; $("kanVideo").srcObject = null; $("kanCamBox").hidden = true; $("kanShot").disabled = true;
+  }
+  async function kanCamOn(ask) {
+    if (kanBusy) return;
+    kanCamOff(); const no = kanCamNo;
+    $("kanRes").innerHTML = ""; $("kanEv").classList.remove("on"); $("kanCamBox").hidden = false;
+    try {
+      const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } } });
+      if (no !== kanCamNo) { st.getTracks().forEach((t) => t.stop()); return; }   // 待つ間に閉じた
+      kanStream = st; $("kanVideo").srcObject = st; await $("kanVideo").play();
+      if (no === kanCamNo) $("kanShot").disabled = false;
+    } catch (e) {
+      if (no !== kanCamNo) return;
+      kanCamOff();
+      $("kanRes").innerHTML = '<p class="err">' + (e && e.name === "NotAllowedError" ? "カメラを使う許可が出ていないのよ。" : "このパソコンのカメラが使えないのよ。") + "スマホの司令室で撮るか、「写真を選ぶ」を使ってね。</p>";
+      return;
+    }
+    $("kanShot").onclick = () => {
+      const v = $("kanVideo"), c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight;
+      c.getContext("2d").drawImage(v, 0, 0); kanCamOff();
+      c.toBlob((b) => kanGo(b, ask), "image/jpeg", .92);
+    };
+  }
+  $("kanCamStop").onclick = kanCamOff;
+  $("kanCamL").onclick = (e) => { if (kanPcCam()) { e.preventDefault(); const ask = !$("kanMode").querySelector(".on"); kanWait(null); kanCamOn(ask); } };
+  $("kanHomePick").onclick = () => $("kanHomePickIn").click();
+  $("kanHomeCam").onclick = () => { if (kanPcCam()) { kanOpenHome(); kanCamOn(true); } else $("kanHomeCamIn").click(); };
+  $("kanHomePickIn").onchange = $("kanHomeCamIn").onchange = (e) => { kanHome(e.target.files[0]); e.target.value = ""; };
+  async function kanGo(file, ask = !$("kanMode").querySelector(".on")) {
+    if (!file || kanBusy) return;
+    kanCamOff();
     if (!TOPIC) { $("kanRes").innerHTML = '<p class="err">合言葉を入れてから使ってね。</p>'; return; }
     let img;
     try { img = await kanShrink(file); } catch { $("kanRes").innerHTML = '<p class="err">写真が読めなかったのよ。別の写真でためしてね。</p>'; return; }
+    if (ask && !$("kanMode").querySelector(".on")) { $("kanRes").innerHTML = ""; $("kanImg").src = img; $("kanEv").classList.add("on"); kanWait(img); return; }
     kanRun(img);
   }
   async function kanRun(img) {   // VER 10.9: 同じ写真でもう一度見てもらえるように分けた
