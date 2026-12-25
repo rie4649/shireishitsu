@@ -2437,13 +2437,14 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     if (kanBusy) return;
     kanBusy = true; kanLast = img; kanZ = null; $("kanRes").innerHTML = "";
     $("kanImg").src = img; $("kanEv").classList.add("on", "busy");
+    const slow = kanMode === "doc" ? setTimeout(() => { $("kanRes").innerHTML = "<p>読んでいるのよ。字の多い書類は1分くらいかかるから、このまま待っててね。</p>"; }, 6000) : 0;
     let j;
     try {
       const r = await fetch(PHOTO_URL, { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ key: TOPIC, mode: kanMode, image: img, hint: $("kanHint").value.trim() }) });
       j = await r.json().catch(() => ({ ok: false, reason: "うまく受け取れなかったのよ(" + r.status + ")" }));
     } catch { j = { ok: false, reason: "頭脳サーバーにつながらなかったのよ。少し待ってもう一度ためしてね。" }; }
-    $("kanEv").classList.remove("busy"); kanBusy = false;
+    clearTimeout(slow); $("kanEv").classList.remove("busy"); kanBusy = false;
     if (!j.ok) { $("kanRes").innerHTML = '<p class="err">' + esc(j.reason === "key" ? "合言葉がちがうみたい。入れ直してね。" : (j.reason || "うまくいかなかったのよ。")) + "</p>"; return; }
     kanShow(j);
   }
