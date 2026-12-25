@@ -101,7 +101,13 @@
   /* VER 12.0: 最初の画面から写真を入れた時の「何を見る？」と、パソコンのカメラ */
   #kan .kask { margin: 0 0 8px; font-size: 16px; font-weight: 700; color: #ffd27a; }
   #kan .kask[hidden], #kan .kcam[hidden] { display: none; }
-  #kan.ask .km button { border-color: #ffb84d; box-shadow: 0 0 12px rgba(255,184,77,.35); }
+  #kan.ask .km { display: none; }   /* VER 12.4: 写真が入ったら、次に押すのは「鑑識開始」だけ */
+  #kan .kstart { width: 100%; min-height: 64px; margin-top: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; cursor: pointer;
+    font: 700 21px var(--jp); letter-spacing: .2em; color: #fff; background: linear-gradient(180deg, rgba(255,170,50,.55), rgba(150,80,0,.6)); border: 2px solid #ffb84d; animation: kanStartGlow 1.6s ease-in-out infinite; }
+  #kan .kstart[hidden] { display: none; }
+  #kan .kstart small { font: 400 9px var(--mono); letter-spacing: .3em; color: #ffe0a8; }
+  @keyframes kanStartGlow { 50% { box-shadow: 0 0 22px rgba(255,184,77,.75); } }
+  @media (prefers-reduced-motion: reduce) { #kan .kstart { animation: none; } }
   /* VER 12.1: PDFのページ選び */
   #kan .kpg { margin-top: 12px; } #kan .kpg[hidden] { display: none; }
   #kan .kpg p { margin: 0 0 6px; font-size: 14px; color: #ffd27a; }
@@ -976,7 +982,7 @@
 <div id="kan" hidden role="dialog" aria-label="鑑識">
   <div class="kw">
     <div class="kh"><b><span class="ken">FORENSIC LAB ▸ PHOTO ANALYSIS</span><em>鑑識</em></b><button class="kx" id="kanX" type="button" aria-label="閉じる">×</button></div>
-    <p class="kask" id="kanAsk" hidden>何を見る？ 1つ押してね。</p>
+    <p class="kask" id="kanAsk" hidden>「鑑識開始」を押してね。何の写真かは、自動で見分けるよ。</p>
     <div class="km" id="kanMode">
       <button type="button" data-m="doc" class="on"><small>DOC ▸ READ</small>書類を読む</button>
       <button type="button" data-m="metal"><small>METAL ▸ ID</small>金属を見分ける</button>
@@ -990,6 +996,7 @@
     <div class="kcam" id="kanCamBox" hidden><video id="kanVideo" playsinline muted></video>
       <div class="kgo"><button type="button" id="kanShot" disabled>撮影する</button><button type="button" id="kanCamStop">やめる</button></div></div>
     <div class="kpg" id="kanPages" hidden></div>
+    <button type="button" class="kstart" id="kanStart" hidden><small>START ▸ ANALYSIS</small>鑑識開始</button>
     <div class="kev" id="kanEv"><img id="kanImg" alt=""><div class="tag">EVIDENCE</div><div class="scan"><b>ANALYZING EVIDENCE…</b></div></div>
     <div class="kres" id="kanRes"></div>
   </div>
@@ -1105,7 +1112,7 @@
 
 <script>
 /* ---- 版の自動更新: 新しい版が出ていたら自分で読み直す ---- */
-const PAGE_VER = "12.3";
+const PAGE_VER = "12.4";
 (() => {
   const v = document.getElementById("ver"); if (v) v.textContent = PAGE_VER;
   let busy = false;
@@ -2219,15 +2226,17 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
   const ZUKAN_URL = ASK_URL.replace(/\/ask$/, "/ai/zukan");
   let kanMode = "doc", kanBusy = false;
   const KAN_LV = { "高": "hi", "中": "mid", "低": "lo", "すぐ直す": "now", "気をつける": "care", "よい": "ok" };
-  let kanPend = null, kanCamNo = 0, kanStream = null;   // kanPend: 「何を見る？」の返事待ちの写真
-  const kanWait = (img) => { kanPend = img; $("kanAsk").hidden = !img; $("kan").classList.toggle("ask", !!img); };
-  $("kanX").onclick = () => { if (kanBusy) return; kanCamOff(); kanPdfOff(); if (kanPend) { kanWait(null); $("kanEv").classList.remove("on"); } $("kan").hidden = true; };
+  let kanPend = null, kanCamNo = 0, kanStream = null, kanAgain = null;   // kanPend: 「鑑識開始」待ちの写真 / kanAgain: 自動で見分けた写真(見方を変えてもう一度見られる)
+  const kanWait = (img) => { kanPend = img; $("kanAsk").hidden = $("kanStart").hidden = !img; $("kan").classList.toggle("ask", !!img); };
+  $("kanX").onclick = () => { if (kanBusy) return; kanCamOff(); kanPdfOff(); kanAgain = null; if (kanPend) { kanWait(null); $("kanEv").classList.remove("on"); } $("kan").hidden = true; };
   $("kanMode").onclick = (e) => {
     const b = e.target.closest("button[data-m]"); if (!b || kanBusy) return;
     kanMode = b.dataset.m; [...$("kanMode").children].forEach((x) => x.classList.toggle("on", x === b));
     $("kanHint").placeholder = { doc: "ひとこと(なくてもOK) 例: 計量伝票です", metal: "ひとこと(なくてもOK) 例: 銅かアルミか知りたい", patrol: "ひとこと(なくてもOK) 例: 第2置き場" }[kanMode];
-    if (kanPend) { const img = kanPend; kanWait(null); kanRun(img); }
+    const img = kanAgain; kanAgain = null;
+    if (img) kanRun(img);
   };
+  $("kanStart").onclick = () => { const img = kanPend; if (!img || kanBusy) return; kanWait(null); kanRun(img, "auto"); };
   function kanJpeg(c) {   // 2MBを超えないところまで画質を下げる
     let q = .82, d = c.toDataURL("image/jpeg", q);
     while (d.length > 1.9e6 && q > .4) { q -= .12; d = c.toDataURL("image/jpeg", q); }
@@ -2333,13 +2342,18 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
           '<div class="zrow"><button type="button" class="zsave" id="zYes">保存する</button><button type="button" id="zNo">保存しない</button></div>' +
           '<div class="zmsg" id="zMsg">決めるのは人よ。図鑑では「確認待ち」で入るのよ。</div></div>';
       }
+    } else if (j.mode === "other") {   // VER 12.4: 書類・金属・現場のどれでもない写真
+      const ls = (x) => (Array.isArray(x) ? x : []).filter((v) => String(v || "").trim());
+      h = "<h4>IDENTIFY ▸ 写っている物</h4><p style=\"font-size:19px;font-weight:700;margin:0 0 4px\">" + esc(r.name || "よくわからない物") + "</p>" + (r.what ? "<p>" + esc(r.what) + "</p>" : "") +
+        (ls(r.points).length ? "<ul style=\"margin:6px 0;padding-left:1.4em\">" + ls(r.points).map((v) => "<li>" + esc(v) + "</li>").join("") + "</ul>" : "") +
+        (ls(r.texts).length ? "<table><tr><td>読めた文字</td><td>" + ls(r.texts).map(esc).join("<br>") + "</td></tr></table>" : "");
     } else {
       h = "<h4>PATROL ▸ 気づき</h4>" + ((r.notes || []).map((n) =>
         '<div class="cand"><span class="lv ' + (KAN_LV[n.level] || "care") + '">' + esc(n.level || "") + "</span><div><b style=\"font-size:16px\">" + esc(n.what) + "</b><br><small>" + esc(n.where || "") + "</small></div></div>").join("") || "<p>気づきは見つからなかったのよ。</p>");
     }
     h += '<div class="note">' + esc(j.note || "AIの推測です。必ず目で確かめてください。") + (j.left != null ? "　(今日はあと" + j.left + "枚)" : "") + "</div>";
     $("kanRes").innerHTML = h;
-    if ($("kanRes").querySelector(".ktb")) $("kanRes").scrollIntoView({ block: "start" });   // 表は長いので、答えのところまで送る
+    if ($("kanRes").querySelector(".ktb") || j.mode === "other") $("kanRes").scrollIntoView({ block: "start" });   // 表は長いので、答えのところまで送る
     if (j.mode === "metal") kanWire();
   }
   let kanZ = null, kanLast = null;
@@ -2380,7 +2394,7 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
   }
   /* VER 12.0: 最初の画面の「鑑識 写真を選ぶ・撮る」。写真が先、何を見るかは後で選ぶ(選ぶまでAIには送らない) */
   function kanOpenHome() {
-    kanPdfOff(); $("kan").hidden = false; $("kanRes").innerHTML = ""; $("kanHint").value = ""; $("kanEv").classList.remove("on");
+    kanAgain = null; kanPdfOff(); $("kan").hidden = false; $("kanRes").innerHTML = ""; $("kanHint").value = ""; $("kanEv").classList.remove("on");
     [...$("kanMode").children].forEach((x) => x.classList.remove("on"));
   }
   async function kanHome(file) {
@@ -2421,7 +2435,7 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
   $("kanHomePickIn").onchange = $("kanHomeCamIn").onchange = (e) => { kanHome(e.target.files[0]); e.target.value = ""; };
   async function kanGo(file, ask = !$("kanMode").querySelector(".on")) {
     if (!file || kanBusy) return;
-    kanCamOff(); kanPdfOff(); kanWait(null); $("kanRes").innerHTML = ""; $("kanEv").classList.remove("on");
+    kanCamOff(); kanPdfOff(); kanWait(null); kanAgain = null; $("kanRes").innerHTML = ""; $("kanEv").classList.remove("on");
     const no = kanFileNo;
     if (!TOPIC) { $("kanRes").innerHTML = '<p class="err">合言葉を入れてから使ってね。</p>'; return; }
     if (await kanIsPdf(file)) { if (no === kanFileNo) kanPdfGo(file, ask); return; }
@@ -2433,20 +2447,22 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     if (ask && !$("kanMode").querySelector(".on")) { $("kanRes").innerHTML = ""; $("kanImg").src = img; $("kanEv").classList.add("on"); kanWait(img); return; }
     kanRun(img);
   }
-  async function kanRun(img) {   // VER 10.9: 同じ写真でもう一度見てもらえるように分けた
+  async function kanRun(img, mode = kanMode) {   // VER 10.9: 同じ写真でもう一度見てもらえるように分けた
     if (kanBusy) return;
-    kanBusy = true; kanLast = img; kanZ = null; $("kanRes").innerHTML = "";
+    kanBusy = true; kanLast = img; kanZ = null; kanAgain = null; $("kanRes").innerHTML = "";
     $("kanImg").src = img; $("kanEv").classList.add("on", "busy");
-    const slow = kanMode === "doc" ? setTimeout(() => { $("kanRes").innerHTML = "<p>読んでいるのよ。字の多い書類は1分くらいかかるから、このまま待っててね。</p>"; }, 6000) : 0;
+    const slow = mode === "doc" || mode === "auto" ? setTimeout(() => { $("kanRes").innerHTML = "<p>読んでいるのよ。字の多い書類は1分くらいかかるから、このまま待っててね。</p>"; }, 6000) : 0;
     let j;
     try {
       const r = await fetch(PHOTO_URL, { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ key: TOPIC, mode: kanMode, image: img, hint: $("kanHint").value.trim() }) });
+        body: JSON.stringify({ key: TOPIC, mode, image: img, hint: $("kanHint").value.trim() }) });
       j = await r.json().catch(() => ({ ok: false, reason: "うまく受け取れなかったのよ(" + r.status + ")" }));
     } catch { j = { ok: false, reason: "頭脳サーバーにつながらなかったのよ。少し待ってもう一度ためしてね。" }; }
     clearTimeout(slow); $("kanEv").classList.remove("busy"); kanBusy = false;
-    if (!j.ok) { $("kanRes").innerHTML = '<p class="err">' + esc(j.reason === "key" ? "合言葉がちがうみたい。入れ直してね。" : (j.reason || "うまくいかなかったのよ。")) + "</p>"; return; }
+    if (!j.ok) { $("kanRes").innerHTML = '<p class="err">' + esc(j.reason === "key" ? "合言葉がちがうみたい。入れ直してね。" : (j.reason || "うまくいかなかったのよ。")) + "</p>"; if (mode === "auto") kanWait(img); return; }   // 失敗しても「鑑識開始」をもう一度押せる
+    if (mode === "auto") { kanAgain = img; if (/^(doc|metal|patrol)$/.test(j.mode)) kanMode = j.mode; }
     kanShow(j);
+    if (mode === "auto") $("kanRes").insertAdjacentHTML("beforeend", '<p style="font-size:13px;color:#9ab;margin:8px 0 0">見方がちがう時は、上の「書類を読む」「金属を見分ける」「安全パトロール」を押すと、同じ写真をもう一度見るのよ(1枚使う)。</p>');
   }
   $("kanCam").onchange = (e) => { kanGo(e.target.files[0]); e.target.value = ""; };
   $("kanPick").onchange = (e) => { kanGo(e.target.files[0]); e.target.value = ""; };
