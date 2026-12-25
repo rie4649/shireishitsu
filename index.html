@@ -121,6 +121,10 @@
   #kan .kres td { padding: 5px 8px; border-bottom: 1px solid rgba(127,182,255,.18); vertical-align: top; }
   #kan .kres td:first-child { color: var(--glow2); white-space: nowrap; width: 9em; font-size: 13px; }
   #kan .kres td.uns { color: #ffcf7a; }
+  #kan .kres .ktn { margin: 12px 0 4px; font-size: 13px; color: var(--glow2); }
+  #kan .kres .ktb { max-height: 52vh; overflow: auto; border: 1px solid rgba(127,182,255,.35); }
+  #kan .kres .ktb th { position: sticky; top: 0; background: #0b2452; font-size: 13px; text-align: left; padding: 6px 8px; white-space: nowrap; }
+  #kan .kres .ktb td, #kan .kres .ktb td:first-child { width: auto; font-size: 13px; color: #fff; white-space: nowrap; }
   /* VER 10.9: 図鑑に保存(人が選んでから) */
   #kan .zc { display: flex; gap: 10px; align-items: baseline; width: 100%; text-align: left; padding: 8px 10px; margin: 0 0 6px; cursor: pointer;
     background: rgba(10,30,60,.5); border: 1px solid rgba(127,182,255,.3); color: #fff; font-family: var(--jp); font-size: 15px; }
@@ -1101,7 +1105,7 @@
 
 <script>
 /* ---- 版の自動更新: 新しい版が出ていたら自分で読み直す ---- */
-const PAGE_VER = "12.2";
+const PAGE_VER = "12.3";
 (() => {
   const v = document.getElementById("ver"); if (v) v.textContent = PAGE_VER;
   let busy = false;
@@ -2301,9 +2305,13 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     const r = j.result || {}; let h = "";
     if (j.mode === "doc") {
       const uns = new Set(r.unsure || []);
-      const rows = Object.entries(r.fields || {}).filter(([, v]) => String(v || "").trim());
-      h = "<h4>READ ▸ " + esc(r.kind || "書類") + "</h4>" + (rows.length ? "<table>" + rows.map(([k, v]) =>
-        "<tr><td" + (uns.has(k) ? ' class="uns"' : "") + ">" + esc(k) + (uns.has(k) ? " ?" : "") + "</td><td>" + esc(v) + "</td></tr>").join("") + "</table>" : "<p>読み取れる文字が見つからなかったのよ。</p>");
+      const rows = [...Object.entries(r.fields || {}), ...Object.entries(r.others || {})].filter(([, v]) => String(v || "").trim());
+      const tbs = (Array.isArray(r.tables) ? r.tables : []).filter((t) => t && Array.isArray(t.rows) && t.rows.length);   // VER 12.3: 一覧表
+      const cell = (x) => esc(x == null ? "" : String(x));
+      h = "<h4>READ ▸ " + esc(r.kind || "書類") + (r.title ? " ▸ " + esc(r.title) : "") + "</h4>" + (rows.length || tbs.length ? "<table>" + rows.map(([k, v]) =>
+        "<tr><td" + (uns.has(k) ? ' class="uns"' : "") + ">" + esc(k) + (uns.has(k) ? " ?" : "") + "</td><td>" + esc(v) + "</td></tr>").join("") + "</table>" +
+        tbs.map((t) => '<p class="ktn">一覧表 ' + t.rows.length + '行</p><div class="ktb"><table><thead><tr>' + (t.columns || []).map((c) => "<th>" + cell(c) + "</th>").join("") + "</tr></thead><tbody>" +
+          t.rows.map((w) => "<tr>" + (Array.isArray(w) ? w : Object.values(w || {})).map((x) => "<td>" + cell(x) + "</td>").join("") + "</tr>").join("") + "</tbody></table></div>").join("") : "<p>読み取れる文字が見つからなかったのよ。</p>");
       if (uns.size) h += '<p class="uns" style="color:#ffcf7a;font-size:13px">？は読みにくかった項目よ。</p>';
     } else if (j.mode === "metal") {   // VER 10.9: 自動で送らない。候補を選んで「保存する」を押した時だけ図鑑へ
       const cs = (r.candidates || []).filter((c) => c && c.name);
@@ -2331,6 +2339,7 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     }
     h += '<div class="note">' + esc(j.note || "AIの推測です。必ず目で確かめてください。") + (j.left != null ? "　(今日はあと" + j.left + "枚)" : "") + "</div>";
     $("kanRes").innerHTML = h;
+    if ($("kanRes").querySelector(".ktb")) $("kanRes").scrollIntoView({ block: "start" });   // 表は長いので、答えのところまで送る
     if (j.mode === "metal") kanWire();
   }
   let kanZ = null, kanLast = null;
@@ -2428,13 +2437,14 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     if (kanBusy) return;
     kanBusy = true; kanLast = img; kanZ = null; $("kanRes").innerHTML = "";
     $("kanImg").src = img; $("kanEv").classList.add("on", "busy");
+    const slow = kanMode === "doc" ? setTimeout(() => { $("kanRes").innerHTML = "<p>読んでいるのよ。字の多い書類は1分くらいかかるから、このまま待っててね。</p>"; }, 6000) : 0;
     let j;
     try {
       const r = await fetch(PHOTO_URL, { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ key: TOPIC, mode: kanMode, image: img, hint: $("kanHint").value.trim() }) });
       j = await r.json().catch(() => ({ ok: false, reason: "うまく受け取れなかったのよ(" + r.status + ")" }));
     } catch { j = { ok: false, reason: "頭脳サーバーにつながらなかったのよ。少し待ってもう一度ためしてね。" }; }
-    $("kanEv").classList.remove("busy"); kanBusy = false;
+    clearTimeout(slow); $("kanEv").classList.remove("busy"); kanBusy = false;
     if (!j.ok) { $("kanRes").innerHTML = '<p class="err">' + esc(j.reason === "key" ? "合言葉がちがうみたい。入れ直してね。" : (j.reason || "うまくいかなかったのよ。")) + "</p>"; return; }
     kanShow(j);
   }
