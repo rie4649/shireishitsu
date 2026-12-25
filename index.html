@@ -106,6 +106,22 @@
     font: 700 21px var(--jp); letter-spacing: .2em; color: #fff; background: linear-gradient(180deg, rgba(255,170,50,.55), rgba(150,80,0,.6)); border: 2px solid #ffb84d; animation: kanStartGlow 1.6s ease-in-out infinite; }
   #kan .kstart[hidden] { display: none; }
   #kan .kstart small { font: 400 9px var(--mono); letter-spacing: .3em; color: #ffe0a8; }
+  /* VER 12.5: 完全一致。答えはすぐ下に出ていて、演出は約1秒(待たせない)。終わると印だけ残る */
+  #kan .kev .lock { position: absolute; inset: 0; pointer-events: none; display: flex; align-items: flex-end; justify-content: center; }
+  #kan .kev .lock[hidden] { display: none; }
+  #kan .kev .lock i { position: absolute; width: 34px; height: 34px; border: 3px solid #5dffc4; filter: drop-shadow(0 0 6px #1fe0a0); animation: kanLockIn .4s cubic-bezier(.2,.9,.3,1) both; }
+  #kan .kev .lock i:nth-child(1) { left: 10px; top: 10px; border-right: 0; border-bottom: 0; --x: -40px; --y: -40px; } #kan .kev .lock i:nth-child(2) { right: 10px; top: 10px; border-left: 0; border-bottom: 0; --x: 40px; --y: -40px; }
+  #kan .kev .lock i:nth-child(3) { left: 10px; bottom: 10px; border-right: 0; border-top: 0; --x: -40px; --y: 40px; } #kan .kev .lock i:nth-child(4) { right: 10px; bottom: 10px; border-left: 0; border-top: 0; --x: 40px; --y: 40px; }
+  #kan .kev .lock u { position: absolute; inset: 0; background: #b9ffe6; opacity: 0; animation: kanLockFlash .45s .4s ease-out both; }
+  #kan .kev .lock div { margin: 0 12px 18px; padding: 8px 20px 9px; text-align: center; background: rgba(0,26,20,.86); border: 2px solid #5dffc4; box-shadow: 0 0 26px rgba(40,255,180,.6); animation: kanLockStamp .4s .45s cubic-bezier(.2,1.5,.4,1) both; }
+  #kan .kev .lock small { display: block; font: 400 10px var(--mono); letter-spacing: .28em; color: #8dffd6; }
+  #kan .kev .lock b { display: block; font: 700 clamp(17px, 5.2vw, 22px)/1.35 var(--jp); letter-spacing: .03em; color: #fff; text-shadow: 0 0 12px #1fe0a0; overflow-wrap: anywhere; }
+  #kan .kev .lock b span { display: inline-block; }
+  #kan .kres .kok { margin: 0 0 6px; color: #7dffd0; font-size: 14px; }
+  @keyframes kanLockIn { from { opacity: 0; transform: translate(var(--x), var(--y)); } }
+  @keyframes kanLockFlash { 0% { opacity: .75; } 100% { opacity: 0; } }
+  @keyframes kanLockStamp { from { opacity: 0; transform: scale(2.1); } }
+  @media (prefers-reduced-motion: reduce) { #kan .kev .lock * { animation: none !important; } }
   @keyframes kanStartGlow { 50% { box-shadow: 0 0 22px rgba(255,184,77,.75); } }
   @media (prefers-reduced-motion: reduce) { #kan .kstart { animation: none; } }
   /* VER 12.1: PDFのページ選び */
@@ -997,7 +1013,7 @@
       <div class="kgo"><button type="button" id="kanShot" disabled>撮影する</button><button type="button" id="kanCamStop">やめる</button></div></div>
     <div class="kpg" id="kanPages" hidden></div>
     <button type="button" class="kstart" id="kanStart" hidden><small>START ▸ ANALYSIS</small>鑑識開始</button>
-    <div class="kev" id="kanEv"><img id="kanImg" alt=""><div class="tag">EVIDENCE</div><div class="scan"><b>ANALYZING EVIDENCE…</b></div></div>
+    <div class="kev" id="kanEv"><img id="kanImg" alt=""><div class="tag">EVIDENCE</div><div class="scan"><b>ANALYZING EVIDENCE…</b></div><div class="lock" id="kanLock" hidden aria-live="polite"></div></div>
     <div class="kres" id="kanRes"></div>
   </div>
 </div>
@@ -1112,7 +1128,7 @@
 
 <script>
 /* ---- 版の自動更新: 新しい版が出ていたら自分で読み直す ---- */
-const PAGE_VER = "12.4";
+const PAGE_VER = "12.5";
 (() => {
   const v = document.getElementById("ver"); if (v) v.textContent = PAGE_VER;
   let busy = false;
@@ -2227,7 +2243,7 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
   let kanMode = "doc", kanBusy = false;
   const KAN_LV = { "高": "hi", "中": "mid", "低": "lo", "すぐ直す": "now", "気をつける": "care", "よい": "ok" };
   let kanPend = null, kanCamNo = 0, kanStream = null, kanAgain = null;   // kanPend: 「鑑識開始」待ちの写真 / kanAgain: 自動で見分けた写真(見方を変えてもう一度見られる)
-  const kanWait = (img) => { kanPend = img; $("kanAsk").hidden = $("kanStart").hidden = !img; $("kan").classList.toggle("ask", !!img); };
+  const kanWait = (img) => { kanPend = img; $("kanLock").hidden = true; $("kanAsk").hidden = $("kanStart").hidden = !img; $("kan").classList.toggle("ask", !!img); };
   $("kanX").onclick = () => { if (kanBusy) return; kanCamOff(); kanPdfOff(); kanAgain = null; if (kanPend) { kanWait(null); $("kanEv").classList.remove("on"); } $("kan").hidden = true; };
   $("kanMode").onclick = (e) => {
     const b = e.target.closest("button[data-m]"); if (!b || kanBusy) return;
@@ -2344,7 +2360,7 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
       }
     } else if (j.mode === "other") {   // VER 12.4: 書類・金属・現場のどれでもない写真
       const ls = (x) => (Array.isArray(x) ? x : []).filter((v) => String(v || "").trim());
-      h = "<h4>IDENTIFY ▸ 写っている物</h4><p style=\"font-size:19px;font-weight:700;margin:0 0 4px\">" + esc(r.name || "よくわからない物") + "</p>" + (r.what ? "<p>" + esc(r.what) + "</p>" : "") +
+      h = "<h4>IDENTIFY ▸ 写っている物</h4><p style=\"font-size:19px;font-weight:700;margin:0 0 4px\">" + esc(r.name || "よくわからない物") + "</p>" + (r.match ? '<p class="kok">✓ ラベルの文字「' + esc(r.match) + "」と見た目が、両方そろったのよ。</p>" : "") + (r.what ? "<p>" + esc(r.what) + "</p>" : "") +
         (ls(r.points).length ? "<ul style=\"margin:6px 0;padding-left:1.4em\">" + ls(r.points).map((v) => "<li>" + esc(v) + "</li>").join("") + "</ul>" : "") +
         (ls(r.texts).length ? "<table><tr><td>読めた文字</td><td>" + ls(r.texts).map(esc).join("<br>") + "</td></tr></table>" : "");
     } else {
@@ -2353,7 +2369,10 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     }
     h += '<div class="note">' + esc(j.note || "AIの推測です。必ず目で確かめてください。") + (j.left != null ? "　(今日はあと" + j.left + "枚)" : "") + "</div>";
     $("kanRes").innerHTML = h;
-    if ($("kanRes").querySelector(".ktb") || j.mode === "other") $("kanRes").scrollIntoView({ block: "start" });   // 表は長いので、答えのところまで送る
+    if (j.mode === "other" && r.match) {   // VER 12.5: ラベルの文字と見た目が両方合った時だけ(決めるのはサーバー)
+      $("kanLock").innerHTML = "<i></i><i></i><i></i><i></i><u></u><div><small>MATCH ▸ CONFIRMED</small><b>「" + esc(r.match) + "」<span>と完全一致</span></b></div>";
+      $("kanLock").hidden = false; $("kanEv").scrollIntoView({ block: "start" });
+    } else if ($("kanRes").querySelector(".ktb") || j.mode === "other") $("kanRes").scrollIntoView({ block: "start" });   // 表は長いので、答えのところまで送る
     if (j.mode === "metal") kanWire();
   }
   let kanZ = null, kanLast = null;
@@ -2449,7 +2468,7 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
   }
   async function kanRun(img, mode = kanMode) {   // VER 10.9: 同じ写真でもう一度見てもらえるように分けた
     if (kanBusy) return;
-    kanBusy = true; kanLast = img; kanZ = null; kanAgain = null; $("kanRes").innerHTML = "";
+    kanBusy = true; kanLast = img; kanZ = null; kanAgain = null; $("kanLock").hidden = true; $("kanRes").innerHTML = "";
     $("kanImg").src = img; $("kanEv").classList.add("on", "busy");
     const slow = mode === "doc" || mode === "auto" ? setTimeout(() => { $("kanRes").innerHTML = "<p>読んでいるのよ。字の多い書類は1分くらいかかるから、このまま待っててね。</p>"; }, 6000) : 0;
     let j;
