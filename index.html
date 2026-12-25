@@ -838,7 +838,9 @@
   .shsub.on { display: block; }
   .shsub .tg { display: block; font-family: var(--mono); font-size: 11px; color: #ffb15c; letter-spacing: .18em; margin-bottom: 2px; }
   /* VER 10.1: ボタンが4つになったので、スマホでは英字の小見出しを消して文字を少し小さく */
-  @media (max-width: 520px) { .introrow { gap: 6px; } .introrow button .en { display: none; } .introrow button span { font-size: 13px; letter-spacing: 0; } }
+  @media (max-width: 520px) { .introrow { gap: 6px; } .introrow button .en { display: none; } .introrow button span { font-size: 13px; letter-spacing: 0; }
+    #kanRow button { flex: 1 1 0; padding: 0 2px; } #kanRow #kanHomePick { flex-grow: 1.4; } #kanRow button span { font-size: 12px; } }   /* VER 12.2: 名前が長いので左を広く */
+  @media (max-width: 350px) { #kanRow button span { font-size: 10.5px; } }
 </style>
 </head>
 <body>
@@ -907,7 +909,7 @@
         <button id="opsBtn" type="button" aria-expanded="false" title="スタックにできることを全部ボタンで出す"><small class="en">MISSION ▸ CONSOLE</small><span>できること一覧</span></button>
       </div>
       <div class="introrow" id="kanRow">
-        <button id="kanHomePick" type="button" title="写真かPDFを選んで、AIに見てもらう"><small class="en">FORENSIC ▸ PHOTO</small><span>鑑識 写真を選ぶ</span></button>
+        <button id="kanHomePick" type="button" title="写真か書類(PDF)を選んで、AIに見てもらう"><small class="en">FORENSIC ▸ PHOTO</small><span>鑑識 写真・書類を選ぶ</span></button>
         <button id="kanHomeCam" type="button" title="その場で写真を撮って、AIに見てもらう"><small class="en">FORENSIC ▸ CAMERA</small><span>鑑識 写真を撮る</span></button>
         <input id="kanHomePickIn" type="file" accept="image/*,application/pdf,.pdf" hidden>
         <input id="kanHomeCamIn" type="file" accept="image/*" capture="environment" hidden>
@@ -979,7 +981,7 @@
     <input class="khint" id="kanHint" type="text" placeholder="ひとこと(なくてもOK) 例: 計量伝票です／銅かアルミか知りたい">
     <div class="kgo">
       <label id="kanCamL">撮る<input id="kanCam" type="file" accept="image/*" capture="environment"></label>
-      <label>写真・PDFを選ぶ<input id="kanPick" type="file" accept="image/*,application/pdf,.pdf"></label>
+      <label>写真・書類を選ぶ<input id="kanPick" type="file" accept="image/*,application/pdf,.pdf"></label>
     </div>
     <div class="kcam" id="kanCamBox" hidden><video id="kanVideo" playsinline muted></video>
       <div class="kgo"><button type="button" id="kanShot" disabled>撮影する</button><button type="button" id="kanCamStop">やめる</button></div></div>
@@ -1099,7 +1101,7 @@
 
 <script>
 /* ---- 版の自動更新: 新しい版が出ていたら自分で読み直す ---- */
-const PAGE_VER = "12.1";
+const PAGE_VER = "12.2";
 (() => {
   const v = document.getElementById("ver"); if (v) v.textContent = PAGE_VER;
   let busy = false;
@@ -2394,7 +2396,7 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     } catch (e) {
       if (no !== kanCamNo) return;
       kanCamOff();
-      $("kanRes").innerHTML = '<p class="err">' + (e && e.name === "NotAllowedError" ? "カメラを使う許可が出ていないのよ。" : "このパソコンのカメラが使えないのよ。") + "スマホの司令室で撮るか、「写真を選ぶ」を使ってね。</p>";
+      $("kanRes").innerHTML = '<p class="err">' + (e && e.name === "NotAllowedError" ? "カメラを使う許可が出ていないのよ。" : "このパソコンのカメラが使えないのよ。") + "スマホの司令室で撮るか、「写真・書類を選ぶ」を使ってね。</p>";
       return;
     }
     $("kanShot").onclick = () => {
