@@ -117,6 +117,16 @@
   #kan .kev .lock small { display: block; font: 400 10px var(--mono); letter-spacing: .28em; color: #8dffd6; }
   #kan .kev .lock b { display: block; font: 700 clamp(17px, 5.2vw, 22px)/1.35 var(--jp); letter-spacing: .03em; color: #fff; text-shadow: 0 0 12px #1fe0a0; overflow-wrap: anywhere; }
   #kan .kev .lock b span { display: inline-block; }
+  /* VER 12.6: 再鑑識 */
+  #kan .kfix { margin-top: 14px; padding: 12px; border: 1px solid rgba(255,184,77,.6); background: rgba(40,24,0,.35); }
+  #kan .kfix b { display: block; margin-bottom: 8px; font-size: 15px; color: #ffd27a; }
+  #kan .kfix form { display: flex; gap: 8px; }
+  #kan .kfix input { flex: 1 1 0; min-width: 0; min-height: 48px; box-sizing: border-box; padding: 8px 10px; font: 16px var(--jp); color: #fff; background: rgba(0,0,0,.45); border: 1px solid rgba(255,184,77,.5); border-radius: 0; }
+  #kan .kfix button { flex: 0 0 auto; min-height: 48px; padding: 0 16px; cursor: pointer; font: 700 16px var(--jp); color: #fff; background: linear-gradient(180deg, rgba(255,170,50,.5), rgba(150,80,0,.55)); border: 1px solid #ffb84d; border-radius: 0; }
+  #kan .kfix button small { display: block; font-size: 11px; font-weight: 400; color: #ffe0a8; }
+  #kan .kfix p { margin: 8px 0 0; font-size: 12.5px; color: #b9c6d8; }
+  #kan .krc { margin: 0 0 10px; padding: 8px 10px; font-size: 14px; border-left: 4px solid #ffb84d; background: rgba(255,184,77,.12); color: #ffe0a8; }
+  #kan .krc.ok { border-color: #5dffc4; background: rgba(40,255,180,.1); color: #a6ffe0; }
   #kan .kres .kok { margin: 0 0 6px; color: #7dffd0; font-size: 14px; }
   @keyframes kanLockIn { from { opacity: 0; transform: translate(var(--x), var(--y)); } }
   @keyframes kanLockFlash { 0% { opacity: .75; } 100% { opacity: 0; } }
@@ -1128,7 +1138,7 @@
 
 <script>
 /* ---- 版の自動更新: 新しい版が出ていたら自分で読み直す ---- */
-const PAGE_VER = "12.5";
+const PAGE_VER = "12.6";
 (() => {
   const v = document.getElementById("ver"); if (v) v.textContent = PAGE_VER;
   let busy = false;
@@ -2466,22 +2476,40 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     if (ask && !$("kanMode").querySelector(".on")) { $("kanRes").innerHTML = ""; $("kanImg").src = img; $("kanEv").classList.add("on"); kanWait(img); return; }
     kanRun(img);
   }
-  async function kanRun(img, mode = kanMode) {   // VER 10.9: 同じ写真でもう一度見てもらえるように分けた
+  /* VER 12.6: 答えがちがうと思った時に、キーワードを手がかりにして同じ写真を見直す(1枚使う) */
+  function kanName(j) {   // 前の答えをひとことで
+    const r = (j && j.result) || {}, c = (r.candidates || [])[0];
+    return j.mode === "metal" ? (c && c.name) || r.material || "金属" : j.mode === "doc" ? r.title || r.kind || "書類" : j.mode === "patrol" ? "現場の写真" : r.name || "";
+  }
+  function kanFix(img, prev, left, word) {
+    if (left === 0) return;   // 今日の枚数を使い切った
+    const d = document.createElement("div"); d.className = "kfix";
+    d.innerHTML = '<b>ちがうな、と思ったら</b><form><input type="text" maxlength="60" enterkeyhint="go" aria-label="キーワード" placeholder="キーワード 例: ハム"><button type="submit">再鑑識<small>1枚使う</small></button></form><p>キーワードは手がかりにするだけよ。写真と合わない時は、合わないって正直に言うのよ。</p>';
+    const inp = d.querySelector("input"); if (word) inp.value = word;
+    d.querySelector("form").onsubmit = (e) => { e.preventDefault(); if (kanBusy) return; inp.blur(); kanRun(img, "auto", { keyword: inp.value.trim(), prev: prev || "前の答え" }); };
+    $("kanRes").appendChild(d);
+  }
+  async function kanRun(img, mode = kanMode, again = null) {   // VER 10.9: 同じ写真でもう一度見てもらえるように分けた
     if (kanBusy) return;
     kanBusy = true; kanLast = img; kanZ = null; kanAgain = null; $("kanLock").hidden = true; $("kanRes").innerHTML = "";
+    if (mode === "auto") [...$("kanMode").children].forEach((x) => x.classList.remove("on"));   // 見方はAIが決める
     $("kanImg").src = img; $("kanEv").classList.add("on", "busy");
     const slow = mode === "doc" || mode === "auto" ? setTimeout(() => { $("kanRes").innerHTML = "<p>読んでいるのよ。字の多い書類は1分くらいかかるから、このまま待っててね。</p>"; }, 6000) : 0;
     let j;
     try {
       const r = await fetch(PHOTO_URL, { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ key: TOPIC, mode, image: img, hint: $("kanHint").value.trim() }) });
+        body: JSON.stringify({ key: TOPIC, ...(again || {}), mode, image: img, hint: $("kanHint").value.trim() }) });
       j = await r.json().catch(() => ({ ok: false, reason: "うまく受け取れなかったのよ(" + r.status + ")" }));
     } catch { j = { ok: false, reason: "頭脳サーバーにつながらなかったのよ。少し待ってもう一度ためしてね。" }; }
     clearTimeout(slow); $("kanEv").classList.remove("busy"); kanBusy = false;
-    if (!j.ok) { $("kanRes").innerHTML = '<p class="err">' + esc(j.reason === "key" ? "合言葉がちがうみたい。入れ直してね。" : (j.reason || "うまくいかなかったのよ。")) + "</p>"; if (mode === "auto") kanWait(img); return; }   // 失敗しても「鑑識開始」をもう一度押せる
+    if (!j.ok) { $("kanRes").innerHTML = '<p class="err">' + esc(j.reason === "key" ? "合言葉がちがうみたい。入れ直してね。" : (j.reason || "うまくいかなかったのよ。")) + "</p>"; if (again) kanFix(img, again.prev, null, again.keyword); else if (mode === "auto") kanWait(img); return; }   // 失敗しても、もう一度押せる
     if (mode === "auto") { kanAgain = img; if (/^(doc|metal|patrol)$/.test(j.mode)) kanMode = j.mode; }
     kanShow(j);
-    if (mode === "auto") $("kanRes").insertAdjacentHTML("beforeend", '<p style="font-size:13px;color:#9ab;margin:8px 0 0">見方がちがう時は、上の「書類を読む」「金属を見分ける」「安全パトロール」を押すと、同じ写真をもう一度見るのよ(1枚使う)。</p>');
+    const rc = j.recheck;
+    if (rc && rc.keyword) $("kanRes").insertAdjacentHTML("afterbegin", '<p class="krc' + (rc.fit === "合う" ? " ok" : "") + '">手がかり「' + esc(rc.keyword) + "」は、" +
+      (rc.fit === "合う" ? "写真と合うのよ。" : rc.fit === "合わない" ? "写真とは合わなかったのよ。写真のとおりに答えるね。" : "写真だけでは、合うかわからなかったのよ。") + (rc.why ? "<br><small>" + esc(rc.why) + "</small>" : "") + "</p>");
+    kanFix(img, kanName(j), j.left);
+    if (again && $("kanLock").hidden) $("kanRes").scrollIntoView({ block: "start" });
   }
   $("kanCam").onchange = (e) => { kanGo(e.target.files[0]); e.target.value = ""; };
   $("kanPick").onchange = (e) => { kanGo(e.target.files[0]); e.target.value = ""; };
