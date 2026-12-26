@@ -126,6 +126,8 @@
   #kan .kfix button small { display: block; font-size: 11px; font-weight: 400; color: #ffe0a8; }
   #kan .kfix p { margin: 8px 0 0; font-size: 12.5px; color: #b9c6d8; }
   #kan .krc { margin: 0 0 10px; padding: 8px 10px; font-size: 14px; border-left: 4px solid #ffb84d; background: rgba(255,184,77,.12); color: #ffe0a8; }
+  #kan .kchie { margin: 10px 0; padding: 10px 12px; border: 1px solid rgba(255,214,120,.55); background: linear-gradient(135deg, rgba(255,214,120,.14), rgba(255,214,120,.03)); color: #ffe9b8; }
+  #kan .kchie small { color: #ffd678; letter-spacing: .06em; } #kan .kchie p { margin: 6px 0 0; font-size: 14px; }
   #kan .krc.ok { border-color: #5dffc4; background: rgba(40,255,180,.1); color: #a6ffe0; }
   #kan .kres .kok { margin: 0 0 6px; color: #ecd9a8; font-size: 14px; }
   /* VER 12.8: 考察(見て分かったこと)を答えの主役に */
@@ -933,6 +935,7 @@
       <h2 id="rxTitle"></h2>
       <div class="say" id="rxSay"></div>
       <div class="more" id="rxMore" hidden><button type="button" data-q="次">次へ ▶</button><button type="button" class="sub" data-q="もう一回">もう一回</button><button type="button" class="sub" data-q="やめて">やめる</button></div>
+      <div class="more" id="rxDeshi" hidden></div>
       <dl id="rxData"></dl>
       <div class="viz" id="rxViz" hidden></div>
       <div class="bar" id="rxBar"></div>
@@ -1012,6 +1015,8 @@
       <button type="button" data-q="声かけの予定は？"><small class="oen">CALL ▸ LIST</small><b>声かけの予定</b><i>頼んである知らせの一覧</i></button>
       <button type="button" data-fill="メモして、|続けて書いて「聞く」 例: メモして、見積もりを出す"><small class="oen">MEMO ▸ ADD</small><b>メモする</b><i>やることを書きとめる</i></button>
       <button type="button" data-q="メモ教えて"><small class="oen">MEMO</small><b>メモを見る</b><i>書きとめたやることの一覧</i></button>
+      <button type="button" data-q="弟子入りして"><small class="oen">APPRENTICE</small><b>弟子入り</b><i>スタックから1問ずつ質問。教わったコツを声と鑑識で使う</i></button>
+      <button type="button" data-q="教わった知恵"><small class="oen">WISDOM</small><b>教わった知恵</b><i>弟子入りで教わった、見分け方やコツの一覧</i></button>
       <button type="button" data-q="覚えたこと教えて"><small class="oen">LEARNED</small><b>覚えたこと</b><i>教えてもらって覚えた答え</i></button>
       <button type="button" data-q="今日の成果"><small class="oen">STATS</small><b>今日の成果</b><i>今日・今月に答えた回数と実績</i></button>
       <button type="button" data-q="答えられなかった質問"><small class="oen">MISSED</small><b>答えられなかった質問</b><i>まだ答えられない質問。教えると覚える</i></button>
@@ -1022,7 +1027,7 @@
       <button type="button" data-kan="metal"><small class="oen">METAL ▸ ID</small><b>金属を見分ける</b><i>銅・アルミ・真鍮などの候補</i></button>
       <button type="button" data-kan="patrol"><small class="oen">SAFETY</small><b>安全パトロール</b><i>現場の写真から危ないところを探す</i></button>
     </div></section>
-    <p class="ofoot">FUNCTIONS: 33 ▸ 押すと決まった言葉をスタックに送るだけ。</p>
+    <p class="ofoot">FUNCTIONS: 35 ▸ 押すと決まった言葉をスタックに送るだけ。</p>
     <button class="oclose" id="opsX2" type="button"><small class="oen">CLOSE</small>閉じる</button>
   </div>
 </div>
@@ -1167,7 +1172,7 @@
 
 <script>
 /* ---- 版の自動更新: 新しい版が出ていたら自分で読み直す ---- */
-const PAGE_VER = "13.0";
+const PAGE_VER = "13.1";
 (() => {
   const v = document.getElementById("ver"); if (v) v.textContent = PAGE_VER;
   let busy = false;
@@ -1323,7 +1328,7 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
       }
       if (hits.some((a) => a.only)) hits = hits.filter((a) => a.only).slice(0, 1);  // VER 7.1: 単価の質問は単価管理だけ(取引先情報ではない)。VER 7.3: マニフェストも台帳だけ
       hits = hits.slice(0, 2);
-      if (/^(自己紹介して|会社案内して|案内して|次|もう一回|やめて)$/.test(q) || /続きは「次」って言ってね|会社案内|人事ファイル/.test(msg.text || "")) hits = [];  // VER 8.7: 自己紹介・会社案内の答えには開くボタンを出さない(見せる用)
+      if (/^(自己紹介して|会社案内して|案内して|次|もう一回|やめて)$/.test(q) || /続きは「次」って言ってね|会社案内|人事ファイル|師匠|これで覚えていい？|もう1つだけ。/.test(msg.text || "")) hits = [];  // VER 8.7: 自己紹介・会社案内の答えには開くボタンを出さない(見せる用)
     } else if (msg.map) {
       hits = APP_LINKS.filter((a) => a.url === CLIENTS_URL);
     }
@@ -1348,6 +1353,7 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     const dl = $("rxData"); dl.innerHTML = dataRows(msg.data); dl.hidden = !dl.innerHTML;
     renderViz(msg);
     const say = $("rxSay"); say.classList.remove("done"); say.textContent = "";
+    deshiChips(msg.text || "");
     $("rxMore").hidden = !/続きは「次」って言ってね。?\s*$/.test(msg.text || "");   // VER 8.7: 会社案内の途中なら「次へ」ボタン
     // VER 7.5: 画面が開く時と、スタックの答えが届いた時はブラウン管テレビの電源ON演出
     const wasOpen = rx.classList.contains("show") && !rx.classList.contains("crt-off");
@@ -2285,6 +2291,14 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     if (mins < 30) return `。最後につながったのは ${t}`;
     return `。本体が最後につながったのは ${t}。ネットから外れているかも。会社ならPCのホットスポット(またはiPhoneのインターネット共有)を確かめてね`;
   }
+  /* VER 13.1: 弟子入り。次に何を押せばいいかを、答えの下に出す */
+  function deshiChips(t) {
+    const set = /これで覚えていい？/.test(t) ? [["うん", "うん、覚えて"], ["違う", "違う"], ["終わり", "終わり"]]
+      : /もう1つ聞いてもいいなら「次」/.test(t) ? [["次", "次の質問 ▶"], ["教わった知恵", "知恵を見る"], ["終わり", "終わり"]]
+      : /弟子入りするよ、師匠|もう1つだけ。|次の質問ね。|とばすね。|覚えないね。|もう一回教えて。$/.test(t) ? [["", "文字で答える"], ["わからない", "わからない"], ["終わり", "終わり"]] : [];
+    $("rxDeshi").innerHTML = set.map(([q, l], i) => '<button type="button"' + (i ? ' class="sub"' : "") + ' data-q="' + q + '">' + l + "</button>").join("");
+    $("rxDeshi").hidden = !set.length;
+  }
   async function talk(raw) {
     const text = (raw || "").trim();
     if (!text || talking) return;
@@ -2464,6 +2478,7 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
       h += '<div id="zCands">' + cs.map((c, i) =>
         '<button type="button" class="zc' + (i === 0 ? " on" : "") + '" data-i="' + i + '"><span class="lv ' + (KAN_LV[c.sure] || "mid") + '">' + esc(c.sure || "?") + "</span><div><b>" + esc(c.name) + "</b>" +
         (c.in_zukan === false ? '<span class="nz">図鑑にない名前</span>' : "") + "<br><small>" + esc(c.why || "") + (c.check ? "<br>確かめ方: " + esc(c.check) : "") + "</small></div></button>").join("") + "</div>";
+      if (Array.isArray(j.chie) && j.chie.length) h += '<div class="kchie"><small>MASTER\'S EYE ▸ 師匠の知恵で見たよ</small>' + j.chie.map((c) => "<p><b>" + esc(c.topic) + "</b> " + esc(c.chie) + "</p>").join("") + "</div>";   // VER 13.1: 弟子入りで教わった知恵
       if (r.tips) h += "<p><small>見分け方: " + esc(r.tips) + "</small></p>";
       h += '<div class="zrow mag"><button type="button" data-mag="付く">磁石に付く</button><button type="button" data-mag="付かない">磁石に付かない</button><button type="button" data-mag="少し付く">少し付く</button></div>' +
         '<p style="font-size:12px;color:#9ab;margin:4px 0 0">磁石で確かめたら押してね。その結果でもう一度見てもらうのよ(1枚使う)。</p>';
@@ -2748,10 +2763,11 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
   window.kanTest = (j) => { $("kan").hidden = false; kanShow(j); };
 
   $("wakeBtn").onclick = () => talk("起きて");   // VER 10.1: 顔タップの代わり。本体が起きて「なあに？たとえば…」と言い、45秒は名前なしで話せる(AIなし)
+  $("rxDeshi").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; $("rxDeshi").hidden = true; if (b.dataset.q) talk(b.dataset.q); else { if ($("talkPanel").hidden) $("kbBtn").click(); $("talkIn").placeholder = "師匠の答えを入れて「聞く」"; } };
   $("rxMore").onclick = (e) => { const b = e.target.closest("button[data-q]"); if (b) { $("rxMore").hidden = true; talk(b.dataset.q); } };
   /* VER 10.0: 「こう聞いてね」の例。開くたびに4つ入れかわる */
   const TRY_QS = ["今日のトラックは？", "今日のISOは？", "声をかけたい取引先は？", "トラックの車検は？", "今日の成果", "何ができるの？",
-    "抜けチェック", "ISOで今なにが足りない？", "今週の機械作業は？", "A班の休みは？", "今日の天気は？", "アプリの仕組みを紹介して", "覚えたこと教えて", "メモ教えて", "審査までの予定", "案内の記録"];
+    "抜けチェック", "ISOで今なにが足りない？", "今週の機械作業は？", "A班の休みは？", "今日の天気は？", "アプリの仕組みを紹介して", "覚えたこと教えて", "弟子入りして", "教わった知恵", "メモ教えて", "審査までの予定", "案内の記録"];
   function renderTry() {
     const row = $("tryRow"); if (!row) return;
     const pool = TRY_QS.slice(); const pick = [];
