@@ -109,13 +109,13 @@
   /* VER 12.5: 完全一致。答えはすぐ下に出ていて、演出は約1秒(待たせない)。終わると印だけ残る */
   #kan .kev .lock { position: absolute; inset: 0; pointer-events: none; display: flex; align-items: flex-end; justify-content: center; }
   #kan .kev .lock[hidden] { display: none; }
-  #kan .kev .lock i { position: absolute; width: 34px; height: 34px; border: 3px solid #5dffc4; filter: drop-shadow(0 0 6px #1fe0a0); animation: kanLockIn .4s cubic-bezier(.2,.9,.3,1) both; }
+  #kan .kev .lock i { position: absolute; width: 34px; height: 34px; border: 1px solid #ecd9a8; animation: kanLockIn .4s cubic-bezier(.2,.9,.3,1) both; }
   #kan .kev .lock i:nth-child(1) { left: 10px; top: 10px; border-right: 0; border-bottom: 0; --x: -40px; --y: -40px; } #kan .kev .lock i:nth-child(2) { right: 10px; top: 10px; border-left: 0; border-bottom: 0; --x: 40px; --y: -40px; }
   #kan .kev .lock i:nth-child(3) { left: 10px; bottom: 10px; border-right: 0; border-top: 0; --x: -40px; --y: 40px; } #kan .kev .lock i:nth-child(4) { right: 10px; bottom: 10px; border-left: 0; border-top: 0; --x: 40px; --y: 40px; }
-  #kan .kev .lock u { position: absolute; inset: 0; background: #b9ffe6; opacity: 0; animation: kanLockFlash .45s .4s ease-out both; }
-  #kan .kev .lock div { margin: 0 12px 18px; padding: 8px 20px 9px; text-align: center; background: rgba(0,26,20,.86); border: 2px solid #5dffc4; box-shadow: 0 0 26px rgba(40,255,180,.6); animation: kanLockStamp .4s .45s cubic-bezier(.2,1.5,.4,1) both; }
-  #kan .kev .lock small { display: block; font: 400 10px var(--mono); letter-spacing: .28em; color: #8dffd6; }
-  #kan .kev .lock b { display: block; font: 700 clamp(17px, 5.2vw, 22px)/1.35 var(--jp); letter-spacing: .03em; color: #fff; text-shadow: 0 0 12px #1fe0a0; overflow-wrap: anywhere; }
+  #kan .kev .lock u { position: absolute; inset: 0; background: #f4e6c2; opacity: 0; animation: kanLockFlash .45s .4s ease-out both; }
+  #kan .kev .lock div { margin: 0 12px 18px; padding: 8px 20px 9px; text-align: center; background: rgba(5,9,16,.82); border: 1px solid rgba(236,217,168,.75); animation: kanLockStamp .4s .45s cubic-bezier(.2,1.5,.4,1) both; }
+  #kan .kev .lock small { display: block; font: 400 10px var(--mono); letter-spacing: .28em; color: #ecd9a8; }
+  #kan .kev .lock b { display: block; font: 700 clamp(17px, 5.2vw, 22px)/1.35 var(--jp); letter-spacing: .03em; color: #fff;  overflow-wrap: anywhere; }
   #kan .kev .lock b span { display: inline-block; }
   /* VER 12.6: 再鑑識 */
   #kan .kfix { margin-top: 14px; padding: 12px; border: 1px solid rgba(255,184,77,.6); background: rgba(40,24,0,.35); }
@@ -127,14 +127,21 @@
   #kan .kfix p { margin: 8px 0 0; font-size: 12.5px; color: #b9c6d8; }
   #kan .krc { margin: 0 0 10px; padding: 8px 10px; font-size: 14px; border-left: 4px solid #ffb84d; background: rgba(255,184,77,.12); color: #ffe0a8; }
   #kan .krc.ok { border-color: #5dffc4; background: rgba(40,255,180,.1); color: #a6ffe0; }
-  #kan .kres .kok { margin: 0 0 6px; color: #7dffd0; font-size: 14px; }
+  #kan .kres .kok { margin: 0 0 6px; color: #ecd9a8; font-size: 14px; }
+  /* VER 12.8: 考察(見て分かったこと)を答えの主役に */
+  #kan .kres .ksk { list-style: none; counter-reset: k; margin: 12px 0; padding: 10px 12px 4px; border-left: 2px solid #ecd9a8; background: rgba(236,217,168,.06); }
+  #kan .kres .ksk::before { content: "考察"; display: block; margin-bottom: 6px; font-size: 13px; font-weight: 700; letter-spacing: .2em; color: #ecd9a8; }
+  #kan .kres .ksk li { counter-increment: k; position: relative; padding: 0 0 8px 30px; line-height: 1.6; }
+  #kan .kres .ksk li::before { content: counter(k, decimal-leading-zero); position: absolute; left: 0; top: .25em; font: 12px var(--mono); color: #ecd9a8; }
   @keyframes kanLockIn { from { opacity: 0; transform: translate(var(--x), var(--y)); } }
-  @keyframes kanLockFlash { 0% { opacity: .75; } 100% { opacity: 0; } }
-  @keyframes kanLockStamp { from { opacity: 0; transform: scale(2.1); } }
-  /* VER 12.7: 完全一致の大きな演出(画面いっぱい・押すとすぐ終わる) */
-  #kanMax { position: fixed; inset: 0; z-index: 90; background: #000a08; cursor: pointer; transition: opacity .3s ease; touch-action: manipulation; }
+  @keyframes kanLockFlash { 0% { opacity: .3; } 100% { opacity: 0; } }
+  @keyframes kanLockStamp { from { opacity: 0; transform: translateY(10px); } }
+  /* VER 12.8: 「完全一致」の4文字だけの明朝体(Noto Serif JP、SIL Open Font License 1.1) */
+  @font-face { font-family: "KanSerif"; font-weight: 600; src: url(data:font/woff2;base64,d09GMgABAAAAAAXEABIAAAAACigAAAVjAAIAxQAAAAAAAAAAAAAAAAAAAAAAAAAAGYFkGyAcQgZgP1NUQVQqAEwRCAqHQIYmATYCJAMMCwwABCAFhCgHIAwHFyQYDBtOCECO06U2YPLS5cPjtv9ztxFulI09K3uKFYBgzRfRyfvRCQ/fzvct8NBLIKi7Es54pgNauhtt+PuZLtKiMZN0Rm+RZV00KsCBjgaSeYUfJ3R2gOcHKmebrD1lEAEi3XwXfUsQECjQCwC6MJDmFZQJCGjjhvcjqQ839CFpdA6aETA7BzsRsDpHDiKJFABAgYEnPyG2QgoAoMFAATtai0FbD5iIpssxGrHOxcAJY+42drXlH2nWG8Th4sBgRnVR4giefJjwpcjcgtTK+alAMOBjBwEW7jyRfNVyMABgBQMSiwEWGbLqQUYho5BRyKhpUf5wbGLot6gGSABq/hsFKO0mbYiJOIBiLOiQAwoKa2Uhsgqm/UoPWecCM4V4AiCAH/yt1/GkICCQgwBwQAC4o8b0mEYSAoACAQBil7sRoADQtg7a5/cYJAFYyEGBqkD1aF447VerFUA/OR6H1+8cM1kDAo4QELu8GgDZHRMAy3IBEu/Y1UsMAFBWDk7BiQuMB8cyMrVa6a3gZOyaRaX49IRp+y5dCl65k9V4qpuVumm79p1zXMmqBIA6B1Mj9gHUpenhKHbC1ZfMEJyeWIRj61bu9Lv0SrjYYefZg9rXwWZ1ELxGFzl3KfioqldD1V1HVX5gu7hXtDlo723X9UcC99ywDLC1E9y7Hj70c9pw4oSe2/oyPNxyTsdNnQpq6iqOW7DAec0a8dzixdXtWoepZ1+y7Pzbh0l7weAMKhoRAFZdLhYltHEHIbFbLJa6e6+Obdx7MmT98eshpjMWi87x5UthrV9bR9z1dL9ioTqHkxfdX6fqdVwZ1qYtahHsRlHgdNP2JflXjaM02LPiK14rVYye+hBPz5+Pz0bG4/puhnOU18V/k/JQmUK/zXQeP8XyJKUUVbn1P+cvOGHU1/r39JIRwcUDI2f2L2su8ur/Yvqw4dOFqU4bg7RFXRHtNcPzJiSeUgluQkxZ0CJRnIuI+V1SLipP6jeRWvOGq/vjs6D9NJFa79Brl9wvaU7MZm3+95nc7V6pdspijD55Q53dZ2YmpLZ0afPWunHGjmYD/aM6QOhfPSPf75c0c7NdX1hbdc3sXL3rpo6QYR1JvQ4jP0xrl9tL7RQWl3aPsK1LZyX0OeTtV1BTdddVDjY6TuiNVDn6wP8tjs9H5Ql7KPuCvSY9EhWfh4w79N1M590b907hbL71yW9x8Lo6pixRn9x8xPmots1RvzTvWUHUL8qJtVkeR8bVOWWuXON81dtoF57n8aBycfQIh+hczVjpWrZKqqrZGDvAL/f5/qZtT+apjnVzxzUGB0tOLTXlz7xb9Lftkjc+A6qRGc8Gjx1YPCF2wozqrS8q/zk5bCEf7IaAPfZ1deFd19RV4QfoBX8nFCHrd/8uUzsBADAWAUDh1mrL1IF2ddpvcpr+EgA+vrNlAAA+/nL4e//a//MVJ8rUAKSgAAAEYKb8/zHAndXj/iuZAQLeTegvoRfMHc+3FyXkGYJoOvghpKhAgzA2ABoA8Sio0MBTEh8YuSokxFwZQqAgl79qB03cR5BuwXgxokRLFE5AQo/Dy6Yn6mLAC2Iy0khDUkSKNIZSETqtAFLtJhoQKfiVNQx6jNKv03ACE7MReAVEg0bi1RIZjTTmoRrw0PuZdTMYNIKBHm+UQXoGw/FGMlnvqlWsDK/SUBuKPVkWAx5mq/cvjGAmzli0CDmfJzBlNtYT6TR62Mw7iXXp18XGMFei1Wszx7JVI7AKTzF+KceIyyHW6DDScCYwmUTDR+Bn0SGH2f9P1TIYYJZD1E+PBgDAekoMvnaWWGddzCIQDciv/yt+UKbV778a9QDJgXTAi6x+AAAA) format("woff2"); }
+  /* VER 12.7〜12.8: 完全一致の演出(画面いっぱい・押すとすぐ終わる) */
+  #kanMax { position: fixed; inset: 0; z-index: 90; background: #04070d; cursor: pointer; transition: opacity .3s ease; touch-action: manipulation; }
   #kanMax canvas { display: block; width: 100%; height: 100%; }
-  #kanMax span { position: absolute; right: 16px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); font: 12px var(--mono); letter-spacing: .16em; color: #8dffd6; padding: 4px 8px; background: rgba(0,16,12,.8); }
+  #kanMax span { position: absolute; right: 16px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); font: 12px var(--mono); letter-spacing: .16em; color: rgba(240,222,180,.7); }
   @media (prefers-reduced-motion: reduce) { #kan .kev .lock * { animation: none !important; } }
   @keyframes kanStartGlow { 50% { box-shadow: 0 0 22px rgba(255,184,77,.75); } }
   @media (prefers-reduced-motion: reduce) { #kan .kstart { animation: none; } }
@@ -1142,7 +1149,7 @@
 
 <script>
 /* ---- 版の自動更新: 新しい版が出ていたら自分で読み直す ---- */
-const PAGE_VER = "12.7";
+const PAGE_VER = "12.8";
 (() => {
   const v = document.getElementById("ver"); if (v) v.textContent = PAGE_VER;
   let busy = false;
@@ -2374,9 +2381,9 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
       }
     } else if (j.mode === "other") {   // VER 12.4: 書類・金属・現場のどれでもない写真
       const ls = (x) => (Array.isArray(x) ? x : []).filter((v) => String(v || "").trim());
-      h = "<h4>IDENTIFY ▸ 写っている物</h4><p style=\"font-size:19px;font-weight:700;margin:0 0 4px\">" + esc(r.name || "よくわからない物") + "</p>" + (r.match ? '<p class="kok">✓ ラベルの文字「' + esc(r.match) + "」と見た目が、両方そろったのよ。</p>" + kanMatchBox(r.match) : "") + (r.what ? "<p>" + esc(r.what) + "</p>" : "") +
-        (ls(r.points).length ? "<ul style=\"margin:6px 0;padding-left:1.4em\">" + ls(r.points).map((v) => "<li>" + esc(v) + "</li>").join("") + "</ul>" : "") +
-        (ls(r.texts).length ? "<table><tr><td>読めた文字</td><td>" + ls(r.texts).map(esc).join("<br>") + "</td></tr></table>" : "");
+      h = "<h4>IDENTIFY ▸ 写っている物</h4><p style=\"font-size:19px;font-weight:700;margin:0 0 4px\">" + esc(r.name || "よくわからない物") + "</p>" + (r.match ? '<p class="kok">✓ ラベルの文字「' + esc(r.match) + "」と見た目が、両方そろったのよ。</p>" : "") + (r.what ? "<p>" + esc(r.what) + "</p>" : "") +
+        (ls(r.points).length ? '<ul class="ksk">' + ls(r.points).map((v) => "<li>" + esc(v) + "</li>").join("") + "</ul>" : "") +
+        (ls(r.texts).length ? "<table><tr><td>読めた文字</td><td>" + ls(r.texts).map(esc).join("<br>") + "</td></tr></table>" : "") + (r.match ? kanMatchBox(r.match) : "");
     } else {
       h = "<h4>PATROL ▸ 気づき</h4>" + ((r.notes || []).map((n) =>
         '<div class="cand"><span class="lv ' + (KAN_LV[n.level] || "care") + '">' + esc(n.level || "") + "</span><div><b style=\"font-size:16px\">" + esc(n.what) + "</b><br><small>" + esc(n.where || "") + "</small></div></div>").join("") || "<p>気づきは見つからなかったのよ。</p>");
@@ -2386,7 +2393,7 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     if (j.mode === "other" && r.match) {   // VER 12.5: ラベルの文字と見た目が両方合った時だけ(決めるのはサーバー)
       $("kanLock").innerHTML = "<i></i><i></i><i></i><i></i><u></u><div><small>MATCH ▸ CONFIRMED</small><b>「" + esc(r.match) + "」<span>と完全一致</span></b></div>";
       $("kanLock").hidden = false; $("kanEv").scrollIntoView({ block: "start" });
-      kanWire(); kanMax(r.match);
+      kanWire(); kanMax(r.match, r.points);
     } else if ($("kanRes").querySelector(".ktb") || j.mode === "other") $("kanRes").scrollIntoView({ block: "start" });   // 表は長いので、答えのところまで送る
     if (j.mode === "metal") kanWire();
   }
@@ -2397,69 +2404,70 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     '<label for="zHow">確かめ方(直してOK)</label><input id="zHow" type="text" maxlength="200" value="' + esc("ラベルの文字「" + name + "」と見た目が一致") + '">' +
     '<div class="zrow"><button type="button" class="zsave" id="zYes">保存する</button><button type="button" id="zNo">保存しない</button></div>' +
     '<div class="zmsg" id="zMsg">決めるのは人よ。図鑑では「確認待ち」で入るのよ。</div></div>';
-  /* VER 12.7: 完全一致の大きな演出。約3.6秒、画面かキーを押すとすぐ終わる。答えは下にもう出ている */
-  function kanMax(name) {
-    const END = 3600, HIT = 1350, FONT = getComputedStyle(document.documentElement).getPropertyValue("--jp") || "sans-serif";
+  /* VER 12.8: 完全一致の演出(川村さん「もっとオシャレに」)。写真の上に考察が1つずつ出て、静かに「完全一致」へ。約4.8秒、画面かキーを押すとすぐ終わる。答えは下にもう出ている */
+  function kanMax(name, points) {
+    const JP = getComputedStyle(document.documentElement).getPropertyValue("--jp") || "sans-serif", SERIF = '"KanSerif", "Hiragino Mincho ProN", "Yu Mincho", serif';
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;   // 動きを減らす設定の時は、止まった絵だけ
     const box = document.createElement("div"), cv = document.createElement("canvas"), tip = document.createElement("span");
     box.id = "kanMax"; box.setAttribute("aria-hidden", "true"); tip.textContent = "TAP TO SKIP"; box.append(cv, tip); document.body.append(box);
-    const g = cv.getContext("2d"), W = innerWidth, H = innerHeight, D = Math.min(2, devicePixelRatio || 1), cx = W / 2, cy = H * .36, U = Math.min(W, H * .62);
+    const g = cv.getContext("2d"), W = innerWidth, H = innerHeight, D = Math.min(2, devicePixelRatio || 1), cx = W / 2, cy = H * .47;
     cv.width = W * D; cv.height = H * D; g.scale(D, D);
+    const GOLD = "#ecd9a8", M = Math.max(24, W / 2 - 330), CW = W - 2 * M;   // M: 左右のあき
+    const cl = (x) => Math.max(0, Math.min(1, x)), ez = (x) => 1 - Math.pow(1 - cl(x), 4), io = (x) => { x = cl(x); return x * x * (3 - 2 * x); };
     const rnd = (i) => { const x = Math.sin(i * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); };
-    const cl = (x) => Math.max(0, Math.min(1, x)), out = (x) => 1 - Math.pow(1 - cl(x), 3);
-    const letters = [...String(name)], KEY = "0123456789ABCDEFﾊｸﾆﾎﾍﾄﾁﾘﾇﾙ", big = [..."完全一致"];
-    const fit = (txt, size, max, w) => { g.font = w + " " + size + "px " + FONT; const m = g.measureText(txt).width; if (m > max) { size *= max / m; g.font = w + " " + size + "px " + FONT; } return size; };
-    const glow = (txt, x, y, fill, halo, lw) => { g.lineJoin = "round"; g.strokeStyle = halo; g.lineWidth = lw; g.strokeText(txt, x, y); g.fillStyle = fill; g.fillText(txt, x, y); };
-    const im = $("kanImg"), iw = im.naturalWidth || 1, ih = im.naturalHeight || 1, R = U * .3, k = Math.max(2 * R / iw, 2 * R / ih);
+    const im = $("kanImg"), iw = im.naturalWidth || 1, ih = im.naturalHeight || 1, k = Math.max(W / iw, H / ih);
+    const soft = document.createElement("canvas"); soft.width = 28; soft.height = Math.max(1, Math.round(28 * H / W));   // ぼかした写真(iPhoneはcanvasのぼかしが使えないので、小さくして広げる)
+    try { const z = 28 / W; soft.getContext("2d").drawImage(im, 14 - iw * k * z / 2, soft.height / 2 - ih * k * z / 2, iw * k * z, ih * k * z); } catch {}
+    const PF = "500 16px " + JP;
+    const wrap = (txt, max) => { g.font = PF; const out = [""]; for (const c of [...txt]) { if (g.measureText(out[out.length - 1] + c).width > max) { if (out.length === 2) { out[1] = out[1].slice(0, -1) + "…"; break; } out.push(""); } out[out.length - 1] += c; }
+      if (out.length === 2 && [...out[1]].length < 4) { const c = [...out[0]]; out[1] = c.splice(-5).join("") + out[1]; out[0] = c.join(""); }   // 1文字だけ次の行に残さない
+      return out; };
+    const notes = (Array.isArray(points) ? points : []).map((v) => String(v || "").trim()).filter(Boolean).slice(0, 4).map((v) => wrap(v, CW - 40));
+    const STEP = 430, HIT = 700 + notes.length * STEP + 350, END = HIT + 2400;   // 考察の数だけ長くなる(4つで約5.2秒)
+    const rows = notes.reduce((a, n) => a + n.length * 24 + 16, 0), nameTxt = String(name);
+    function text(t, x, y, a, dy) { g.globalAlpha = a; g.fillText(t, x, y + dy); }
     function draw(t) {
-      const hit = t - HIT, on = hit >= 0;
-      g.globalAlpha = 1; g.fillStyle = "#000a08"; g.fillRect(0, 0, W, H); g.save();
-      if (on && hit < 520) { const a = 16 * (1 - hit / 520); g.translate(Math.sin(hit * .11) * a, Math.cos(hit * .13) * a); }   // 衝撃で揺れる
-      // 数字の嵐
-      const fs = 15, cols = Math.ceil(W / 20); g.font = fs + "px monospace"; g.textAlign = "center"; g.textBaseline = "middle";
-      const fall = Math.min(t, HIT) * .9 + Math.max(0, hit) * .08;
-      for (let c = 0; c < cols; c++) { const y0 = (rnd(c) * H * 1.6 + fall * (.6 + rnd(c + 50))) % (H * 1.5);
-        for (let j = 0; j < 14; j++) { const y = y0 - j * fs; if (y < -fs || y > H + fs) continue;
-          g.globalAlpha = (1 - j / 14) * (on ? .22 : .7); g.fillStyle = j ? "#1fe0a0" : "#e6fff6"; g.fillText(KEY[Math.floor(rnd(c * 31 + j + Math.floor(t / 70)) * KEY.length)], c * 20 + 10, y); } }
-      // 放射の光
-      if (on) { g.save(); g.translate(cx, cy); g.rotate(hit * .00025); const a = .3 * (1 - .45 * cl(hit / 1500)), L = Math.hypot(W, H); g.fillStyle = "#1fe0a0";
-        for (let i = 0; i < 18; i++) { g.globalAlpha = a * (.4 + .6 * rnd(i)); const q = i * Math.PI / 9, w = .05 + .06 * rnd(i + 9); g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(q - w) * L, Math.sin(q - w) * L); g.lineTo(Math.cos(q + w) * L, Math.sin(q + w) * L); g.fill(); } g.restore(); }
-      // 衝撃波
-      if (on) for (let i = 0; i < 3; i++) { const q = cl((hit - i * 130) / 800); if (q <= 0 || q >= 1) continue; g.globalAlpha = 1 - q; g.strokeStyle = "#b9ffe6"; g.lineWidth = 2 + 16 * (1 - q); g.beginPath(); g.arc(cx, cy, R + out(q) * Math.max(W, H) * .8, 0, 7); g.stroke(); }
-      // 写真(丸い照準の中)
-      const pop = on ? 1 + .16 * Math.exp(-hit / 140) : .72 + .28 * out(t / 500);
-      g.save(); g.translate(cx, cy); g.scale(pop, pop); g.globalAlpha = cl(t / 200);
-      g.save(); g.beginPath(); g.arc(0, 0, R, 0, 7); g.clip(); g.fillStyle = "#02101f"; g.fillRect(-R, -R, 2 * R, 2 * R); try { g.drawImage(im, -iw * k / 2, -ih * k / 2, iw * k, ih * k); } catch {}
-      if (!on) { const y = -R + 2 * R * ((t / 450) % 1); g.fillStyle = "rgba(93,255,196,.28)"; g.fillRect(-R, -R, 2 * R, y + R); g.fillStyle = "#d8fff0"; g.fillRect(-R, y - 2, 2 * R, 4); } g.restore();
-      const near = on ? 1 : out(t / HIT);
-      for (let i = 0; i < 3; i++) { const rr = R * (1.07 + i * .13) + (1 - near) * U * (.5 + i * .35), sp = (i % 2 ? -1 : 1) * (on ? hit * .0004 : (t - HIT) * .005);
-        g.strokeStyle = i === 1 ? "#e6fff6" : "#5dffc4"; g.lineWidth = i ? 3 : 6; g.setLineDash(i ? [rr * .5, rr * .2] : []); g.beginPath(); g.arc(0, 0, rr, sp, sp + 6.2832); g.stroke(); }
-      g.setLineDash([]); g.lineWidth = 5; g.strokeStyle = "#fff"; for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2, d = R * 1.18 + (1 - near) * U; g.save(); g.rotate(a); g.beginPath(); g.moveTo(d, -R * .16); g.lineTo(d + R * .16, 0); g.lineTo(d, R * .16); g.stroke(); g.restore(); }
-      g.restore();
-      // 飛び散る光のかけら
-      if (on && hit < 1500) for (let i = 0; i < 70; i++) { const a = rnd(i) * 6.283, q = out(hit / 1500), d = R + q * U * (.4 + 1.3 * rnd(i + 99)), x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d + q * q * 90, z = 3 + 7 * rnd(i + 7);
-        g.save(); g.translate(x, y); g.rotate(a + hit * .006); g.globalAlpha = 1 - hit / 1500; g.fillStyle = i % 4 ? "#5dffc4" : "#ffe58a"; g.fillRect(-z, -z / 3, z * 2, z * .66); g.restore(); }
-      // 証拠が2つそろうまで
-      const y1 = cy + R * 1.75;
-      if (!on) { [["ラベルの文字", 420], ["見た目", 850]].forEach(([w, at], i) => { const ok = t >= at; g.globalAlpha = cl(t / 250); fit("✓ ラベルの文字　一致", 24, W * .8, 700);
-          g.fillStyle = ok ? "#5dffc4" : "#6b8f86"; g.fillText(ok ? "✓ " + w + "　一致" : "… " + w + "　照合中", cx, y1 + i * 40); }); }
-      // 巨大な「完全一致」が1文字ずつ
-      const S = Math.min(W * .23, H * .17, 190), y2 = cy + R * 1.5 + S * .62;
-      big.forEach((ch, i) => { const q = (hit - 60 - i * 130) / 190; if (q <= 0) return; const z = 1 + 2.6 * (1 - out(q)); g.save(); g.translate(cx + (i - 1.5) * S * 1.02, y2); g.scale(z, z); g.globalAlpha = cl(q * 2);
-        g.font = "900 " + S + "px " + FONT; glow(ch, 0, 0, "rgba(0,0,0,0)", "rgba(31,224,160,.32)", S * .2); glow(ch, 0, 0, "#fff", "#0b7a57", S * .07); g.restore(); });
-      // 名前の帯(文字が流れて決まる)
-      const n = hit - 640; if (n > 0) { const q = out(n / 260), hh = S * .78, y3 = y2 + S * 1.08; g.globalAlpha = 1; g.fillStyle = "#5dffc4"; g.fillRect(cx - W / 2 * q, y3 - hh / 2, W * q, hh);
-        const word = letters.map((c, i) => n > 180 + i * 260 / letters.length ? c : KEY[Math.floor(rnd(i + Math.floor(n / 40)) * KEY.length)]).join(""); g.globalAlpha = q; fit(word, S * .46, W * .9, 900); g.fillStyle = "#00281d"; g.fillText(word, cx, y3 + 1);
-        g.font = "13px monospace"; g.fillStyle = "#b9ffe6"; g.fillText("PERFECT MATCH ▸ CONFIRMED", cx, y3 + hh / 2 + 22); }
-      g.restore();
-      if (on && hit < 380) { g.globalAlpha = .85 * (1 - hit / 380); g.fillStyle = "#d8fff0"; g.fillRect(0, 0, W, H); }   // 1回だけ光る
+      const h = t - HIT, turn = io((h + 250) / 800);   // turn: 考察の場面 → 完全一致の場面
+      g.globalAlpha = 1; g.fillStyle = "#04070d"; g.fillRect(0, 0, W, H);
+      // 写真。ゆっくり寄っていく
+      const z = 1.03 + .07 * cl(t / END), w = iw * k * z, hh = ih * k * z;
+      g.globalAlpha = io(t / 500) * (1 - turn); if (g.globalAlpha > 0) try { g.drawImage(im, cx - w / 2, H / 2 - hh / 2, w, hh); } catch {}
+      g.globalAlpha = turn * .8; g.imageSmoothingEnabled = true; g.drawImage(soft, -W * .04, -H * .04, W * 1.08, H * 1.08);
+      g.globalAlpha = 1; let q = g.createLinearGradient(0, 0, 0, H); q.addColorStop(0, "rgba(4,7,13,.62)"); q.addColorStop(.3, "rgba(4,7,13,.12)"); q.addColorStop(.5, "rgba(4,7,13,.45)"); q.addColorStop(.72, "rgba(4,7,13,.9)"); q.addColorStop(1, "rgba(4,7,13,.97)");
+      g.globalAlpha = 1 - turn; g.fillStyle = q; g.fillRect(0, 0, W, H); g.globalAlpha = turn * .5; g.fillStyle = "#04070d"; g.fillRect(0, 0, W, H);
+      g.textBaseline = "alphabetic"; g.textAlign = "left";
+      // 考察が下から1つずつ
+      if (turn < 1) {
+        const a0 = 1 - turn, sx = W * io((t - 150) / 1300); if (t > 150 && t < 1450) { const s = g.createLinearGradient(sx - 90, 0, sx, 0); s.addColorStop(0, "rgba(236,217,168,0)"); s.addColorStop(1, "rgba(236,217,168,.22)"); g.globalAlpha = a0; g.fillStyle = s; g.fillRect(sx - 90, 0, 90, H); g.fillStyle = "#fff6dd"; g.fillRect(sx, 0, 1, H); }
+        let y = H - 64 - rows; g.globalAlpha = a0; g.strokeStyle = GOLD; g.lineWidth = 1; g.beginPath(); g.moveTo(M, y - 14); g.lineTo(M + CW * ez((t - 250) / 900), y - 14); g.stroke();
+        g.fillStyle = GOLD; g.font = "600 13px " + JP; text("考 察", M, y - 26, a0 * io((t - 250) / 400), 0);
+        notes.forEach((ls, i) => { const e = ez((t - 600 - i * STEP) / 600), dy = 14 * (1 - e); g.fillStyle = GOLD; g.font = "12px monospace"; text("0" + (i + 1), M, y + 20, a0 * e, dy);
+          g.fillStyle = "#fff"; g.font = PF; ls.forEach((l, n) => text(l, M + 34, y + 20 + n * 24, a0 * e, dy)); y += ls.length * 24 + 16; });
+      }
+      // 完全一致
+      if (h > 0) {
+        for (let i = 0; i < 26; i++) { const e = cl(h / 900), y = (rnd(i) * H - h * (.008 + .02 * rnd(i + 40)) + H) % H; g.globalAlpha = e * (.15 + .5 * rnd(i + 80)) * (.6 + .4 * Math.sin(h / 400 + i)); g.fillStyle = GOLD; g.beginPath(); g.arc(rnd(i + 20) * W, y, .6 + 1.3 * rnd(i + 60), 0, 7); g.fill(); }
+        const fl = Math.sin(Math.PI * cl(h / 1100)), bl = g.createRadialGradient(cx, cy, 0, cx, cy, W * .7); bl.addColorStop(0, "rgba(255,214,130,.5)"); bl.addColorStop(1, "rgba(255,214,130,0)");   // 金色の光がふわっと広がる
+        g.globalAlpha = .45 * ez(h / 700) + .5 * fl; g.fillStyle = bl; g.fillRect(0, 0, W, H);
+        g.save(); g.translate(cx, cy); g.scale(1, .012); const ln = g.createRadialGradient(0, 0, 0, 0, 0, W * .75 * ez(h / 500)); ln.addColorStop(0, "#fff"); ln.addColorStop(.35, "rgba(255,226,160,.8)"); ln.addColorStop(1, "rgba(255,226,160,0)"); g.globalAlpha = fl; g.fillStyle = ln; g.fillRect(-W, -W, 2 * W, 2 * W); g.restore();   // 横に走る光
+        const S = Math.min(W * .185, H * .17, 150), gap = S * (1.42 - .22 * ez(h / 1800)), L = Math.min(W * .84, S * 5.2) / 2 * ez(h / 900);
+        g.globalAlpha = .9; g.strokeStyle = GOLD; g.lineWidth = 1; g.beginPath(); for (const y of [cy - S * .95, cy + S * .62]) { g.moveTo(cx - L, y); g.lineTo(cx + L, y); } g.stroke();
+        g.textAlign = "center"; g.font = "600 " + S + "px " + SERIF; const gl = g.createLinearGradient(0, cy - S * .7, 0, cy + S * .2); gl.addColorStop(0, "#fffdf6"); gl.addColorStop(.55, "#f3e3ba"); gl.addColorStop(1, "#cfae6b");
+        const px = cx - S * 3.2 + S * 6.4 * io((h - 950) / 900);   // 文字の上を光が1回だけ通る
+        [..."完全一致"].forEach((c, i) => { const e = ez((h - 150 - i * 140) / 800), x = cx + (i - 1.5) * gap; g.fillStyle = gl; text(c, x, cy + S * .2, e, S * .16 * (1 - e));
+          const n = 1 - Math.abs(x - px) / (S * .9); if (n > 0 && h > 950 && h < 1850) { g.fillStyle = "#fff"; text(c, x, cy + S * .2, n, 0); } });
+        const e = ez((h - 750) / 700); let fs = Math.min(30, S * .42); g.font = "500 " + fs + "px " + JP; const mw = g.measureText(nameTxt).width; if (mw > W * .84) { fs *= W * .84 / mw; g.font = "500 " + fs + "px " + JP; }
+        g.fillStyle = "#fff"; text(nameTxt, cx, cy + S * .62 + 30 + fs * .6, e, 10 * (1 - e));
+        g.fillStyle = GOLD; g.font = "12px " + JP; text("ラベルの文字と見た目が一致", cx, cy - S * .95 - 18, ez((h - 400) / 700), 0);
+      }
     }
-    let done = false; const t0 = performance.now();
+    let done = false, t0 = 0;
     const stop = () => { if (done) return; done = true; removeEventListener("keydown", stop); box.style.opacity = "0"; box.style.pointerEvents = "none"; setTimeout(() => box.remove(), 320); };
     box.onclick = stop; addEventListener("keydown", stop);
-    if (still) { draw(END); setTimeout(stop, 1600); return; }
     const step = () => { if (done) return; const t = performance.now() - t0; if (t >= END) { draw(END); return stop(); } draw(Math.max(0, t)); requestAnimationFrame(step); };
-    step();
+    const start = () => { if (done || t0) return; t0 = performance.now(); if (still) { draw(END); setTimeout(stop, 1800); } else step(); };
+    try { document.fonts.load('600 40px "KanSerif"', "完全一致").then(start, start); } catch { start(); }
+    setTimeout(start, 400);   // 字の準備が返ってこなくても始める
   }
   function kanSmall(src, side) {   // VER 10.9: 図鑑に送る写真は長い辺800px
     return new Promise((ok) => { const im = new Image(); im.onload = () => {
