@@ -410,6 +410,14 @@
   button.ghost { background: none; border: 0; color: var(--dim); font-size: 18px; cursor: pointer; }
 
   /* ---------- 引き出し(LOG / 設定) ---------- */
+  /* VER 13.0: スマホの通知。時間になった知らせは「確認した」を押すまで、最初の画面の上に残す */
+  #aizu { position: fixed; z-index: 7; left: 50%; transform: translateX(-50%); top: calc(74px + env(safe-area-inset-top, 0px)); width: min(560px, calc(100vw - 24px));
+    font-family: var(--jp); color: var(--ice); background: #030c20; border: 1px solid var(--line); border-left: 3px solid var(--glow); border-radius: 4px; padding: 10px 12px; max-height: 46vh; overflow: auto; }
+  #aizu[hidden] { display: none; }
+  #aizu.call { border-color: rgba(255,207,122,.6); border-left-color: var(--warn); }
+  #aizu .az { display: flex; align-items: center; gap: 10px; } #aizu .az + .az { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+  #aizu .tx { flex: 1; min-width: 0; font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; } #aizu .tx small { display: block; font-size: 12px; color: var(--dim); } #aizu.call .tx small { color: var(--warn); }
+  #aizu button.btn { flex: none; white-space: nowrap; min-height: 44px; } #aizu .x { flex: none; background: none; border: 0; color: var(--dim); font-size: 20px; width: 40px; height: 44px; cursor: pointer; }
   .sheet { position: fixed; inset: 0; z-index: 8; background: rgba(1,3,9,.7); display: flex; align-items: flex-end; justify-content: center; }
   .sheet[hidden] { display: none; }
   /* VER 6.3: 本日の任務報告 */
@@ -1000,6 +1008,8 @@
       <button type="button" data-fill="|知りたいことを入れて「聞く」 例: 廃棄物の保管の手順は？"><small class="oen">MANUAL</small><b>手順書をしらべる</b><i>知りたい手順を入れて聞く。手順書を見ながら答える</i></button>
     </div></section>
     <section class="osec"><h3><span class="oen">06 // MEMORY</span>記録とメモ<small>スタックに覚えさせる・書きとめる</small></h3><div class="ogrid">
+      <button type="button" data-fill="15時に電話するって教えて|時刻と用件を直して「聞く」 例: 10分後に教えて／毎日16時に日報って教えて"><small class="oen">CALL ▸ SET</small><b>時間に知らせて</b><i>時間になったら声とスマホの通知で知らせる。平日7時〜21時</i></button>
+      <button type="button" data-q="声かけの予定は？"><small class="oen">CALL ▸ LIST</small><b>声かけの予定</b><i>頼んである知らせの一覧</i></button>
       <button type="button" data-fill="メモして、|続けて書いて「聞く」 例: メモして、見積もりを出す"><small class="oen">MEMO ▸ ADD</small><b>メモする</b><i>やることを書きとめる</i></button>
       <button type="button" data-q="メモ教えて"><small class="oen">MEMO</small><b>メモを見る</b><i>書きとめたやることの一覧</i></button>
       <button type="button" data-q="覚えたこと教えて"><small class="oen">LEARNED</small><b>覚えたこと</b><i>教えてもらって覚えた答え</i></button>
@@ -1012,7 +1022,7 @@
       <button type="button" data-kan="metal"><small class="oen">METAL ▸ ID</small><b>金属を見分ける</b><i>銅・アルミ・真鍮などの候補</i></button>
       <button type="button" data-kan="patrol"><small class="oen">SAFETY</small><b>安全パトロール</b><i>現場の写真から危ないところを探す</i></button>
     </div></section>
-    <p class="ofoot">FUNCTIONS: 31 ▸ 押すと決まった言葉をスタックに送るだけ。</p>
+    <p class="ofoot">FUNCTIONS: 33 ▸ 押すと決まった言葉をスタックに送るだけ。</p>
     <button class="oclose" id="opsX2" type="button"><small class="oen">CLOSE</small>閉じる</button>
   </div>
 </div>
@@ -1053,6 +1063,7 @@
   </footer>
 </div>
 
+<div id="aizu" role="status" hidden></div>
 <div class="sheet" id="logSheet" hidden><div class="in">
   <div class="hd"><span>TRANSMISSION LOG</span><button class="ghost" data-close type="button" aria-label="閉じる">×</button></div>
   <div style="font-size:12px;color:var(--dim);margin:4px 0 6px">内容を押すと全文が見られるよ。消したい時は右の「消去」を押してね</div>
@@ -1124,6 +1135,13 @@
   <p><b>通信キー</b><br>スタックの道具プログラム(パソコン)の settings.txt に貼る合いカギよ。チャットには貼らないでね。</p>
   <div class="key" id="keyBox">----</div>
   <div class="row"><button class="btn" id="copyKey" type="button">コピーする</button></div>
+  <p><b>スマホの通知</b><br>「15時に電話するって教えて」とスタックに頼むと、時間にこの端末へ通知が届くよ。スタックの電源が切れていても届くのよ。</p>
+  <div class="row">
+    <button class="btn" id="pushOn" type="button">通知をオンにする</button>
+    <button class="btn" id="pushTest" type="button" hidden>試しに1通送る</button>
+    <button class="btn" id="pushOff" type="button" hidden>オフにする</button>
+  </div>
+  <div class="note" id="pushNote"></div>
   <p><b>話しかけ方</b><br>まず呼びかけ言葉だけを読んで、スタックが起きるのを待ってから本文を読むよ。</p>
   <div class="row" style="align-items:center">
     <label style="font-size:13px">呼びかけ言葉 <input id="wakeWord" type="text" style="width:9em;font-size:16px;background:rgba(2,8,22,.85);color:var(--ice);border:1px solid var(--line);border-radius:4px;padding:6px"></label>
@@ -1149,7 +1167,7 @@
 
 <script>
 /* ---- 版の自動更新: 新しい版が出ていたら自分で読み直す ---- */
-const PAGE_VER = "12.9";
+const PAGE_VER = "13.0";
 (() => {
   const v = document.getElementById("ver"); if (v) v.textContent = PAGE_VER;
   let busy = false;
@@ -1810,6 +1828,85 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     try { const r = await installEvt.userChoice; $("homeNote").textContent = r.outcome === "accepted" ? "置いたよ。ホーム画面を見てね。" : "やめたのね。またいつでもどうぞ。"; } catch {}
     installEvt = null; $("homeInstall").hidden = true;
   };
+  /* ---------------- VER 13.0: スマホの通知(Web Push) ----------------
+     12/26 川村さん「LINEのような通知がないとわからない、スタックの電源が入っていないとわからない」。
+     sw.js が受け取って通知とアイコンの数字を出す。iPhoneはホーム画面に置いた司令室だけで使える(iOS 16.4〜)。 */
+  const PUSH_URL = "https://stack-brain-660948285864.asia-northeast1.run.app/push";
+  const pushCan = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  let pushSub = null, pushBusy = false, aizuList = [];
+  const pushApi = async (op, sub) => {
+    const r = await fetch(PUSH_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: TOPIC, op, sub }) });
+    return r.json();
+  };
+  const pushSay = (t) => { $("pushNote").textContent = t; };
+  async function aizuRead() {
+    try { const r = await (await caches.open("stack-aizu")).match("aizu-list"); return r ? await r.json() : []; } catch { return []; }
+  }
+  async function aizuDone(id) {
+    try {
+      const left = (await aizuRead()).filter((x) => x.id !== id);
+      await (await caches.open("stack-aizu")).put("aizu-list", new Response(JSON.stringify(left)));
+      if (navigator.setAppBadge) await (left.length ? navigator.setAppBadge(left.length) : navigator.clearAppBadge());
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (reg) (await reg.getNotifications({ tag: id })).forEach((n) => n.close());
+    } catch {}
+    aizuDraw();
+  }
+  async function aizuDraw() {
+    aizuList = await aizuRead();
+    const box = $("aizu"), ask = !aizuList.length && pushCan && isHomeApp() && !pushSub && Notification.permission !== "denied" && !store.get("pushNo") && TOPIC && started;
+    box.className = aizuList.length ? "call" : ""; box.textContent = "";
+    const line = (text, small, btn, act, no) => {
+      const d = document.createElement("div"); d.className = "az";
+      const t = document.createElement("div"); t.className = "tx";
+      if (small) { const s = document.createElement("small"); s.textContent = small; t.append(s); }
+      t.append(text); d.append(t);
+      const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.textContent = btn; b.onclick = act; d.append(b);
+      if (no) { const x = document.createElement("button"); x.type = "button"; x.className = "x"; x.textContent = "×"; x.setAttribute("aria-label", "いまはしない"); x.onclick = no; d.append(x); }
+      box.append(d);
+    };
+    aizuList.slice().reverse().forEach((x) => line(x.title || "", x.body || "", "確認した", () => aizuDone(x.id)));
+    if (ask) line("時間になったら、このスマホに通知する？", "", pushBusy ? "準備中…" : "オンにする", pushOn, () => { store.set("pushNo", "1"); aizuDraw(); });
+    box.hidden = !aizuList.length && !ask;
+    const dz = $("dzBtn").getBoundingClientRect(); if (dz.height) box.style.top = Math.round(dz.bottom + 8) + "px";   // NOW DANGER をかくさない
+    $("pushOn").hidden = !!pushSub; $("pushTest").hidden = $("pushOff").hidden = !pushSub;
+  }
+  async function pushOn() {
+    if (pushBusy) return;
+    if (!pushCan) { pushSay(/iPhone|iPad/.test(navigator.userAgent) && !isHomeApp() ? "ホーム画面に置いた「司令室」から開くと、オンにできるよ。" : "この端末では通知が使えないみたい。"); return; }
+    pushBusy = true; pushSay("準備中よ…");
+    try {
+      const ok = await Notification.requestPermission();   // 押した時すぐに聞く(iPhoneのきまり)
+      if (ok !== "granted") { pushSay("通知が止められているよ。スマホの「設定」→「通知」→「司令室」でオンにしてね。"); $("setSheet").hidden = false; return; }
+      aizuDraw();
+      const reg = await navigator.serviceWorker.register("sw.js"); await navigator.serviceWorker.ready;
+      const k = await pushApi("key"); if (!k.ok) throw new Error("key");
+      const raw = Uint8Array.from(atob(k.pub.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+      const old = await reg.pushManager.getSubscription(); if (old) await old.unsubscribe();
+      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: raw });
+      const r = await pushApi("on", sub.toJSON());
+      if (!r.ok && !r.new) { await sub.unsubscribe(); throw new Error(r.reason || "on"); }
+      pushSub = sub; pushSay(r.ok ? "オンになったよ。いま1通送ったから、届くか見てね。" : "オンにしたけど、試しの1通が送れなかったのよ。「試しに1通送る」を押してみてね。");
+    } catch { pushSay("うまくつながらなかったのよ。少し待って、もう一回押してね。"); $("setSheet").hidden = false; }
+    finally { pushBusy = false; aizuDraw(); }
+  }
+  $("pushOn").onclick = pushOn;
+  $("pushTest").onclick = async () => {
+    pushSay("送っているよ…");
+    try { pushSay((await pushApi("test", pushSub.toJSON())).ok ? "送ったよ。通知が届いたら成功ね。" : "送れなかったのよ。いちどオフにして、オンにし直してね。"); } catch { pushSay("つながらなかったのよ。もう一回押してね。"); }
+  };
+  $("pushOff").onclick = async () => {
+    try { await pushApi("off", pushSub.toJSON()); await pushSub.unsubscribe(); pushSub = null; store.set("pushNo", "1"); pushSay("オフにしたよ。"); } catch { pushSay("つながらなかったのよ。もう一回押してね。"); }
+    aizuDraw();
+  };
+  async function pushInit() {
+    if (pushCan) {
+      try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) { reg.update().catch(() => {}); pushSub = Notification.permission === "granted" ? await reg.pushManager.getSubscription() : null; } } catch {}
+      navigator.serviceWorker.addEventListener("message", (e) => { if (e.data && e.data.aizu) aizuDraw(); });
+    }
+    aizuDraw();
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) aizuDraw(); });
+  }
   $("setBtn").onclick = () => { closeKeyboard(); $("setNote").textContent = ""; $("setSheet").hidden = false; };
   $("copyKey").onclick = async () => {
     try { await navigator.clipboard.writeText(TOPIC); $("setNote").textContent = "コピーしたよ！"; }
@@ -2015,6 +2112,7 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     catchUp().then(connect);
     pollBox();
     loadDanger();
+    pushInit();
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) return;
       pollBox(); loadDanger();
