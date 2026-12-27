@@ -151,7 +151,7 @@
   /* VER 12.8: 「完全一致」の4文字だけの明朝体(Noto Serif JP、SIL Open Font License 1.1) */
   @font-face { font-family: "KanSerif"; font-weight: 600; src: url(data:font/woff2;base64,d09GMgABAAAAAAXEABIAAAAACigAAAVjAAIAxQAAAAAAAAAAAAAAAAAAAAAAAAAAGYFkGyAcQgZgP1NUQVQqAEwRCAqHQIYmATYCJAMMCwwABCAFhCgHIAwHFyQYDBtOCECO06U2YPLS5cPjtv9ztxFulI09K3uKFYBgzRfRyfvRCQ/fzvct8NBLIKi7Es54pgNauhtt+PuZLtKiMZN0Rm+RZV00KsCBjgaSeYUfJ3R2gOcHKmebrD1lEAEi3XwXfUsQECjQCwC6MJDmFZQJCGjjhvcjqQ839CFpdA6aETA7BzsRsDpHDiKJFABAgYEnPyG2QgoAoMFAATtai0FbD5iIpssxGrHOxcAJY+42drXlH2nWG8Th4sBgRnVR4giefJjwpcjcgtTK+alAMOBjBwEW7jyRfNVyMABgBQMSiwEWGbLqQUYho5BRyKhpUf5wbGLot6gGSABq/hsFKO0mbYiJOIBiLOiQAwoKa2Uhsgqm/UoPWecCM4V4AiCAH/yt1/GkICCQgwBwQAC4o8b0mEYSAoACAQBil7sRoADQtg7a5/cYJAFYyEGBqkD1aF447VerFUA/OR6H1+8cM1kDAo4QELu8GgDZHRMAy3IBEu/Y1UsMAFBWDk7BiQuMB8cyMrVa6a3gZOyaRaX49IRp+y5dCl65k9V4qpuVumm79p1zXMmqBIA6B1Mj9gHUpenhKHbC1ZfMEJyeWIRj61bu9Lv0SrjYYefZg9rXwWZ1ELxGFzl3KfioqldD1V1HVX5gu7hXtDlo723X9UcC99ywDLC1E9y7Hj70c9pw4oSe2/oyPNxyTsdNnQpq6iqOW7DAec0a8dzixdXtWoepZ1+y7Pzbh0l7weAMKhoRAFZdLhYltHEHIbFbLJa6e6+Obdx7MmT98eshpjMWi87x5UthrV9bR9z1dL9ioTqHkxfdX6fqdVwZ1qYtahHsRlHgdNP2JflXjaM02LPiK14rVYye+hBPz5+Pz0bG4/puhnOU18V/k/JQmUK/zXQeP8XyJKUUVbn1P+cvOGHU1/r39JIRwcUDI2f2L2su8ur/Yvqw4dOFqU4bg7RFXRHtNcPzJiSeUgluQkxZ0CJRnIuI+V1SLipP6jeRWvOGq/vjs6D9NJFa79Brl9wvaU7MZm3+95nc7V6pdspijD55Q53dZ2YmpLZ0afPWunHGjmYD/aM6QOhfPSPf75c0c7NdX1hbdc3sXL3rpo6QYR1JvQ4jP0xrl9tL7RQWl3aPsK1LZyX0OeTtV1BTdddVDjY6TuiNVDn6wP8tjs9H5Ql7KPuCvSY9EhWfh4w79N1M590b907hbL71yW9x8Lo6pixRn9x8xPmots1RvzTvWUHUL8qJtVkeR8bVOWWuXON81dtoF57n8aBycfQIh+hczVjpWrZKqqrZGDvAL/f5/qZtT+apjnVzxzUGB0tOLTXlz7xb9Lftkjc+A6qRGc8Gjx1YPCF2wozqrS8q/zk5bCEf7IaAPfZ1deFd19RV4QfoBX8nFCHrd/8uUzsBADAWAUDh1mrL1IF2ddpvcpr+EgA+vrNlAAA+/nL4e//a//MVJ8rUAKSgAAAEYKb8/zHAndXj/iuZAQLeTegvoRfMHc+3FyXkGYJoOvghpKhAgzA2ABoA8Sio0MBTEh8YuSokxFwZQqAgl79qB03cR5BuwXgxokRLFE5AQo/Dy6Yn6mLAC2Iy0khDUkSKNIZSETqtAFLtJhoQKfiVNQx6jNKv03ACE7MReAVEg0bi1RIZjTTmoRrw0PuZdTMYNIKBHm+UQXoGw/FGMlnvqlWsDK/SUBuKPVkWAx5mq/cvjGAmzli0CDmfJzBlNtYT6TR62Mw7iXXp18XGMFei1Wszx7JVI7AKTzF+KceIyyHW6DDScCYwmUTDR+Bn0SGH2f9P1TIYYJZD1E+PBgDAekoMvnaWWGddzCIQDciv/yt+UKbV778a9QDJgXTAi6x+AAAA) format("woff2"); }
   /* VER 12.7〜12.8: 完全一致の演出(画面いっぱい・押すとすぐ終わる) */
-  #kanMax { position: fixed; inset: 0; z-index: 90; background: #04070d; cursor: pointer; transition: opacity .3s ease; touch-action: manipulation; }
+  #kanMax { box-shadow: 0 90px 0 90px #04070d; position: fixed; inset: 0; z-index: 90; background: #04070d; cursor: pointer; transition: opacity .3s ease; touch-action: manipulation; }
   #kanMax canvas { display: block; width: 100%; height: 100%; }
   #kanMax span { position: absolute; right: 16px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); font: 12px var(--mono); letter-spacing: .16em; color: rgba(240,222,180,.7); }
   @media (prefers-reduced-motion: reduce) { #kan .kev .lock * { animation: none !important; } }
@@ -1182,7 +1182,7 @@
 
 <script>
 /* ---- 版の自動更新: 新しい版が出ていたら自分で読み直す ---- */
-const PAGE_VER = "13.2";
+const PAGE_VER = "13.3";
 (() => {
   const v = document.getElementById("ver"); if (v) v.textContent = PAGE_VER;
   let busy = false;
@@ -2573,7 +2573,7 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
   function kanScope(src) {
     const JP = getComputedStyle(document.documentElement).getPropertyValue("--jp") || "sans-serif", SERIF = '"KanSerif", "Hiragino Mincho ProN", "Yu Mincho", serif';
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;   // 動きを減らす設定の時は「完全一致」の止まった絵だけ
-    const GOLD = "#ecd9a8", RED = "#ff5b45", SEARCH_MIN = 2600, AIM = 750, SHOT = 1250, STEP = 2000, LAST = 700, FINALE = 2500, FIND = 420, FEND = 1700, NAME = 2300;   // LAST: 最後の1発の前に息を止める時間
+    const GOLD = "#ecd9a8", RED = "#ff5b45", SEARCH_MIN = 4000, AIM = 750, SHOT = 1250, STEP = 2000, LAST = 700, FINALE = 2500, FIND = 420, FEND = 1700, NAME = 2300;   // LAST: 最後の1発の前に息を止める時間
     let W, H, D, cx, cy, R, g, box = null, soft, im = null, ans = null, done = false, skipped = false, t0 = 0, tLock = 0, from = null, hold = 0;
     const cl = (x) => Math.max(0, Math.min(1, x)), ez = (x) => 1 - Math.pow(1 - cl(x), 4), io = (x) => { x = cl(x); return x * x * (3 - 2 * x); }, mix = (a, b, q) => a + (b - a) * q;
     const rnd = (i) => { const x = Math.sin(i * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); };
@@ -2585,23 +2585,43 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
       cv.width = W * D; cv.height = H * D; g = cv.getContext("2d"); g.scale(D, D);
       soft = document.createElement("canvas"); soft.width = 28; soft.height = Math.max(1, Math.round(28 * H / W));   // ぼかした写真(iPhoneはcanvasのぼかしが使えないので、小さくして広げる)
       const k = Math.max(28 / im.naturalWidth, soft.height / im.naturalHeight); soft.getContext("2d").drawImage(im, 14 - im.naturalWidth * k / 2, soft.height / 2 - im.naturalHeight * k / 2, im.naturalWidth * k, im.naturalHeight * k);
-      box.onclick = skip; addEventListener("keydown", skip); t0 = now();
+      try { study(); } catch {} shots = []; box.onclick = skip; addEventListener("keydown", skip); t0 = now();
     }
     function close() { if (!box) return; const b = box; box = null; removeEventListener("keydown", skip); b.style.opacity = "0"; b.style.pointerEvents = "none"; setTimeout(() => b.remove(), 320); }
     function skip() { if (now() - t0 < 700) return; skipped = true; if (ans) done = true; close(); }   // 開いてすぐの押しまちがいは数えない
     /* カメラ: u,v=写真の中の場所(0〜1)、z=1で写真がスコープいっぱい */
     const base = () => Math.max(2 * R / im.naturalWidth, 2 * R / im.naturalHeight);
     const sway = (t, a) => ({ x: (Math.sin(t / 610) + .5 * Math.sin(t / 233)) * a, y: (Math.sin(t / 470 + 1) + .4 * Math.sin(t / 190)) * a });
-    function hunt(t) {   // 探している間。あちこちへ動いて、少し止まる
-      const n = Math.floor(t / 1500), q = io((t % 1500) / 900), p = (i) => i < 0 ? { u: .5, v: .5, z: 1.05 } : { u: .22 + .56 * rnd(i * 3 + 1), v: .2 + .6 * rnd(i * 3 + 2), z: 1.7 + 1.1 * rnd(i * 3 + 3) };
-      const a = p(n - 1), b = p(n), w = sway(t, 3); return { u: mix(a.u, b.u, q), v: mix(a.v, b.v, q), z: mix(a.z, b.z, q) - .5 * Math.sin(Math.PI * q) * (n ? 1 : 0), x: w.x, y: w.y };
+    /* VER 13.3: 探している場面を濃く(川村さん)。写真そのものから輪郭・見どころ・色を取り出して見せる(端末の中だけで計算、AIは使わない) */
+    const TURN = 2000, MOVE = 650, SHUT = 1780, SEE = [["CONTOUR", "形をたどっているのよ"], ["FEATURE", "特徴をつないでいるのよ"], ["COLOR", "色を見くらべているのよ"], ["DETAIL", "もっと近くで見るよ"]];
+    let look = { edge: null, pts: [], stops: [], px: null, w: 0, h: 0 }, shots = [];
+    function study() {
+      const k = 360 / Math.max(im.naturalWidth, im.naturalHeight), w = Math.max(8, Math.round(im.naturalWidth * k)), h = Math.max(8, Math.round(im.naturalHeight * k)), c = document.createElement("canvas"); c.width = w; c.height = h;
+      const q = c.getContext("2d", { willReadFrequently: true }); q.drawImage(im, 0, 0, w, h); const d = q.getImageData(0, 0, w, h).data, L = new Float32Array(w * h), M = new Float32Array(w * h);
+      for (let i = 0; i < w * h; i++) L[i] = d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11;
+      let sum = 0; for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x, a = L[i - w - 1], b = L[i - w], e = L[i - w + 1], f = L[i - 1], m = L[i + 1], n = L[i + w - 1], o = L[i + w], p = L[i + w + 1]; M[i] = Math.hypot(e + 2 * m + p - a - 2 * f - n, n + 2 * o + p - a - 2 * b - e); sum += M[i]; }
+      const mean = sum / (w * h) || 1, ec = document.createElement("canvas"); ec.width = w; ec.height = h; const eq = ec.getContext("2d"), E = eq.createImageData(w, h);
+      for (let i = 0; i < w * h; i++) { E.data[i * 4] = 255; E.data[i * 4 + 1] = 220; E.data[i * 4 + 2] = 150; E.data[i * 4 + 3] = Math.max(0, Math.min(255, (M[i] / mean - 1.3) * 75)); } eq.putImageData(E, 0, 0);
+      const N = 13, cell = []; for (let cy0 = 0; cy0 < N; cy0++) for (let cx0 = 0; cx0 < N; cx0++) { let best = 0, bx = 0, by = 0, tot = 0; for (let y = Math.floor(cy0 * h / N); y < Math.floor((cy0 + 1) * h / N); y++) for (let x = Math.floor(cx0 * w / N); x < Math.floor((cx0 + 1) * w / N); x++) { const m = M[y * w + x]; tot += m; if (m > best) { best = m; bx = x; by = y; } } cell.push({ u: bx / w, v: by / h, best, tot: tot * (1.25 - Math.hypot(cx0 / (N - 1) - .5, cy0 / (N - 1) - .5)) }); }
+      const pts = cell.filter((c) => c.best > mean * 2.2), stops = []; for (const c of [...cell].sort((a, b) => b.tot - a.tot)) { if (stops.length < 6 && stops.every((s) => Math.hypot(s.u - c.u, s.v - c.v) > .24)) stops.push(c); }
+      look = { edge: ec, pts, stops, px: d, w, h };
+    }
+    const inside = (c) => { const s = base() * c.z, a = Math.min(.5, R / (im.naturalWidth * s)), b = Math.min(.5, R / (im.naturalHeight * s)); return { ...c, u: Math.max(a, Math.min(1 - a, c.u)), v: Math.max(b, Math.min(1 - b, c.v)) }; };   // 写真の端がスコープに入らないように
+    function hunt(t) {   // 見どころを1つずつ回る。最後の1つ(DETAIL)はぐっと寄る
+      const n = Math.floor(t / TURN), ph = t % TURN, S = look.stops, p = (i) => { if (i < 0) return { u: .5, v: .5, z: 1.05 }; const s = S.length ? S[i % S.length] : { u: .25 + .5 * rnd(i * 3 + 1), v: .25 + .5 * rnd(i * 3 + 2) }; return inside({ u: s.u, v: s.v, z: i % 4 === 3 ? 3.1 : 1.75 + .5 * rnd(i * 3 + 3) }); };
+      const q = io(ph / MOVE), a = p(n - 1), b = p(n), w = sway(t, 2.2), c = inside({ u: mix(a.u, b.u, q), v: mix(a.v, b.v, q), z: mix(a.z, b.z, q) * (1 - .22 * Math.sin(Math.PI * q)) * (1 + .07 * cl((ph - MOVE) / (TURN - MOVE)) ) }); return { ...c, x: w.x, y: w.y };
     }
     const aimAt = (b) => { const s = base(), bw = (b[3] - b[1]) / 1000 * im.naturalWidth * s, bh = (b[2] - b[0]) / 1000 * im.naturalHeight * s; return { u: (b[1] + b[3]) / 2000, v: (b[0] + b[2]) / 2000, z: Math.max(1.05, Math.min(4.5, 1.15 * R / Math.max(bw, bh, 1))) }; };
-    function backdrop(dark) { g.globalAlpha = 1; g.fillStyle = "#04070d"; g.fillRect(0, 0, W, H); g.globalAlpha = dark; g.drawImage(soft, -W * .04, -H * .04, W * 1.08, H * 1.08); g.globalAlpha = 1; }
+    function backdrop(dark) { g.globalAlpha = 1; g.fillStyle = "#04070d"; g.fillRect(0, 0, W, H); g.globalAlpha = dark; g.drawImage(soft, -W * .04, -H * .04, W * 1.08, H * 1.08); g.globalAlpha = 1; const q = g.createLinearGradient(0, H * .72, 0, H); q.addColorStop(0, "rgba(4,7,13,0)"); q.addColorStop(1, "#04070d"); g.fillStyle = q; g.fillRect(0, H * .72, W, H * .28); }
     function scope(c, t, o) {   // o: {hits, box, near, red, kick, flash}
       const s = base() * Math.max(.9, c.z), px = cx + (c.x || 0), py = cy + (c.y || 0) + (o.kick || 0), X = (u) => px + (u - c.u) * im.naturalWidth * s, Y = (v) => py + (v - c.v) * im.naturalHeight * s;
       g.save(); g.beginPath(); g.arc(cx, cy, R, 0, 7); g.clip(); g.fillStyle = "#020408"; g.fillRect(cx - R, cy - R, 2 * R, 2 * R); g.globalAlpha = .55; g.drawImage(soft, cx - R, cy - R, 2 * R, 2 * R); g.globalAlpha = 1;   // 写真の外は、ぼかしでうめる
-      g.imageSmoothingQuality = "high"; g.drawImage(im, X(0), Y(0), im.naturalWidth * s, im.naturalHeight * s);
+      g.imageSmoothingQuality = "high"; const iw = im.naturalWidth * s, ih = im.naturalHeight * s, ix = X(0), iy = Y(0);
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { if (!a && !b) continue; const l = ix + a * iw, m = iy + b * ih; if (l > cx + R || l + iw < cx - R || m > cy + R || m + ih < cy - R) continue;   // 写真の外は、鏡のように続けて暗くする(端が切れて見えないように)
+        g.save(); g.translate(a ? l + iw : l, b ? m + ih : m); g.scale(a ? -1 : 1, b ? -1 : 1); g.drawImage(im, 0, 0, iw, ih); g.restore(); g.fillStyle = "rgba(4,7,13,.5)"; g.fillRect(l, m, iw, ih); }
+      g.drawImage(im, ix, iy, iw, ih);
+      if (o.vx || o.vy) for (let i = 1; i < 6; i++) { g.globalAlpha = .3; g.drawImage(im, ix + o.vx * i, iy + o.vy * i, iw, ih); } g.globalAlpha = 1;
+      if (o.inside) o.inside({ X, Y, iw, ih, ix, iy, s });
       const rect = (b, pad) => [X(b[1] / 1000) - pad, Y(b[0] / 1000) - pad, (b[3] - b[1]) / 1000 * im.naturalWidth * s + 2 * pad, (b[2] - b[0]) / 1000 * im.naturalHeight * s + 2 * pad];
       (o.hits || []).forEach((b) => { const r = rect(b, 4); g.globalAlpha = .16; g.fillStyle = GOLD; g.fillRect(...r); g.globalAlpha = .9; g.strokeStyle = GOLD; g.lineWidth = 1.5; g.strokeRect(...r); });
       if (o.box && o.near > 0) {   // 決め手の場所へ四隅がしぼられていく
@@ -2623,9 +2643,33 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     const fit = (txt, w, size, max) => { g.font = w + " " + size + "px " + JP; const m = g.measureText(txt).width; if (m > max) g.font = w + " " + size * max / m + "px " + JP; };
     const yt = () => cy + R + 52;
     function searching(t) {
-      backdrop(.3); scope(hunt(t), t, {}); g.textAlign = "center"; g.fillStyle = GOLD; g.font = "12px monospace"; g.globalAlpha = .9; g.fillText("SEARCHING" + ".".repeat(1 + Math.floor(t / 400) % 3), cx, yt());
-      g.globalAlpha = 1; g.fillStyle = "#fff"; g.font = "500 17px " + JP; g.fillText("決め手を探しているのよ", cx, yt() + 30);
-      if (t > 8000) { g.globalAlpha = io((t - 8000) / 600) * .75; g.font = "13px " + JP; g.fillText("字の多い書類は1分くらいかかるよ", cx, yt() + 58); }
+      const n = Math.floor(t / TURN), ph = t % TURN, m = n % 4, a = ez((ph - MOVE + 80) / 500), c = hunt(t), b = hunt(Math.max(0, t - 14)), s0 = base() * c.z, mv = ph < MOVE;
+      backdrop(.34);
+      if (look.edge) { const k = Math.max(W / look.w, H / look.h) * 1.25; g.globalAlpha = .13; g.drawImage(look.edge, W / 2 - look.w * k / 2 - (c.u - .5) * W * .22, H / 2 - look.h * k / 2 - (c.v - .5) * H * .22, look.w * k, look.h * k); }   // うしろにも輪郭がゆっくり流れる
+      for (let i = 0; i < 22; i++) { g.globalAlpha = (.12 + .4 * rnd(i + 80)) * (.6 + .4 * Math.sin(t / 500 + i)); g.fillStyle = GOLD; g.beginPath(); g.arc((rnd(i + 20) * W + t * .006 * (rnd(i) - .5) * 4 + W) % W, (rnd(i) * H - t * (.01 + .02 * rnd(i + 40)) % H + H) % H, .7 + 1.4 * rnd(i + 60), 0, 7); g.fill(); }
+      scope(c, t, { vx: mv ? (c.u - b.u) * im.naturalWidth * s0 * .9 : 0, vy: mv ? (c.v - b.v) * im.naturalHeight * s0 * .9 : 0, inside: (o) => {
+        const P = look.pts.map((p) => [o.X(p.u), o.Y(p.v)]).filter((p) => Math.hypot(p[0] - cx, p[1] - cy) < R);
+        if (m === 0 && look.edge) { const rr = R * a; g.save(); g.beginPath(); g.arc(cx, cy, Math.max(1, rr), 0, 7); g.clip(); g.fillStyle = "rgba(4,7,13,.62)"; g.fillRect(cx - R, cy - R, 2 * R, 2 * R); g.globalCompositeOperation = "lighter"; g.globalAlpha = .75 + .25 * Math.sin(t / 130); g.drawImage(look.edge, o.ix, o.iy, o.iw, o.ih); g.drawImage(look.edge, o.ix + .8, o.iy + .8, o.iw, o.ih); g.restore(); g.globalAlpha = 1 - cl((a - .7) / .3); g.strokeStyle = "#fff3d0"; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, Math.max(1, rr), 0, 7); g.stroke(); }   // 輪郭が中心から光って広がる
+        g.globalAlpha = m === 1 ? 1 : .35; g.fillStyle = "#fff3d0"; P.forEach((p, i) => { const z = m === 1 ? 1.4 + Math.max(0, Math.sin(t / 160 + i)) * 1.6 : 1.2; g.beginPath(); g.arc(p[0], p[1], z, 0, 7); g.fill(); });
+        if (m === 1) { g.fillStyle = "rgba(4,7,13,.32)"; g.globalAlpha = a; g.fillRect(cx - R, cy - R, 2 * R, 2 * R); g.strokeStyle = GOLD; g.lineWidth = 1; const lim = R * .5; let c2 = 0; const max = a * 110; for (let i = 0; i < P.length && c2 < max; i++) for (let k = i + 1; k < P.length && c2 < max; k++) { const d = Math.hypot(P[i][0] - P[k][0], P[i][1] - P[k][1]); if (d < lim) { g.globalAlpha = .75 * (1 - d / lim) * a; g.beginPath(); g.moveTo(...P[i]); g.lineTo(...P[k]); g.stroke(); c2++; } }
+          g.globalAlpha = a; g.fillStyle = "#fff3d0"; P.forEach((p) => { g.beginPath(); g.arc(p[0], p[1], 2.4, 0, 7); g.fill(); }); }   // 見どころの点を線でつなぐ
+        if (m === 2 && look.px) for (let i = 0; i < 5; i++) { const x = cx + (i - 2) * R * .3 + (rnd(n * 7 + i) - .5) * R * .12, y = cy + R * (-.5 + .75 * rnd(n * 5 + i * 3 + 1)), e = cl(a * 5 - i * .7), u = c.u + (x - cx) / o.iw, v = c.v + (y - cy) / o.ih, q = (Math.max(0, Math.min(look.h - 1, Math.round(v * look.h))) * look.w + Math.max(0, Math.min(look.w - 1, Math.round(u * look.w)))) * 4;   // その場所の本当の色を取り出す
+          const X2 = cx + (i - 2) * R * .27, Y2 = cy + R * .6; g.globalAlpha = e; g.strokeStyle = "#fff"; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 6, 0, 7); g.moveTo(x, y + 6); g.lineTo(mix(x, X2, e), mix(y + 6, Y2 - 15, e)); g.stroke(); g.fillStyle = "rgb(" + look.px[q] + "," + look.px[q + 1] + "," + look.px[q + 2] + ")"; g.beginPath(); g.arc(X2, Y2, 15 * e, 0, 7); g.fill(); g.strokeStyle = GOLD; g.stroke(); }
+        if (m === 3) { g.globalAlpha = .5 * a; g.strokeStyle = GOLD; g.lineWidth = .7; g.beginPath(); for (let i = -4; i <= 4; i++) { g.moveTo(cx + i * R / 4, cy - R); g.lineTo(cx + i * R / 4, cy + R); g.moveTo(cx - R, cy + i * R / 4); g.lineTo(cx + R, cy + i * R / 4); } g.stroke(); for (let i = 0; i < 3; i++) { const q = ((ph / 700 + i / 3) % 1), l = R * (1 - q * .8); g.globalAlpha = a * q; g.strokeStyle = "#fff3d0"; g.lineWidth = 1.5; g.strokeRect(cx - l, cy - l, 2 * l, 2 * l); } }   // 方眼と、中心へ寄っていく枠
+        const sw = t / 620; for (let i = 0; i < 16; i++) { g.globalAlpha = .16 * (1 - i / 16); g.fillStyle = GOLD; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, R, sw - (i + 1) * .055, sw - i * .055); g.fill(); }   // 回る探知の光
+        if (ph > MOVE && ph < MOVE + 700) { const e = ez((ph - MOVE) / 350), l = R * mix(.95, .5, e), k = 20; g.globalAlpha = 1 - cl((ph - MOVE - 450) / 250); g.strokeStyle = "#fff"; g.lineWidth = 2; g.beginPath(); for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { g.moveTo(cx + x * (l - k), cy + y * l); g.lineTo(cx + x * l, cy + y * l); g.lineTo(cx + x * l, cy + y * (l - k)); } g.stroke(); }
+        if (ph > SHUT) { g.globalAlpha = .7 * (1 - (ph - SHUT) / (TURN - SHUT)); g.fillStyle = "#fff6e0"; g.fillRect(cx - R, cy - R, 2 * R, 2 * R); } g.globalAlpha = 1; } });   // 写真を切り取るシャッター
+      // スコープの外の目盛り。向きに合わせて回る
+      g.save(); g.translate(cx, cy); g.rotate((c.u - .5) * 2.4 + t / 9000); for (let i = 0; i < 72; i++) { g.globalAlpha = i % 6 ? .35 : .9; g.strokeStyle = GOLD; g.lineWidth = i % 6 ? 1 : 2; g.beginPath(); g.moveTo(0, -R - 21); g.lineTo(0, -R - (i % 6 ? 26 : 31)); g.stroke(); g.rotate(Math.PI / 36); } g.restore();
+      const y = yt(), w = SEE[m]; g.textAlign = "center"; g.fillStyle = GOLD; g.globalAlpha = .95; g.font = "12px monospace"; g.fillText("SEARCHING ▸ " + w[0] + "  " + (t / 1000).toFixed(1) + "s", cx, y + 2);
+      g.globalAlpha = cl(ph / 250) * (1 - cl((ph - TURN + 120) / 120) * .6); g.fillStyle = "#fff"; g.font = "700 19px " + JP; g.fillText(w[1], cx, y + 31);
+      if (t > 8000) { g.globalAlpha = io((t - 8000) / 600) * .75; g.font = "12px " + JP; g.fillText("字の多い書類は1分くらいかかるよ", cx, y + 52); }
+      // 見た場所を切り取って、下にならべる(新しい4つ)
+      const last = ph > SHUT ? n : n - 1;
+      for (let k = Math.max(0, last - 3); k <= last; k++) if (!shots[k]) { const e = hunt((k + 1) * TURN - 1), l = R * .62 / (base() * e.z), sc = document.createElement("canvas"); sc.width = sc.height = 132; sc.getContext("2d").drawImage(im, e.u * im.naturalWidth - l, e.v * im.naturalHeight - l, 2 * l, 2 * l, 0, 0, 132, 132); shots[k] = sc; delete shots[k - 4]; }
+      const sz = Math.min(66, (W - 60) / 4 - 8, H - y - 64 - 44); if (sz >= 34) { const y2 = y + 64; for (let i = 0; i < 4; i++) { const x = cx + (i - 1.5) * (sz + 9) - sz / 2, k = last < 4 ? i : last - 3 + i, S = k <= last ? shots[k] : null; g.globalAlpha = .4; g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(x, y2, sz, sz);
+          if (S) { const e = k === last ? ez((t - k * TURN - SHUT) / 450) : 1, z = 1 + (1 - e) * 1.2; g.globalAlpha = e; g.drawImage(S, x + sz / 2 - sz * z / 2, y2 + sz / 2 - sz * z / 2, sz * z, sz * z); g.strokeRect(x, y2, sz, sz); } } }
+      g.globalAlpha = 1;
     }
     function detect(t) {   // VER 13.2: 写真全体を見せて、写っている物に1つずつ枠と名前を付ける
       const os = ans.objects, k = Math.min((W - 24) / im.naturalWidth, H * .64 / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k, x = (W - w) / 2, y = Math.max(20, H * .4 - h / 2), n = Math.min(os.length, Math.max(0, Math.floor((t - 350) / FIND) + 1));
