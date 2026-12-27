@@ -133,6 +133,8 @@
   /* VER 13.2: 答えを大きく・写っている物の枠・決定と見送り */
   #kan .kres .knm { margin: 0 0 6px; font-size: clamp(28px, 8vw, 38px); font-weight: 700; line-height: 1.25; color: #fff; overflow-wrap: anywhere; }
   #kan .kres .knm small { display: block; margin-top: 2px; font-size: .62em; font-weight: 500; color: #ecd9a8; }
+  #kan .kres .knm i { margin-right: .35em; font-style: normal; font-weight: 600; color: #f3e3ba; } #kan .kres .knm i.po { margin: 0; } #kan .kres .knm em { display: block; font-style: normal; font-size: .56em; font-weight: 500; color: #ecd9a8; }
+  #kan .kres .knm.hd { font-size: clamp(22px, 6.2vw, 30px); } #kan .kres .kwd { margin: 0 0 8px; color: #ecd9a8; font-size: 16px; }   /* もしや・やはり・もはや */
   #kan .kev canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   #kan .kdec { margin-top: 14px; padding: 14px 12px; border: 1px solid #ecd9a8; background: rgba(236,217,168,.07); }
   #kan .kdec > b { display: block; font-size: 16px; color: #ecd9a8; text-align: center; }
@@ -1182,7 +1184,7 @@
 
 <script>
 /* ---- 版の自動更新: 新しい版が出ていたら自分で読み直す ---- */
-const PAGE_VER = "13.5";
+const PAGE_VER = "13.6";
 (() => {
   const v = document.getElementById("ver"); if (v) v.textContent = PAGE_VER;
   let busy = false;
@@ -2470,7 +2472,7 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     });
   }
   function kanShow(j) {
-    const r = j.result || {}; let h = "";
+    const r = j.result || {}, y = j.say || {}; let h = "";
     if (j.mode === "doc") {
       const uns = new Set(r.unsure || []);
       const rows = [...Object.entries(r.fields || {}), ...Object.entries(r.others || {})].filter(([, v]) => String(v || "").trim());
@@ -2504,13 +2506,14 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
       }
     } else if (j.mode === "other") {   // VER 12.4: 書類・金属・現場のどれでもない写真
       const ls = (x) => (Array.isArray(x) ? x : []).filter((v) => String(v || "").trim());
-      h = "<h4>IDENTIFY ▸ 写っている物</h4><p class=\"knm\">" + esc(r.name || "よくわからない物") + (r.guess ? "<small>たぶん " + esc(r.guess) + "</small>" : "") + "</p>" + (r.match ? '<p class="kok">✓ ラベルの文字「' + esc(r.match) + "」と見た目が、両方そろったのよ。</p>" : "") + (r.what ? "<p>" + esc(r.what) + "</p>" : "") +
+      h = "<h4>IDENTIFY ▸ 写っている物</h4><p class=\"knm\">" + (y.ng ? KAN_NG : (y.lead ? "<em>" + esc(y.lead) + "</em>" : "") + (y.pre ? "<i>" + esc(y.pre) + "</i>" : "") + esc(r.name || KAN_NG) + (y.post ? "<i class=\"po\">" + esc(y.post) + "</i>" : "")) + (!y.ng && r.guess ? "<small>たぶん " + esc(r.guess) + "</small>" : "") + "</p>" + (y.ng ? '<p class="kwd">' + KAN_NG_WORD + "。</p>" : y.word ? '<p class="kwd">' + esc(y.word) + "</p>" : "") + (r.match ? '<p class="kok">✓ ラベルの文字「' + esc(r.match) + "」と見た目が、両方そろったのよ。</p>" : "") + (r.what ? "<p>" + esc(r.what) + "</p>" : "") +
         (ls(r.points).length ? '<ul class="ksk">' + ls(r.points).map((v) => "<li>" + esc(v) + "</li>").join("") + "</ul>" : "") +
         (ls(r.texts).length ? "<table><tr><td>読めた文字</td><td>" + ls(r.texts).map(esc).join("<br>") + "</td></tr></table>" : "");
     } else {
       h = "<h4>PATROL ▸ 気づき</h4>" + ((r.notes || []).map((n) =>
         '<div class="cand"><span class="lv ' + (KAN_LV[n.level] || "care") + '">' + esc(n.level || "") + "</span><div><b style=\"font-size:16px\">" + esc(n.what) + "</b><br><small>" + esc(n.where || "") + "</small></div></div>").join("") || "<p>気づきは見つからなかったのよ。</p>");
     }
+    if (y.head) h = '<p class="knm hd">' + esc(y.head) + "</p>" + h;   // VER 13.6: 金属・書類・現場の見出し
     h += '<div class="note">' + esc(j.note || "AIの推測です。必ず目で確かめてください。") + (j.left != null ? "　(今日はあと" + j.left + "枚)" : "") + "</div>";
     h += kanDecBox(j);
     $("kanRes").innerHTML = h; kanDecWire(j); kanMark(r.match ? [] : (j.mode === "other" ? r.objects : j.objects));
@@ -2528,7 +2531,7 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     '<div class="zrow"><button type="button" class="zsave" id="zYes">保存する</button><button type="button" id="zNo">保存しない</button></div>' +
     '<div class="zmsg" id="zMsg">決めるのは人よ。図鑑では「確認待ち」で入るのよ。</div></div>';
   const KAN_NEXT = '<div class="zrow"><button type="button" data-kn="next">次の写真を鑑識</button><button type="button" data-kn="home">最初の画面へ</button></div>';
-  const kanDecBox = (j) => j.mode === "other" || (j.mode === "metal" && kanZ && (j.result || {}).is_metal !== false)
+  const kanDecBox = (j) => (j.mode === "other" && !(j.say || {}).ng) || (j.mode === "metal" && kanZ && (j.result || {}).is_metal !== false)
     ? '<div class="kdec" id="kDec"><b>この鑑識判定で、いい？</b><div class="zrow"><button type="button" class="kyes" data-kn="yes">決定<small>図鑑に保存するか選ぶ</small></button><button type="button" data-kn="home">見送り<small>最初の画面へもどる</small></button></div></div>'
     : '<div class="kdec" id="kDec">' + KAN_NEXT + "</div>";   // 書類・現場は図鑑に入れる物がないので、次へ進むボタンだけ
   const kanDone = (msg) => { $("zBox").outerHTML = '<div class="kdec" id="kDec"><p style="margin-top:0">' + msg + "</p>" + KAN_NEXT + "</div>"; kanDecWire(); $("kDec").scrollIntoView({ block: "center", behavior: "smooth" }); };
@@ -2545,6 +2548,36 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
   }
   /* VER 13.2: 写っている物の枠と名前(川村さん「物体を検出のアクションを大切に」)。n個目まで描く。(x,y,w,h)=写真の場所 */
   const KAN_COL = ["#ffd36b", "#5de2ff", "#7dffb0", "#ff9d7a", "#d6a8ff", "#ff8fc0", "#b8e04a", "#8fb4ff"];
+  /* VER 13.6: 答えの言い方をいろいろに(川村さん「もはや犬、やはり犬、もしや犬」「他のも色々パターン考えよう」)。
+     言い方はAIの自信に合わせる。高くて決め手が3つ以上=もはや、高い=やはり、中=どうやら、低い=もしや。[前の言葉, 後の言葉]。同じ言い方は続けない */
+  const KAN_SAY = {
+    特: [["もはや", ""], ["どう見ても", ""], ["まぎれもなく", ""]], 高: [["やはり", ""], ["さては", "ね"], ["まさに", ""]],
+    中: [["どうやら", ""], ["おそらく", ""], ["見たところ", ""]], 低: [["もしや", "？"], ["ひょっとして", "？"], ["もしかして", "？"]],
+    食べ物: [["これぞ", "！"], ["出ました、", "！"]], 植物: [["見事な", ""]], 道具: [["働き者の", ""], ["頼れる", ""]], 乗り物: [["かっこいい", ""], ["いざ出発、", ""]],
+  };
+  const KAN_WORD = {   // 答えのあとのひとこと
+    動物: ["目が合ったのよ。", "なでてみたいのよ。", "会えて、ちょー嬉しい！"], 食べ物: ["おなかがすいてきたのよ。", "おいしそうね。", "ぼくも味見したいのよ。"],
+    植物: ["いい色してるのよ。", "見てると落ち着くね。"], 道具: ["いい仕事しそうね。", "大事に使おうね。"], 乗り物: ["どこまで行くのよ。", "安全運転でね。"],
+  };
+  const KAN_HEAD = { 金属: ["この色つや、", "この肌あい、", "この面がまえ、"], 書類: ["読めたのよ、", "しっかり読んだのよ、", "目を通したのよ、"] };
+  const KAN_NG = "解析不能！", KAN_NG_WORD = "別の角度からもう一枚ほしいのよ";   // わからない時は自信満々に(川村さん)
+  const kanUnknown = (r) => !String(r.name || "").trim() || /^(不明|わから|分から|よくわ)/.test(String(r.name).trim());
+  const kanSaid = {};
+  const kanPick1 = (key, box) => { const left = box.length > 1 ? box.filter((x) => String(x) !== kanSaid[key]) : box, v = left[Math.floor(Math.random() * left.length)]; kanSaid[key] = String(v); return v; };
+  function kanSay(j) {   // {ng, lead, pre, post, word} 金属・書類・現場は見出し {head} だけ。中身はまじめなまま
+    const r = j.result || {};
+    if (j.mode === "metal") {
+      const cs = (r.candidates || []).filter((c) => c && c.name), a = cs[0]; if (r.is_metal === false) return {}; if (!a) return { head: KAN_NG };
+      return { head: a.sure === "高" ? kanPick1("金属", KAN_HEAD.金属) + a.name + "とみた" : cs[1] ? a.name + "か、" + cs[1].name + "か……" : "もしや " + a.name + "？" };
+    }
+    if (j.mode === "doc") return { head: Object.keys(r.fields || {}).length || (r.tables || []).length ? kanPick1("書類", KAN_HEAD.書類) + (r.kind || "書類") : "" };
+    if (j.mode === "patrol") { const n = (r.notes || []).filter((x) => x.level !== "よい").length; return { head: n ? "見回ってきたのよ。気になる所が " + n + "つ" : "見回ってきたのよ" }; }
+    if (r.match) return { word: KAN_WORD[r.kind] ? kanPick1("w" + r.kind, KAN_WORD[r.kind]) : "" };
+    if (kanUnknown(r)) return { ng: true };
+    const n = String(r.name), os = kanObjs(r.objects), o = os.find((x) => x.name === n) || os.find((x) => n.includes(x.name) || x.name.includes(n)), sure = (o && o.sure) || "中";
+    const lv = sure === "高" && (r.targets || []).length >= 3 ? "特" : sure, box = (KAN_SAY[lv] || KAN_SAY.中).concat(sure === "高" ? KAN_SAY[r.kind] || [] : []), [pre, post] = kanPick1("s", box);
+    return { lead: r.lead ? r.lead + "……" : "", pre, post, word: sure !== "低" && KAN_WORD[r.kind] ? kanPick1("w" + r.kind, KAN_WORD[r.kind]) : "" };
+  }
   const kanObjs = (os) => (Array.isArray(os) ? os : []).filter((o) => o && o.name && Array.isArray(o.box) && o.box.length === 4 && o.box.every(Number.isFinite) && o.box[2] > o.box[0] && o.box[3] > o.box[1]).slice(0, 8);
   function kanFrames(g, os, [x, y, w, h], fs, at) {   // at(i): i個目がどこまで出たか(0〜1)
     const used = [], JP = getComputedStyle(document.documentElement).getPropertyValue("--jp") || "sans-serif"; g.save(); g.textAlign = "left"; g.textBaseline = "middle"; g.font = "700 " + fs + "px " + JP;
@@ -2573,7 +2606,7 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
   function kanScope(src) {
     const JP = getComputedStyle(document.documentElement).getPropertyValue("--jp") || "sans-serif", SERIF = '"KanSerif", "Hiragino Mincho ProN", "Yu Mincho", serif';
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;   // 動きを減らす設定の時は「完全一致」の止まった絵だけ
-    const GOLD = "#ecd9a8", RED = "#ff5b45", SEARCH_MIN = 4000, AIM = 750, SHOT = 1250, STEP = 2000, LAST = 700, FINALE = 2500, FIND = 420, FEND = 1700, NAME = 2300;   // LAST: 最後の1発の前に息を止める時間
+    const GOLD = "#ecd9a8", RED = "#ff5b45", SEARCH_MIN = 4000, AIM = 750, SHOT = 1250, STEP = 2900, LAST = 700, FINALE = 2500, FIND = 420, FEND = 1300, NAME = 3000;   // LAST: 最後の1発の前に息を止める時間
     let W, H, D, cx, cy, R, g, box = null, soft, im = null, ans = null, done = false, skipped = false, t0 = 0, tLock = 0, from = null, hold = 0;
     const cl = (x) => Math.max(0, Math.min(1, x)), ez = (x) => 1 - Math.pow(1 - cl(x), 4), io = (x) => { x = cl(x); return x * x * (3 - 2 * x); }, mix = (a, b, q) => a + (b - a) * q;
     const rnd = (i) => { const x = Math.sin(i * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); };
@@ -2625,10 +2658,11 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
       const s = base() * Math.max(.9, c.z), px = cx + (c.x || 0), py = cy + (c.y || 0) + (o.kick || 0), X = (u) => px + (u - c.u) * im.naturalWidth * s, Y = (v) => py + (v - c.v) * im.naturalHeight * s;
       g.save(); g.beginPath(); g.arc(cx, cy, R, 0, 7); g.clip(); g.fillStyle = "#020408"; g.fillRect(cx - R, cy - R, 2 * R, 2 * R); g.globalAlpha = .55; g.drawImage(soft, cx - R, cy - R, 2 * R, 2 * R); g.globalAlpha = 1;   // 写真の外は、ぼかしでうめる
       g.imageSmoothingQuality = "high"; const iw = im.naturalWidth * s, ih = im.naturalHeight * s, ix = X(0), iy = Y(0);
-      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { if (!a && !b) continue; const l = ix + a * iw, m = iy + b * ih; if (l > cx + R || l + iw < cx - R || m > cy + R || m + ih < cy - R) continue;   // 写真の外は、鏡のように続けて暗くする(端が切れて見えないように)
-        g.save(); g.translate(a ? l + iw : l, b ? m + ih : m); g.scale(a ? -1 : 1, b ? -1 : 1); g.drawImage(im, 0, 0, iw, ih); g.restore(); g.fillStyle = "rgba(4,7,13,.5)"; g.fillRect(l, m, iw, ih); }
+      g.fillStyle = "#04070d"; g.fillRect(cx - R, cy - R, 2 * R, 2 * R);
       g.drawImage(im, ix, iy, iw, ih);
       if (o.vx || o.vy) for (let i = 1; i < 6; i++) { g.globalAlpha = .3; g.drawImage(im, ix + o.vx * i, iy + o.vy * i, iw, ih); } g.globalAlpha = 1;
+      const ft = R * .3, edge = (x, y, dx, dy) => { const q = g.createLinearGradient(x, y, x + dx * ft, y + dy * ft); q.addColorStop(0, "#04070d"); q.addColorStop(1, "rgba(4,7,13,0)"); g.fillStyle = q; dx ? g.fillRect(dx > 0 ? x : x - ft, cy - R, ft, 2 * R) : g.fillRect(cx - R, dy > 0 ? y : y - ft, 2 * R, ft); };   // 写真の端は、暗がりへとける(切れて見えないように。鏡のように続けると顔が2つに見えるのでやめた)
+      if (ix > cx - R) edge(ix, 0, 1, 0); if (ix + iw < cx + R) edge(ix + iw, 0, -1, 0); if (iy > cy - R) edge(0, iy, 0, 1); if (iy + ih < cy + R) edge(0, iy + ih, 0, -1);
       if (o.inside) o.inside({ X, Y, iw, ih, ix, iy, s });
       const rect = (b, pad) => [X(b[1] / 1000) - pad, Y(b[0] / 1000) - pad, (b[3] - b[1]) / 1000 * im.naturalWidth * s + 2 * pad, (b[2] - b[0]) / 1000 * im.naturalHeight * s + 2 * pad];
       (o.hits || []).forEach((b) => { const r = rect(b, 4); g.globalAlpha = .16; g.fillStyle = GOLD; g.fillRect(...r); g.globalAlpha = .9; g.strokeStyle = GOLD; g.lineWidth = 1.5; g.strokeRect(...r); });
@@ -2646,7 +2680,7 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
       line(7, "#0b0f16", () => g.arc(cx, cy, R + 3, 0, 7)); line(1.2, GOLD, () => g.arc(cx, cy, R + 8, 0, 7));
       g.globalAlpha = .8; line(2, o.red ? RED : GOLD, () => { const a = t / 2600; for (let i = 0; i < 3; i++) { g.moveTo(cx + Math.cos(a + i * 2.094) * (R + 15), cy + Math.sin(a + i * 2.094) * (R + 15)); g.arc(cx, cy, R + 15, a + i * 2.094, a + i * 2.094 + .5); } }); g.globalAlpha = 1;
     }
-    const lines = (txt, max) => { const out = [""]; for (const c of [...txt]) { if (g.measureText(out[out.length - 1] + c).width > max) { if (out.length === 2) { out[1] = out[1].slice(0, -1) + "…"; break; } out.push(""); } out[out.length - 1] += c; }
+    const lines = (txt, max, most = 2) => { const out = [""]; for (const c of [...txt]) { if (g.measureText(out[out.length - 1] + c).width > max) { if (out.length === most) { out[most - 1] = out[most - 1].slice(0, -1) + "…"; break; } out.push(""); } out[out.length - 1] += c; }
       if (out.length === 2 && [...out[1]].length < 4) { const c = [...out[0]]; out[1] = c.splice(-5).join("") + out[1]; out[0] = c.join(""); } return out; };
     const fit = (txt, w, size, max) => { g.font = w + " " + size + "px " + JP; const m = g.measureText(txt).width; if (m > max) g.font = w + " " + size * max / m + "px " + JP; };
     const yt = () => cy + R + 52;
@@ -2690,11 +2724,25 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
       g.globalAlpha = 1; kanFrames(g, os, [x, y, w, h], 14, (i) => cl((t - 350 - i * FIND) / 380));
       const b = Math.min(H - 70, y + h + 44); g.textAlign = "center"; g.fillStyle = GOLD; g.font = "12px monospace"; g.fillText("OBJECT DETECTION", cx, b); g.fillStyle = "#fff"; g.font = "700 22px " + JP; g.fillText(n + "個 見つけたよ", cx, b + 32); if (os.some((o) => o.sure)) { g.globalAlpha = .75; g.font = "12px " + JP; g.fillText("高・中・低は、ぼくの自信よ", cx, b + 54); }
     }
-    function reveal(h) {   // VER 13.2: 完全一致でない時も、答えを大きく出す
-      const y0 = H * .45, e = ez(h / 600), e2 = ez((h - 500) / 600); backdrop(.75); g.globalAlpha = .55; g.fillStyle = "#04070d"; g.fillRect(0, 0, W, H); g.textAlign = "center";
-      const L = Math.min(W * .4, 260) * ez(h / 700); g.globalAlpha = .9; g.strokeStyle = GOLD; g.lineWidth = 1; g.beginPath(); for (const y of [y0 - 62, y0 + 40]) { g.moveTo(cx - L, y); g.lineTo(cx + L, y); } g.stroke();
-      g.globalAlpha = e; g.fillStyle = GOLD; g.font = "13px " + JP; g.fillText("鑑識判定", cx, y0 - 78); g.fillStyle = "#fff"; fit(ans.name, 700, Math.min(64, W * .15), W * .86); g.fillText(ans.name, cx, y0 + 12 + 10 * (1 - e));
+    const FEAT = 750, featAll = () => ans.points.length ? 500 + ans.points.length * FEAT + 1700 : 0;
+    function feature(t) {   // VER 13.6: 見つけた特徴を、言葉で1つずつ書いていく(川村さん「特徴を書いてくれるのはいいよね」)。書いたものは消さない
+      const P = ans.points, lw = Math.min(W - 44, 600), x0 = cx - lw / 2, k = Math.min(lw / im.naturalWidth, H * .34 / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k, x = cx - w / 2, y = Math.max(16, H * .04), top = y + h + 36;
+      let fs = 18, L; for (; fs >= 13; fs--) { g.font = "600 " + fs + "px " + JP; L = P.map((p) => lines(p, lw - 40, 3)); if (top + 26 + L.reduce((a, l) => a + l.length * fs * 1.45 + fs * .75, 0) < H - 56) break; }
+      backdrop(.22); g.globalAlpha = io(t / 300); g.drawImage(im, x, y, w, h); g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(x - 4, y - 4, w + 8, h + 8);
+      ans.targets.forEach((m) => { const b = m.box; g.globalAlpha = .85 * io(t / 500); g.strokeRect(x + b[1] / 1000 * w, y + b[0] / 1000 * h, (b[3] - b[1]) / 1000 * w, (b[2] - b[0]) / 1000 * h); });
+      g.textAlign = "left"; g.globalAlpha = io(t / 400); g.fillStyle = GOLD; g.font = "700 15px " + JP; g.fillText("見つけた特徴", x0, top); g.fillRect(x0, top + 9, lw * ez(t / 700), 1);
+      let yy = top + 26 + fs * .8; L.forEach((l, i) => { const e = ez((t - 400 - i * FEAT) / 450); if (e > 0) { g.globalAlpha = e; g.fillStyle = GOLD; g.font = "13px monospace"; g.fillText("0" + (i + 1), x0, yy); g.fillStyle = "#fff"; g.font = "600 " + fs + "px " + JP; l.forEach((q, j) => g.fillText(q, x0 + 34 + 14 * (1 - e), yy + j * fs * 1.45)); } yy += l.length * fs * 1.45 + fs * .75; });
+      g.textAlign = "center"; g.globalAlpha = 1;
+    }
+    function reveal(h) {   // VER 13.2: 完全一致でない時も、答えを大きく出す。13.6: 「このくるくるの毛は……」「もはや」「犬」と、ひと呼吸ずつおいて出す
+      const y0 = H * .45, y = ans.say, at = y.lead ? 900 : 0, e = ez((h - at) / 600), eN = y.pre ? ez((h - at - 450) / 450) : e, e2 = ez((h - at - (y.pre ? 950 : 500)) / 600); backdrop(.75); g.globalAlpha = .55; g.fillStyle = "#04070d"; g.fillRect(0, 0, W, H); g.textAlign = "center";
+      const L = Math.min(W * .44, 280) * ez(h / 700); g.globalAlpha = .9; g.strokeStyle = GOLD; g.lineWidth = 1; g.beginPath(); for (const v of [y0 - 62, y0 + 40]) { g.moveTo(cx - L, v); g.lineTo(cx + L, v); } g.stroke();
+      g.globalAlpha = ez(h / 500); g.fillStyle = GOLD; if (y.lead) { fit(y.lead, 600, 24, W * .86); g.fillText(y.lead, cx, y0 - 82); } else { g.font = "13px " + JP; g.fillText("鑑識判定", cx, y0 - 78); }
+      const pre = y.pre ? y.pre + " " : "", post = y.post || ""; fit(pre + ans.name + post, 700, Math.min(64, W * .15), W * .88);
+      const sw = g.measureText(pre).width, nw = g.measureText(ans.name).width, x0 = cx - (sw + nw + g.measureText(post).width) / 2; g.textAlign = "left"; g.globalAlpha = e; g.fillStyle = "#f3e3ba"; g.fillText(pre, x0, y0 + 12 + 10 * (1 - e));
+      g.globalAlpha = eN; g.fillStyle = "#fff"; g.fillText(ans.name, x0 + sw, y0 + 12 + 10 * (1 - eN)); g.fillStyle = "#f3e3ba"; g.fillText(post, x0 + sw + nw, y0 + 12 + 10 * (1 - eN)); g.textAlign = "center";
       if (ans.guess) { g.globalAlpha = e2; g.fillStyle = "#f3e3ba"; fit("たぶん " + ans.guess, 500, Math.min(34, W * .075), W * .86); g.fillText("たぶん " + ans.guess, cx, y0 + 88 + 10 * (1 - e2)); }
+      if (y.word) { g.globalAlpha = ez((h - at - 1500) / 500); g.fillStyle = "#fff"; g.font = "500 17px " + JP; g.fillText(y.word, cx, y0 + (ans.guess ? 136 : 88)); }
       if (h < 200) { g.globalAlpha = .8 * (1 - h / 200); g.fillStyle = "#fff6e0"; g.fillRect(0, 0, W, H); }
     }
     function hit(i, t) {   // i番目の決め手。狙う→止まる→撃つ→わかったことを出す
@@ -2707,34 +2755,36 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
         if (k < 170) { g.globalAlpha = .75 * (1 - k / 170); g.fillStyle = "#fff6e0"; g.fillRect(0, 0, W, H); } }
       g.textAlign = "center"; g.globalAlpha = 1; const y = yt(), n = T.length; for (let j = 0; j < n; j++) { g.beginPath(); g.arc(cx + (j - (n - 1) / 2) * 16, y - 6, 3.5, 0, 7); g.fillStyle = g.strokeStyle = j === i && k <= 0 && red ? RED : GOLD; g.lineWidth = 1; j < i || (j === i && (k > 0 || red)) ? g.fill() : g.stroke(); }
       const v = ez((t - AIM) / 400); g.globalAlpha = v; g.fillStyle = "#fff"; const head = m.text ? "「" + m.text + "」" : m.part; fit(head, 700, 24, W - 48); g.fillText(head, cx, y + 32);
-      const z = ez(k / 350); if (z > 0 && m.why) { g.fillStyle = GOLD; g.font = "500 15px " + JP; lines(m.why, Math.min(W - 48, 560)).forEach((l, j) => { g.globalAlpha = z; g.fillText(l, cx, y + 62 + j * 23 + 8 * (1 - z)); }); }
+      const z = ez(k / 350); if (z > 0 && m.why) { g.fillStyle = GOLD; g.font = "600 18px " + JP; lines(m.why, Math.min(W - 48, 560)).forEach((l, j) => { g.globalAlpha = z; g.fillText(l, cx, y + 65 + j * 27 + 8 * (1 - z)); }); }
     }
-    function finale(h, name) {   // 金色の「完全一致」(VER 12.8)
+    function finale(h, name, big = "完全一致", top = "ラベルの文字と見た目が一致") {   // 金色の「完全一致」(VER 12.8)
       const y0 = H * .47; backdrop(.8); g.globalAlpha = .5; g.fillStyle = "#04070d"; g.fillRect(0, 0, W, H);
       const fl = Math.sin(Math.PI * cl(h / 1100)), bl = g.createRadialGradient(cx, y0, 0, cx, y0, W * .7); bl.addColorStop(0, "rgba(255,214,130,.5)"); bl.addColorStop(1, "rgba(255,214,130,0)");
       g.globalAlpha = .45 * ez(h / 700) + .5 * fl; g.fillStyle = bl; g.fillRect(0, 0, W, H);
       g.save(); g.translate(cx, y0); g.scale(1, .012); const ln = g.createRadialGradient(0, 0, 0, 0, 0, Math.max(1, W * .75 * ez(h / 500))); ln.addColorStop(0, "#fff"); ln.addColorStop(.35, "rgba(255,226,160,.8)"); ln.addColorStop(1, "rgba(255,226,160,0)"); g.globalAlpha = fl; g.fillStyle = ln; g.fillRect(-W, -W, 2 * W, 2 * W); g.restore();   // 横に走る光
       for (let i = 0; i < 26; i++) { const y = (rnd(i) * H - h * (.008 + .02 * rnd(i + 40)) + H) % H; g.globalAlpha = cl(h / 900) * (.15 + .5 * rnd(i + 80)) * (.6 + .4 * Math.sin(h / 400 + i)); g.fillStyle = GOLD; g.beginPath(); g.arc(rnd(i + 20) * W, y, .6 + 1.3 * rnd(i + 60), 0, 7); g.fill(); }
-      const S = Math.min(W * .185, H * .17, 150), gap = S * (1.42 - .22 * ez(h / 1800)), L = Math.min(W * .84, S * 5.2) / 2 * ez(h / 900);
+      const cs = [...big], S = Math.min(W * .74 / cs.length, H * .17, 150), gap = S * (1.42 - .22 * ez(h / 1800)), L = Math.min(W * .84, S * 5.2) / 2 * ez(h / 900);
       g.globalAlpha = .9; g.strokeStyle = GOLD; g.lineWidth = 1; g.beginPath(); for (const y of [y0 - S * .95, y0 + S * .62]) { g.moveTo(cx - L, y); g.lineTo(cx + L, y); } g.stroke();
       g.textAlign = "center"; g.font = "600 " + S + "px " + SERIF; const gl = g.createLinearGradient(0, y0 - S * .7, 0, y0 + S * .2); gl.addColorStop(0, "#fffdf6"); gl.addColorStop(.55, "#f3e3ba"); gl.addColorStop(1, "#cfae6b");
       const px = cx - S * 3.2 + S * 6.4 * io((h - 950) / 900), put = (c, x, y, a) => { g.globalAlpha = a; g.fillText(c, x, y); };   // 文字の上を光が1回だけ通る
-      [..."完全一致"].forEach((c, i) => { const e = ez((h - 150 - i * 140) / 800), x = cx + (i - 1.5) * gap; g.fillStyle = gl; put(c, x, y0 + S * .2 + S * .16 * (1 - e), e);
+      cs.forEach((c, i) => { const e = ez((h - 150 - i * 140) / 800), x = cx + (i - (cs.length - 1) / 2) * gap; g.fillStyle = gl; put(c, x, y0 + S * .2 + S * .16 * (1 - e), e);
         const n = 1 - Math.abs(x - px) / (S * .9); if (n > 0 && h > 950 && h < 1850) { g.fillStyle = "#fff"; put(c, x, y0 + S * .2, n); } });
       const e = ez((h - 750) / 700), fs = Math.min(30, S * .42); fit(name, 500, fs, W * .84); g.fillStyle = "#fff"; put(name, cx, y0 + S * .62 + 30 + fs * .6 + 10 * (1 - e), e);
-      g.fillStyle = GOLD; g.font = "12px " + JP; put("ラベルの文字と見た目が一致", cx, y0 - S * .95 - 18, ez((h - 400) / 700));
+      g.fillStyle = GOLD; g.font = "12px " + JP; put(top, cx, y0 - S * .95 - 18, ez((h - 400) / 700));
       if (h < 260) { g.globalAlpha = 1 - h / 260; g.fillStyle = "#fff6e0"; g.fillRect(0, 0, W, H); }
     }
+    const last = (h) => ans.match ? finale(h, ans.match) : finale(h, KAN_NG_WORD, KAN_NG, "全力で見たのよ");
     function step() {
       if (done || !box) return; const t = now();
-      if (!ans || (!tLock && (ans.targets.length || ans.objects.length) && t - t0 < SEARCH_MIN)) searching(t - t0);
+      if (!ans || (!tLock && (ans.targets.length || ans.objects.length || ans.points.length) && t - t0 < SEARCH_MIN)) searching(t - t0);
       else {
         if (!tLock) { tLock = t; from = ans.objects.length ? { u: .5, v: .5, z: 1.05, x: 0, y: 0 } : hunt(t - t0); }
-        const T = ans.targets, D0 = ans.objects.length ? 350 + ans.objects.length * FIND + FEND : 0, all = T.length ? T.length * STEP + LAST : 0, e = t - tLock - D0, i = Math.min(T.length - 1, Math.floor(e / STEP)), end = ans.match ? FINALE : ans.name ? NAME : 0;
+        const T = ans.targets, D0 = ans.objects.length ? 350 + ans.objects.length * FIND + FEND : 0, all = T.length ? T.length * STEP + LAST : 0, e = t - tLock - D0, i = Math.min(T.length - 1, Math.floor(e / STEP)), F = featAll(), big = ans.match || ans.say.ng, end = big ? FINALE + (ans.say.ng ? 500 : 0) : ans.name ? NAME + (ans.say.lead ? 900 : 0) + (ans.say.word ? 700 : 0) : 0;
         if (e < 0) detect(e + D0);
         else if (e < all) hit(i, e - i * STEP);
-        else if (e < all + end) ans.match ? finale(e - all, ans.match) : reveal(e - all);
-        else { done = true; if (ans.match) finale(FINALE, ans.match); return close(); }
+        else if (e < all + F) feature(e - all);
+        else if (e < all + F + end) big ? last(e - all - F) : reveal(e - all - F);
+        else { done = true; if (big) last(FINALE); return close(); }
       }
       requestAnimationFrame(step);
     }
@@ -2742,10 +2792,10 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     ready.then(() => { try { document.fonts.load('600 40px "KanSerif"', "完全一致"); } catch {} if (im && !done && !still) { open(); step(); } });
     return {
       stop() { done = true; close(); },   // 書類・金属・現場・失敗の時は、すぐ答えへ
-      async show(match, targets, objects, name, guess) {
+      async show(match, targets, objects, name, guess, points, say) {
         await ready; if (done || !im) return;
-        ans = { match: String(match || ""), name: skipped || still ? "" : String(name || ""), guess: String(guess || ""), objects: skipped || still ? [] : kanObjs(objects), targets: skipped || still ? [] : (Array.isArray(targets) ? targets : []).filter((x) => x && Array.isArray(x.box) && x.box.length === 4 && x.box.every(Number.isFinite) && x.box[2] > x.box[0] && x.box[3] > x.box[1]).slice(-3).map((x) => ({ box: x.box, part: String(x.part || "決め手"), text: String(x.text || ""), why: String(x.why || "") })) };
-        if (!ans.match && !ans.targets.length && !ans.objects.length) { done = true; return close(); }
+        ans = { match: String(match || ""), name: skipped || still ? "" : String(name || ""), guess: String(guess || ""), say: say || {}, points: skipped || still || !Array.isArray(points) ? [] : points.map((x) => String(x || "").trim()).filter(Boolean).slice(0, 5), objects: skipped || still ? [] : kanObjs(objects), targets: skipped || still ? [] : (Array.isArray(targets) ? targets : []).filter((x) => x && Array.isArray(x.box) && x.box.length === 4 && x.box.every(Number.isFinite) && x.box[2] > x.box[0] && x.box[3] > x.box[1]).slice(-3).map((x) => ({ box: x.box, part: String(x.part || "決め手"), text: String(x.text || ""), why: String(x.why || "") })) };
+        if (skipped || still) ans.say = {}; if (!ans.match && !ans.say.ng && !ans.targets.length && !ans.objects.length && !ans.points.length) { done = true; return close(); }
         if (box) return;                   // 探している場面から、そのまま続く
         open(); if (still) { done = true; finale(FINALE, ans.match); setTimeout(close, 1800); } else step();
       },
@@ -2869,7 +2919,8 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
       j = await r.json().catch(() => ({ ok: false, reason: "うまく受け取れなかったのよ(" + r.status + ")" }));
     } catch { j = { ok: false, reason: "頭脳サーバーにつながらなかったのよ。少し待ってもう一度ためしてね。" }; }
     clearTimeout(slow); $("kanEv").classList.remove("busy"); kanBusy = false;
-    if (j.ok && j.mode === "other" && j.result) fx.show(j.result.match, j.result.targets, j.result.objects, j.result.name, j.result.guess);
+    if (j.ok) j.say = kanSay(j);
+    if (j.ok && j.mode === "other" && j.result) fx.show(j.result.match, j.result.targets, j.result.objects, j.result.name, j.result.guess, j.result.points, j.say);
     else if (j.ok && kanObjs(j.objects).length) fx.show("", [], j.objects); else fx.stop();   // 金属・現場は、物の枠まで見せて答えへ
     if (!j.ok) { $("kanRes").innerHTML = '<p class="err">' + esc(j.reason === "key" ? "合言葉がちがうみたい。入れ直してね。" : (j.reason || "うまくいかなかったのよ。")) + "</p>"; if (again) kanFix(img, again.prev, null, again.keyword); else if (mode === "auto") kanWait(img); return; }   // 失敗しても、もう一度押せる
     if (mode === "auto") { kanAgain = img; if (/^(doc|metal|patrol)$/.test(j.mode)) kanMode = j.mode; }
