@@ -1,0 +1,66 @@
+--- a/annai.html	2026-12-30 04:43:07.658932821 +0000
++++ b/annai.html	2026-12-30 04:43:07.660497502 +0000
+@@ -67,2 +67,3 @@
+ .gp{position:relative;z-index:1;border-radius:12px;padding:12px 18px;margin-bottom:12px;background:#0f1a2e;border:1px solid #334155;font-size:15px;font-weight:700;color:#e2e8f0;opacity:0;transition:background .35s,border-color .35s,color .35s}
++.gp.now{background:#2a1a06;border-color:#a16207;color:#fde68a}.lab.now{color:#fde68a}
+ .gp.on{background:#2a1a06;border-color:#a16207;color:#fde68a}
+@@ -79,3 +80,3 @@
+ </style></head><body>
+-<div style="position:fixed;right:10px;bottom:6px;z-index:4;font-size:10px;color:#475569;">版 12/30-4</div><div class="hint" id="hint">光が業務内容に届くと、くわしい案内へ進みます</div>
++<div style="position:fixed;right:10px;bottom:6px;z-index:4;font-size:10px;color:#475569;">版 12/30-5</div><div class="hint" id="hint">光が業務内容に届くと、くわしい案内へ進みます</div>
+ <div class="stage" id="stg"><div id="dg" style="width:100%;height:100%"></div></div>
+@@ -160,7 +161,37 @@
+  return SK.db=firebase.firestore()}
+-async function skSay(t){if(!SK.on||!t)return;try{const db=await skDb();await db.collection("stackLink").doc("show_state").set({src:"annai",key:"annai",name:"会社案内",say:String(t).replace(/[　]+/g,"、").replace(/[›→]/g,""),cmdMs:0,ms:Date.now()},{merge:true})}catch(e){console.error(e)}}
++async function skSay(t){if(!SK.on)return;try{const db=await skDb();await db.collection("stackLink").doc("show_state").set({src:"annai",key:"annai",name:"会社案内",say:String(t).replace(/[　]+/g,"、").replace(/[›→]/g,""),parts:[],cmdMs:0,ms:Date.now()},{merge:true})}catch(e){console.error(e)}}
++/* 版 12/30-5：スタックが読むあいだは、時間ではなく、スタックの進み具合に合わせて図を進める（声と図がずれないように）。
++   say といっしょに parts（読む文の一覧）を書くと、スタックは1つずつ読み、読み始めるたびに stackLink/stack_read に { cmd:"part", src:"annai", sayMs:（書いた ms）, part:（何番目か） } を書く。
++   全部読んだら cmd:"end"、質問や顔タップでやめたら cmd:"stop"。8秒たっても返事がないとき（スタックが寝ている）は、今までどおり時間で進める */
++const SY={un:null,ms:0,ok:false,j:0,from:-1,used:[],t1:null,t2:null};
++/* 会社概要の札は、ひと回りで1回ずつ。その業務につながる札のうち、まだ読んでいないもの。なければ -1（すぐ業務の話に入る。「設立」の話を何度もしない） */
++function syFrom(j){const i=B.ins.findIndex((x,n)=>x.to.includes(j)&&!SY.used.includes(n));if(i>=0)SY.used.push(i);return i}
++function syOff(){clearTimeout(SY.t1);clearTimeout(SY.t2);SY.ms=0;if(SY.un){SY.un();SY.un=null}}
++async function syTalk(j,from){SY.j=j;SY.from=from;SY.ok=false;clearTimeout(SY.t1);clearTimeout(SY.t2);const ms=SY.ms=Date.now();
++ const clean=s=>String(s).replace(/[　]+/g,"、").replace(/[›→]/g,""),parts=(from<0?[]:[skIn(from)]).concat(skParts(j)).map(clean);
++ SY.t1=setTimeout(()=>{if(SK.on&&!SY.ok&&SY.ms===ms){skStop();AUTO=true;step=j;tour()}},8000);
++ try{const db=await skDb();if(!SK.on||SY.ms!==ms)return;
++  if(!SY.un)SY.un=db.collection("stackLink").doc("stack_read").onSnapshot(d=>{const c=d.exists?d.data():null;if(!SK.on||!c||c.src!=="annai"||c.sayMs!==SY.ms)return;
++   SY.ok=true;clearTimeout(SY.t2);
++   if(c.cmd==="part"){syShow(c.part+(SY.from<0?1:0));SY.t2=setTimeout(()=>{if(SK.on)skStop()},90000)}   /* 返事がとぎれたら終わる */
++   else if(c.cmd==="end"){SK.n++;if(SK.n>=KEYS.length){SK.on=false;skBtn();syOff();step=0;later(tour,3000)}else later(tour,600)}
++   else if(c.cmd==="stop"){SK.on=false;skBtn();syOff();clearTimeout(idle);idle=setTimeout(()=>{AUTO=true;tour()},25000)}},e=>console.error(e));
++  await db.collection("stackLink").doc("show_state").set({src:"annai",key:"annai",name:"会社案内",say:parts.join("。"),parts,cmdMs:0,ms},{merge:true})}catch(e){console.error(e)}}
++function skParts(j){return skCh(j).split(/。(?=お客さまの困りごと。|[^。]*の(?:許可|認証)。|お仕事の流れ。)/)}
++/* 0=会社概要の札　1=業務のくわしい画面を開く　2=困りごと　3=許可　4=お仕事の流れ */
++function syShow(p){const q=[...document.querySelectorAll(".gp:not(.gq)")],g=[...document.querySelectorAll(".gq")],lab=[...document.querySelectorAll(".gz .lab")],sp=[...document.querySelectorAll("#fl .sp")];
++ if(p===0){tap("i"+SY.from);return}
++ if(p===1){openCh(SY.j);setTimeout(()=>{if(SK.on)syQuiet()},1300);return}
++ if(cur!==SY.j||!ch.classList.contains("on")){openCh(SY.j)}
++ syQuiet();
++ const run=(L,sec,cls)=>{let k=0;const f=()=>{L.forEach((x,i)=>x.classList.toggle(cls,cls==="on"&&L===sp?i<=k:i===k));if(L===q)document.querySelectorAll("#gw path[data-i]").forEach(e=>e.classList.toggle("on",+e.dataset.i===k));k++;if(k>=L.length)clearInterval(flT)};clearInterval(flT);flT=setTimeout(()=>{f();if(L.length>1)flT=setInterval(f,sec*1000)},1500)};
++ if(p===2){lab[0]&&lab[0].classList.add("now");run(q,2.6,"on")}
++ if(p===3){lab[1]&&lab[1].classList.add("now");g.forEach(x=>x.classList.add("now"))}
++ if(p===4){const fl=document.getElementById("fl");if(fl)fl.scrollIntoView({behavior:"smooth",block:"center"});run(sp,1.7,"on")}}
++/* 時間で光る動きを止めて、光を全部消す */
++function syQuiet(){clearInterval(flT);clearInterval(gT);document.querySelectorAll(".gp,.gz .lab,#fl .sp,#gw path[data-i]").forEach(x=>x.classList.remove("on","now"))}
+ function skBtn(){const b=document.getElementById("stkRd");if(b){b.textContent=SK.on?"■ 止める":"▶ スタックが読む";b.classList.toggle("on",SK.on)}}
+-function skStop(){if(!SK.on)return;SK.on=false;skBtn();skSay("");}
++function skStop(){if(!SK.on)return;skSay("");SK.on=false;skBtn();syOff()}
+ function skPut(){if(!skOk()||document.getElementById("stkRd"))return;const w=dg.querySelector(".rdw");if(!w)return;const b=document.createElement("button");b.id="stkRd";b.type="button";w.appendChild(b);skBtn();
+- b.addEventListener("click",e=>{e.stopPropagation();if(SK.on){SK.on=false;skBtn();skSay("");return}SK.on=true;SK.n=0;skBtn();skDb().catch(()=>{});clearTimeout(idle);stopAuto();AUTO=true;step=0;tour()})}
++ b.addEventListener("click",e=>{e.stopPropagation();if(SK.on){skStop();return}SK.on=true;SK.n=0;SY.used=[];skBtn();skDb().catch(()=>{});clearTimeout(idle);clearTimeout(tm);stopAuto();AUTO=true;step=0;tour()})}
+ function skIn(i){const x=B.ins[i];return x?[x.label+"、"+x.sub].concat(x.detail||[]).join("。"):""}
+@@ -169,6 +200,5 @@
+  const fromIn=B.ins.findIndex(x=>x.to.includes(j));
+- if(SK.on&&SK.n>=KEYS.length)skStop();
+- later(()=>{tap("i"+(fromIn<0?0:fromIn));if(SK.on)skSay(skIn(fromIn<0?0:fromIn))},1500);
++ if(SK.on){stopAuto();syTalk(j,syFrom(j));return}   /* 版 12/30-5：読むあいだは、スタックの進み具合で進む */
++ later(()=>{tap("i"+(fromIn<0?0:fromIn))},1500);
+  later(()=>{tap("o"+j)},6500);
+- later(()=>{if(SK.on){SK.n++;skSay(skCh(j))}},8200);   /* 業務内容に届いた → 札が光って、1.3秒後に中身へ(clickの動き) */
+  later(()=>{const au=document.getElementById("au");au.innerHTML='自動で案内中<i><b id="aub"></b></i>';const bb=document.getElementById("aub");bb.style.transition="none";bb.style.width="0";void bb.offsetWidth;bb.style.transition="width 32s linear";bb.style.width="100%"},8000);
+@@ -179,3 +209,3 @@
+ document.getElementById("nx").textContent="次の業務 ›";document.getElementById("pv").textContent="‹ 前の業務";
+-new ResizeObserver(fit).observe(stg);draw(B);skPut();setTimeout(tour,800);
++new ResizeObserver(fit).observe(stg);draw(B);skPut();later(tour,800);
+ }
