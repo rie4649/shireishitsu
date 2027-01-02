@@ -921,7 +921,16 @@
   /* VER 10.1: ボタンが4つになったので、スマホでは英字の小見出しを消して文字を少し小さく */
   @media (max-width: 520px) { .introrow { gap: 6px; } .introrow button .en { display: none; } .introrow button span { font-size: 13px; letter-spacing: 0; }
     #kanRow button { flex: 1 1 0; padding: 0 2px; } #kanRow #kanHomePick { flex-grow: 1.4; } #kanRow button span { font-size: 12px; } }   /* VER 12.2: 名前が長いので左を広く */
-  @media (max-width: 350px) { #kanRow button span { font-size: 10.5px; } }
+  @media (max-width: 350px) { #kanRow button span { font-size: 10.5px; } #mainRow #histBtn { flex-grow: 1.9; } #mainRow button span { font-size: 11.5px; } .hist .hb .btn { padding: 0 6px; font-size: 12px; white-space: nowrap; } }
+  /* VER 13.7: 聞いたことの履歴(川村さん「その場で聞いて終りみたい」)。質問と答えを1組で出し、選ぶとスタックが話す */
+  .hist .tt { font-family: var(--jp); font-size: 17px; letter-spacing: .1em; color: var(--ice); }
+  #histFind { width: 100%; height: 44px; margin-top: 8px; padding: 0 10px; font-family: var(--jp); font-size: 16px; color: var(--ice); background: #030c20; border: 1px solid var(--line); border-radius: 0; color-scheme: dark; }
+  .hist .hst { min-height: 1.5em; margin: 6px 0 2px; font-size: 13px; line-height: 1.5; color: var(--glow2); }
+  .hist h4 { margin: 10px 0 0; font-size: 13px; font-weight: 500; color: var(--glow2); }
+  .hist .hi { border-top: 1px solid var(--line); padding: 10px 0; }
+  .hist .hq { font-size: 16px; line-height: 1.5; color: #fff; overflow-wrap: anywhere; } .hist .hq small { font-size: 12px; color: var(--dim); margin-right: 8px; }
+  .hist .ha { margin: 3px 0 8px; font-size: 14px; line-height: 1.6; color: var(--ice); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .hist .hb { display: flex; gap: 8px; } .hist .hb .btn { min-height: 44px; } .hist .hb .go { flex: 1 1 auto; } .hist .hb .rm { color: var(--dim); }
   /* VER 13.7: 「できること」を「文字で聞く」の横に。スマホは3つ並ぶので、字の間と左の点をつめる */
   @media (max-width: 520px) { .askrow { gap: 5px; } .askrow #opsBtn { flex: 1 1 0; width: auto; padding: 0 2px; } .askrow button .en { display: none; }
     .askrow button.micbig .dot { display: none; } .askrow #micLabel, .askrow #kbBtn span, .askrow #opsBtn span { font-size: 14px; letter-spacing: 0; white-space: nowrap; } }
@@ -993,6 +1002,7 @@
       </div>
       <div class="introrow" id="mainRow">
         <button id="wakeBtn" type="button" title="寝ているスタック本体を起こす(顔をタップするのと同じ。起きたら名前なしで話しかけられる)"><small class="en">WAKE ▸ STACK</small><span>起こす</span></button>
+        <button id="histBtn" type="button" title="前に聞いたことと答えを見返す。選ぶとスタックがもう一度話す"><small class="en">MEMORY ▸ HISTORY</small><span>聞いたことの履歴</span></button>
       </div>
       <div class="introrow" id="kanRow">
         <button id="kanHomePick" type="button" title="写真か書類(PDF)を選んで、AIに見てもらう"><small class="en">FORENSIC ▸ PHOTO</small><span>鑑識 写真・書類を選ぶ</span></button>
@@ -1125,6 +1135,13 @@
   <div style="font-size:12px;color:var(--dim);margin:4px 0 6px">内容を押すと全文が見られるよ。消したい時は右の「消去」を押してね</div>
   <div id="logList"></div>
   <button class="btn" id="logClear" type="button" style="margin-top:12px;width:100%">ログを消去</button>
+</div></div>
+
+<div class="sheet" id="histSheet" hidden><div class="in hist">
+  <div class="hd"><span class="tt">聞いたことの履歴</span><button class="ghost" data-close type="button" aria-label="閉じる">×</button></div>
+  <input type="search" id="histFind" placeholder="言葉でさがす 例: 車検" aria-label="履歴を言葉でさがす" autocomplete="off">
+  <p class="hst" id="histSt" role="status"></p>
+  <div id="histList"></div>
 </div></div>
 
 <div class="sheet dzs" id="dzSheet" hidden><div class="in">
@@ -1590,7 +1607,7 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     if (log.some((x) => x.id === m.id)) return false;
     seen.push(m.id); store.set("logSeen", JSON.stringify(seen.slice(-600)));
     log.unshift(m); log.sort((a, b) => (b.time || 0) - (a.time || 0));
-    store.set("stackLog", JSON.stringify(log.slice(0, 30))); return true;
+    store.set("stackLog", JSON.stringify(log.slice(0, 80))); return true;   // VER 13.7: 30→80件
   }
   function renderLog() {
     const log = getLog();
@@ -1629,6 +1646,74 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     store.set("stackLog", "[]"); store.set("logClearedAt", String(at));
     renderLog(); $("logClear").textContent = "消去したよ";
     syncSend({ sync: "logclear", at });   // VER 9.3: ほかの司令室でも全部消す
+  };
+  /* ---------------- VER 13.7: 聞いたことの履歴 ----------------
+     頭脳サーバーが質問と答えを1組で残している(300件まで、どの端末で聞いた分も・本体に声で聞いた分も)。POST /rireki で一覧・消す・本体が話す。
+     つながらない時や、しくみが入る前に聞いた分は、この端末のLOGから組み立てて出す。 */
+  const HIST_URL = "https://stack-brain-660948285864.asia-northeast1.run.app/rireki";
+  let histAll = [], histBusy = false;
+  const histApi = async (op, id) => (await fetch(HIST_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: TOPIC, op, id }) })).json();
+  function histLocal() {
+    const out = []; let q = null;
+    getLog().filter((m) => !m.danger).sort((a, b) => a.time - b.time).forEach((m) => {
+      if (m.title === "司令室から" || m.title === "本体") { q = { id: "", time: m.time, q: m.text, a: "", where: m.title === "本体" ? "本体" : "司令室", ids: [m.id] }; out.push(q); return; }
+      if (!q || m.time - q.time > 180000 || (q.main && (m.title === "スタック" || m.time - q.main > 30000))) return;
+      q.ids.push(m.id);
+      if (m.title === "スタック") { q.a = m.text; q.main = m.time; } else if (!q.a) q.a = m.title + "\n" + m.text;
+      ["table", "card", "map"].forEach((k) => { if (m[k]) q[k] = m[k]; });
+    });
+    return out.filter((x) => x.a).reverse();
+  }
+  const histSame = (a, b) => a.q.trim() === b.q.trim() && Math.abs(a.time - b.time) < 180000;
+  function histDraw() {
+    const w = $("histFind").value.normalize("NFKC").trim().toLowerCase();
+    const list = histAll.filter((x) => !w || (x.q + "\n" + x.a).normalize("NFKC").toLowerCase().includes(w));
+    let day = "";
+    $("histList").innerHTML = list.map((x) => {
+      const t = timeLabel(x.time), d = t.split(" ")[0], h = d !== day ? `<h4>${esc(d)}</h4>` : ""; day = d;
+      return `${h}<div class="hi" data-i="${histAll.indexOf(x)}"><div class="hq"><small>${esc(t.split(" ")[1])}</small>${esc(x.q)}</div><div class="ha">${esc(x.a)}</div>
+        <div class="hb"><button class="btn go" type="button" data-h="say">スタックが話す</button><button class="btn" type="button" data-h="open">全文を見る</button><button class="btn rm" type="button" data-h="del">消す</button></div></div>`;
+    }).join("") || `<div class="empty">${w ? "その言葉の履歴はなかったよ。" : "まだないよ。スタックに何か聞くと、質問と答えがここに残るよ。"}</div>`;
+  }
+  const histSay = (t) => { $("histSt").textContent = t; };
+  async function histOpen() {
+    closeKeyboard(); $("histFind").value = ""; $("histSheet").hidden = false;
+    const mine = histLocal(); histAll = mine; histDraw(); histSay("読みこんでいるよ…");
+    try {
+      const j = await histApi("list"); if (!j.ok) throw new Error(j.reason);
+      const got = j.items.map((x) => ({ ...x, time: x.time * 1000 }));
+      got.forEach((g) => { const l = mine.find((m) => histSame(m, g)); if (l) g.ids = l.ids; });
+      histAll = [...got, ...mine.filter((m) => !got.some((g) => histSame(m, g)))].sort((a, b) => b.time - a.time);
+      histSay("");
+    } catch { histSay("いまはこの端末に残っている分だけ出しているよ。"); }
+    histDraw();
+  }
+  const histShow = (x) => show({ id: "hist" + (x.id || x.ids[0]), time: x.time, title: x.q, text: x.a, table: x.table || null, card: x.card || null, map: x.map || null });
+  $("histBtn").onclick = histOpen;
+  $("histFind").oninput = histDraw;
+  $("histList").onclick = async (e) => {
+    const b = e.target.closest("button[data-h]"); if (!b || histBusy) return;
+    const x = histAll[+b.closest(".hi").dataset.i]; if (!x) return;
+    if (b.dataset.h === "open") { closeSheets(); histShow(x); return; }
+    if (b.dataset.h === "del") {
+      if (b.dataset.arm !== "1") { b.dataset.arm = "1"; b.textContent = "もう一回押すと消す"; setTimeout(() => { b.dataset.arm = ""; b.textContent = "消す"; }, 4000); return; }
+      histBusy = true; b.disabled = true;
+      try {
+        if (x.id && !(await histApi("del", x.id)).ok) throw new Error("del");
+        (x.ids || []).forEach((id) => { logDelLocal(id); syncSend({ sync: "logdel", id }); });
+        histAll = histAll.filter((y) => y !== x); histSay("消したよ。"); histDraw();
+      } catch { b.disabled = false; histSay("消せなかったよ。少し待って、もう一回押してね。"); }
+      finally { histBusy = false; }
+      return;
+    }
+    // iPhone はボタンを押した瞬間でないと声を出せないので、ここで声の準備をしておく
+    try { if ("speechSynthesis" in window) { const p = new SpeechSynthesisUtterance(" "); p.volume = 0; speechSynthesis.speak(p); } } catch {}
+    histBusy = true; closeSheets(); histShow(x); askSt("▸ スタックに話してもらうね…");
+    let j = null;
+    try { if (x.id) { sendWake(); j = await histApi("say", x.id); } } catch {}
+    histBusy = false;
+    if (j && j.ok && j.mode === "voice") askSt("▸ スタックが話しているよ");
+    else { speakAloud(x.a); askSt("▸ 本体が寝ているので、ここで読むね"); }
   };
   /* VER 9.3: LOG・NOW DANGER の「消去」を、司令室を開いている全員の画面にそろえる(無料の中継 ntfy で「消した」印だけ送る。料金・読み取りは増えない) */
   function logDelLocal(id) {
