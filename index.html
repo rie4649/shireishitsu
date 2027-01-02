@@ -63,6 +63,27 @@
   #isoLink i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #ff3b4e; margin-right: 5px; vertical-align: 1px; box-shadow: 0 0 6px #ff3b4e; }
   @keyframes isoBlink { 50% { background: rgba(255,40,60,.08); box-shadow: none; color: #ff8a96; } }
 
+  /* ---------- VER 13.8: 来客の準備(調べる → 挨拶を確かめる → 当日スタックが話す) ---------- */
+  #rai { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 12px; background: rgba(1,6,18,.9); }
+  #rai[hidden], #rai [hidden] { display: none !important; }
+  #rai .rw { width: min(760px, 100%); max-height: 100%; overflow-y: auto; box-sizing: border-box; padding: 14px 16px 18px; color: #e6f7ff; font-family: var(--jp);
+    background: linear-gradient(180deg, rgba(8,22,52,.98), rgba(2,8,22,.99)); border: 1px solid rgba(127,220,255,.55); }
+  #rai .rh { position: sticky; top: -14px; z-index: 2; margin: -14px -16px 0; padding: 12px 16px 8px; background: #0a1a3a; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid rgba(127,220,255,.3); }
+  #rai .rh small { display: block; font: 400 10px var(--mono); letter-spacing: .22em; color: rgba(140,225,255,.8); } #rai .rh b { font-size: 20px; font-weight: 500; letter-spacing: .1em; }
+  #rai button { cursor: pointer; border-radius: 0; font-family: var(--jp); } #rai .rcl { flex: none; width: 44px; height: 44px; font-size: 20px; background: transparent; border: 1px solid rgba(127,220,255,.5); color: #bfefff; }
+  #rai h3 { margin: 16px 0 6px; font-size: 15px; font-weight: 700; color: #ffcf7a; } #rai p { margin: 6px 0; font-size: 14px; line-height: 1.65; }
+  #rai label { display: block; margin-top: 10px; font-size: 13px; color: #9fdcff; }
+  #rai input:not([type=checkbox]), #rai select, #rai textarea { display: block; width: 100%; min-height: 48px; box-sizing: border-box; margin-top: 4px; padding: 9px 10px; font: 16px/1.7 var(--jp); color: #fff; background: #06122a; border: 1px solid rgba(127,220,255,.5); border-radius: 0; color-scheme: dark; }
+  #rai textarea { min-height: 210px; resize: vertical; } #rai :is(input, select, textarea, button, summary, a):focus-visible { outline: 2px solid #8fe6ff; outline-offset: 1px; }
+  #rai .r2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } #rai .r2 > * { min-width: 0; }
+  #rai .rgo { width: 100%; min-height: 54px; margin-top: 14px; font-size: 17px; font-weight: 700; color: #fff; background: rgba(0,150,255,.38); border: 1px solid #8fe6ff; }
+  #rai .rgo.gold { color: #201600; background: linear-gradient(180deg, #f6e7bd, #cfae6b); border-color: #f6e7bd; } #rai button:disabled { opacity: .5; cursor: default; }
+  #rai .rsub { min-height: 44px; padding: 0 14px; font-size: 14px; color: #bfefff; background: transparent; border: 1px solid rgba(127,220,255,.45); } #rai .rrow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  #rai .rst { min-height: 1.6em; color: #ffcf7a; } #rai .rst.bad { color: #ff9a9a; }
+  #rai .rli { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 60px; margin-top: 7px; padding: 8px 12px; text-align: left; color: #e6f7ff; background: rgba(4,14,36,.7); border: 1px solid rgba(127,220,255,.4); }
+  #rai .rli span { flex: 1; min-width: 0; font-size: 16px; overflow-wrap: anywhere; } #rai .rli small { display: block; font-size: 12px; color: #9fc4e6; } #rai .rli em { flex: none; font-style: normal; font-size: 12px; padding: 3px 8px; border: 1px solid #ffcf7a; color: #ffcf7a; } #rai .rli em.ok { border-color: #5dffc4; color: #a6ffe0; }
+  #rai ul { margin: 4px 0; padding-left: 20px; font-size: 15px; line-height: 1.7; } #rai a { color: #8fe6ff; overflow-wrap: anywhere; } #rai summary { min-height: 40px; line-height: 40px; font-size: 13px; color: #9fdcff; cursor: pointer; }
+  #rai iframe { display: block; width: 100%; height: 64px; margin-top: 8px; border: 0; background: #fff; } #rai .rck { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; color: #e6f7ff; } #rai .rck input { width: 22px; height: 22px; }
   /* ---------- VER 10.4: 鑑識(写真をAIに見てもらう) ---------- */
   #kan { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 12px;
     background: rgba(0,4,14,.82); backdrop-filter: blur(3px); }
@@ -1081,6 +1102,7 @@
     </div></section>
     <section class="osec" id="ops-show" role="tabpanel" aria-labelledby="opt-show" hidden><h3>紹介・おしゃべり<small>お客さんに見せたい時や、ひと息つきたい時に</small></h3>
     <div class="ogrid">
+      <button type="button" data-act="rai"><small class="oen">GUEST ▸ BRIEFING</small><b>来客の準備</b><i>監査や視察で来る会社を調べて、挨拶を用意したい時</i></button>
       <button type="button" data-q="自己紹介して"><small class="oen">PROFILE</small><b>スタックの自己紹介</b><i>はじめて会う人に、スタックを紹介したい時</i></button>
       <button type="button" data-q="会社案内して"><small class="oen">COMPANY</small><b>会社の案内</b><i>関根商店の仕事を、お客さんに紹介したい時</i></button>
       <button type="button" data-q="案内して"><small class="oen">GUIDE ▸ ISO</small><b>環境への取り組み</b><i>タブレットの画面を、1ページずつ案内してほしい時</i></button>
@@ -1090,6 +1112,26 @@
     </div></section>
     <p class="ofoot">ここにない事も、「声で聞く」「文字で聞く」でそのまま聞けるよ。</p>
     <button class="oclose" id="opsX2" type="button"><small class="oen">CLOSE</small>閉じる</button>
+  </div>
+</div>
+<div id="rai" hidden role="dialog" aria-modal="true" aria-label="来客の準備">
+  <div class="rw" id="raiW">
+    <div class="rh"><b><small>GUEST ▸ BRIEFING</small>来客の準備</b><button class="rcl" id="raiX" type="button" aria-label="閉じる">×</button></div>
+    <div id="raiHome">
+      <p>監査や視察で来る会社を調べて、スタックの挨拶を用意するよ。</p>
+      <form id="raiForm" autocomplete="off">
+        <label>会社の名前(人の名前は入れないでね)<input id="raiName" type="text" maxlength="50" placeholder="例: 〇〇株式会社" required></label>
+        <div class="r2"><label>用件<select id="raiKind"><option>監査</option><option>視察</option><option value="来客">そのほか</option></select></label>
+        <label>来る日<input id="raiDate" type="date"></label></div>
+        <details><summary>同じ名前の会社がありそうな時</summary>
+          <label>場所<input id="raiPlace" type="text" maxlength="30" placeholder="例: 長野市"></label>
+          <label>ホームページ(分かれば)<input id="raiUrl" type="text" inputmode="url" maxlength="300" placeholder="https://"></label></details>
+        <button class="rgo" id="raiGo" type="submit">調べて、挨拶を作る</button>
+      </form>
+      <p class="rst" id="raiSt" role="status"></p>
+      <h3>準備した会社</h3><div id="raiList"></div>
+    </div>
+    <div id="raiOne" hidden></div>
   </div>
 </div>
 <div id="kan" hidden role="dialog" aria-label="鑑識">
@@ -1240,7 +1282,7 @@
 
 <script>
 /* ---- 版の自動更新: 新しい版が出ていたら自分で読み直す ---- */
-const PAGE_VER = "13.7";
+const PAGE_VER = "13.8";
 (() => {
   const v = document.getElementById("ver"); if (v) v.textContent = PAGE_VER;
   let busy = false;
@@ -2534,6 +2576,7 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     if (d.tab) return opsTab(d.tab);
     if (d.q) { opsOpen(false); talk(d.q); }
     else if (d.act === "danger") { opsOpen(false); $("dzBtn").click(); }
+    else if (d.act === "rai") { opsOpen(false); raiOpen(); }
     else if (d.act === "report") { opsOpen(false); $("secBtn").click(); }
     else if (d.kan) { opsOpen(false); $("kan").hidden = false; const m = $("kanMode").querySelector('[data-m="' + d.kan + '"]'); if (m) m.click(); }
     else if (d.fill != null) {
@@ -2543,6 +2586,96 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
       setTimeout(() => { const t = $("talkIn"); t.focus(); t.setSelectionRange(t.value.length, t.value.length); }, 80);
     }
   };
+  /* ---------------- VER 13.8: 来客の準備 ----------------
+     会社名を送る → サーバーがホームページを探して読み、挨拶の下書きを返す → 川村さんがOKした文だけ、当日スタックが話す。
+     当日は「お客さんに挨拶して」(声でも、ここのボタンでも)。挨拶 → 自社紹介 → 環境への取り組みの案内をすすめる */
+  const GUEST_URL = ASK_URL.replace(/\/ask$/, "/guest");
+  const rai = { items: [], id: null, busy: false, edit: {} };
+  const raiSay = (t, bad) => { const e = rai.id ? $("raiSt2") : $("raiSt"); if (e) { e.textContent = t; e.classList.toggle("bad", !!bad); } };
+  const raiDay = (s) => s ? `${+s.slice(5, 7)}月${+s.slice(8)}日` : "日付なし";
+  const raiToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  async function raiApi(body) {
+    if (rai.busy) return null;
+    rai.busy = true; $("raiW").querySelectorAll(".rgo,.rsub").forEach((b) => { b.disabled = true; });
+    let j;
+    try { const r = await fetch(GUEST_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: TOPIC, ...body }) }); j = await r.json(); }
+    catch { j = { ok: false, reason: "つながらなかったよ。電波を確かめて、もう一回押してね。" }; }
+    rai.busy = false; $("raiW").querySelectorAll(".rgo,.rsub").forEach((b) => { b.disabled = false; });
+    if (j.ok) { rai.items = j.items || []; return j; }
+    raiSay(j.reason === "key" ? "通信キーが合わないみたい。SETで確かめてね。" : /^[\x00-\x7f]*$/.test(j.reason || "") ? "スタックの頭脳が準備中みたい。少し待って、もう一回押してね。" : j.reason, true);
+    return null;
+  }
+  async function raiOpen() {
+    $("rai").hidden = false; raiHome(); raiSay("前の準備を読んでいるよ…");
+    if (await raiApi({ op: "list" })) { raiSay(""); if (!rai.id) raiHome(); }
+  }
+  function raiHome() {
+    rai.id = null; $("raiOne").hidden = true; $("raiHome").hidden = false; raiSay("");
+    const t = raiToday(), rank = (x) => x.date >= t ? 0 : x.date ? 2 : 1;
+    const l = [...rai.items].sort((a, b) => rank(a) - rank(b) || (rank(a) === 2 ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)));
+    $("raiList").innerHTML = l.map((x) => `<button type="button" class="rli" data-id="${esc(x.id)}"><span>${esc(x.name)}<small>${raiDay(x.date)}${x.date === t ? "(今日)" : ""}・${esc(x.kind === "来客" ? "そのほか" : x.kind)}</small></span><em class="${x.ok ? "ok" : ""}">${x.said ? "挨拶ずみ" : x.ok ? "準備OK" : "確かめてね"}</em></button>`).join("")
+      || "<p>まだないよ。上に会社の名前を入れてね。</p>";
+  }
+  function raiShow(id, msg) {
+    const x = rai.items.find((i) => i.id === id); if (!x) return raiHome();
+    rai.id = id; const v = { ...x, ...(rai.edit[id] || {}) };
+    const opt = (a, cur) => a.map(([k, t]) => `<option value="${k}"${k === cur ? " selected" : ""}>${t}</option>`).join("");
+    const link = (p) => /^https?:\/\//.test(p.url) ? `<li><a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">${esc(p.title || p.url)}</a></li>` : "";
+    $("raiHome").hidden = true; $("raiOne").hidden = false;
+    $("raiOne").innerHTML = `<div class="rrow"><button type="button" class="rsub" data-r="back">◀ 一覧へ</button></div>
+      <h3>${esc(x.name)}</h3>${x.note ? `<p class="rst">${esc(x.note)}</p>` : ""}
+      ${x.points.length ? `<p>調べて分かったこと</p><ul>${x.points.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}
+      ${x.pages.length ? `<p>読んだページ。この会社で合っているか、開いて確かめてね。</p><ul>${x.pages.map(link).join("")}</ul>` : ""}
+      ${x.sug ? '<iframe id="raiSug" title="Google 検索の候補" sandbox="allow-popups allow-popups-to-escape-sandbox"></iframe>' : ""}
+      <h3>スタックの挨拶</h3><p>ここは自由に直せるよ。</p>
+      <textarea id="raiGreet" maxlength="500" aria-label="スタックの挨拶">${esc(v.greet)}</textarea>
+      <label>会社名の読み方(声で読みまちがえないように)<input id="raiYomi" type="text" maxlength="60" value="${esc(v.yomi)}" placeholder="ひらがなで"></label>
+      <div class="r2"><label>用件<select id="raiK2">${opt([["監査", "監査"], ["視察", "視察"], ["来客", "そのほか"]], v.kind)}</select></label>
+      <label>来る日<input id="raiD2" type="date" value="${esc(v.date)}"></label></div>
+      <label>挨拶のあとの自社紹介<select id="raiI2">${opt([["短い", "短く紹介する(30秒くらい)"], ["くわしい", "会社案内を最後まで話す"], ["なし", "挨拶だけにする"]], v.intro)}</select></label>
+      <label class="rck" id="raiTL"><input id="raiT2" type="checkbox"${v.tour ? " checked" : ""}>最後に、環境への取り組みの案内をすすめる</label>
+      <button type="button" class="rgo" data-r="ok">この挨拶でOK</button>
+      <button type="button" class="rgo gold" data-r="talk">スタックが挨拶する</button>
+      <p class="rst" id="raiSt2" role="status"></p>
+      <div class="rrow"><button type="button" class="rsub" data-r="again">調べ直す</button><button type="button" class="rsub" data-r="del">消す</button></div>`;
+    if (x.sug) $("raiSug").srcdoc = '<base target="_blank">' + x.sug;
+    raiMark(); if (msg) raiSay(msg); $("raiW").scrollTop = 0;
+  }
+  const raiForm = () => ({ greet: $("raiGreet").value.trim(), yomi: $("raiYomi").value.trim(), kind: $("raiK2").value, date: $("raiD2").value, intro: $("raiI2").value, tour: $("raiT2").checked });
+  function raiMark() {   // 直したら、OKを押すまで話せない(話すのは残した文だけ)
+    const x = rai.items.find((i) => i.id === rai.id), f = raiForm(), same = Object.keys(f).every((k) => f[k] === x[k]);
+    if (same) delete rai.edit[x.id]; else rai.edit[x.id] = f;
+    const ready = x.ok && same;
+    $("raiOne").querySelector('[data-r="ok"]').hidden = ready; $("raiOne").querySelector('[data-r="talk"]').hidden = !ready;
+    $("raiTL").hidden = f.intro === "なし";
+    raiSay(ready ? `準備OK。${x.date ? raiDay(x.date) + "に" : "その日に"}「お客さんに挨拶して」と言うか、上のボタンを押してね。` : "読んで、よければ「この挨拶でOK」を押してね。押すまでは話さないよ。");
+  }
+  async function raiResearch(b) {
+    const slow = setTimeout(() => raiSay("ホームページを読んで、挨拶を考えているよ。もう少し待ってね…"), 9000);
+    raiSay("会社のホームページを探しているよ…");
+    const j = await raiApi({ op: "research", ...b }); clearTimeout(slow);
+    if (j) { delete rai.edit[j.id]; if (!$("rai").hidden) raiShow(j.id); }
+    return j;
+  }
+  $("raiForm").onsubmit = async (e) => {
+    e.preventDefault(); if (rai.busy) return;
+    if (await raiResearch({ name: $("raiName").value, kind: $("raiKind").value, date: $("raiDate").value, place: $("raiPlace").value, url: $("raiUrl").value.trim() })) { $("raiForm").reset(); }
+  };
+  $("raiOne").oninput = raiMark;
+  $("raiOne").onclick = async (e) => {
+    const b = e.target.closest("[data-r]"); if (!b || rai.busy) return;
+    const x = rai.items.find((i) => i.id === rai.id), r = b.dataset.r;
+    if (r === "back") return raiHome();
+    if (r === "ok") { const j = await raiApi({ op: "save", id: x.id, ok: true, ...raiForm() }); if (j) { delete rai.edit[x.id]; raiShow(x.id); $("raiOne").querySelector('[data-r="talk"]').scrollIntoView({ block: "center" }); } return; }
+    if (r === "talk") { if (talking) return raiSay("いま前の質問に答えているところよ。少し待って、もう一回押してね。", true); $("rai").hidden = true; return talk(`「${x.name}」のお客さんに挨拶して`); }
+    if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = r === "del" ? "もう一度押すと消えるよ" : "もう一度押すと、挨拶を作り直すよ"; return; }
+    if (r === "again") await raiResearch({ id: x.id, name: x.name, kind: $("raiK2").value, date: $("raiD2").value, place: x.place });
+    else if (await raiApi({ op: "delete", id: x.id })) { delete rai.edit[x.id]; raiHome(); }
+  };
+  $("raiList").onclick = (e) => { const b = e.target.closest("[data-id]"); if (b && !rai.busy) raiShow(b.dataset.id); };
+  $("raiX").onclick = () => { $("rai").hidden = true; };
+  $("rai").onclick = (e) => { if (e.target === $("rai")) $("rai").hidden = true; };
+
   /* ---------------- VER 10.4: 鑑識(写真をAIに見てもらう) ----------------
      撮った写真(または選んだ写真)を縮めて頭脳サーバーの /ai/photo へ。写真はどこにも保存しない。1日30枚まで。
      会社アプリの読み取りは0。答えはAIの推測なので、必ず目で確かめる。 */
