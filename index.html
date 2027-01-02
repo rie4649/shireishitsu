@@ -221,8 +221,6 @@
   #ops .oh b { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; } #ops .oh .oen { font-size: 11px; }
   #ops .oh em { font-style: normal; font-size: 20px; font-weight: 500; letter-spacing: .18em; color: #bfefff; text-shadow: 0 0 10px rgba(0,190,255,.6); }
   #ops .ox { flex: none; width: 40px; height: 40px; background: transparent; border: 1px solid rgba(127,220,255,.5); color: #bfefff; font-size: 20px; border-radius: 0; }
-  #ops .olead { margin: 8px 0 4px; font-size: 14px; line-height: 1.6; color: #cfe9ff; }
-  #ops .olead span { display: block; font-size: 12px; color: rgba(160,200,240,.75); }
   #ops .osec { margin-top: 12px; }
   #ops h3 { margin: 0 0 6px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; font-size: 15px; font-weight: 500; letter-spacing: .14em; color: #e6f7ff; }
   #ops h3 .oen { font-size: 10px; color: #6fd6ff; }
@@ -241,18 +239,30 @@
   #ops .ogrid button[data-fill] small::after { content: "  ▸ 入れて聞く"; font-size: 10px; letter-spacing: .1em; color: #ffcf7a; }
   #ops .ogrid button[data-kan] small::after { content: "  ▸ 写真"; font-size: 10px; letter-spacing: .1em; color: #ffcf7a; }
   #ops.in .ogrid button { animation: opsIn .45s ease-out backwards; }   /* VER 10.6: 終わったら何も残さない(iPhoneでぼやけたまま残った) */
-  #ops.in .osec:nth-of-type(2) button { animation-delay: .05s; } #ops.in .osec:nth-of-type(3) button { animation-delay: .1s; }
-  #ops.in .osec:nth-of-type(4) button { animation-delay: .15s; } #ops.in .osec:nth-of-type(5) button { animation-delay: .2s; }
-  #ops.in .osec:nth-of-type(6) button { animation-delay: .25s; } #ops.in .osec:nth-of-type(7) button { animation-delay: .3s; }
+  /* VER 13.7: 「したいこと」のタブ(川村さん「あっ、これやりたいの可能性が広がる」「便利な機能があってもわかりにくい」) */
+  #ops .ow { display: flex; flex-direction: column; height: min(720px, 100%); } #ops .ow > * { flex: none; }
+  #ops .otabs { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-top: 10px; }
+  #ops .otabs button { min-height: 46px; padding: 4px; border-radius: 0; font-family: var(--jp); font-size: 13px; letter-spacing: 0; white-space: nowrap; line-height: 1.3; color: #9fdcff; cursor: pointer;
+    background: rgba(4,14,36,.7); border: 1px solid rgba(127,220,255,.32); border-bottom-width: 3px; }
+  #ops .otabs button[aria-selected="true"] { color: #fff; background: rgba(0,150,255,.32); border-color: #8fe6ff; }
+  #ops .otabs button:focus-visible { outline: 2px solid #8fe6ff; outline-offset: 1px; }
+  #ops .ocall { border: 1px solid rgba(127,220,255,.45); border-left: 3px solid #ffcf7a; background: rgba(4,14,36,.65); padding: 10px 12px; margin-bottom: 8px; color: #cfe9ff; }
+  #ops .ocall p { margin: 0; font-size: 14px; line-height: 1.6; } #ops .ocall .oct b { color: #ffcf7a; font-weight: 500; }
+  #ops .ocall form { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin: 8px 0; }
+  #ops .ocall label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: rgba(160,200,240,.9); min-width: 0; } #ops .ocall label.w { flex: 1 1 220px; }
+  #ops .ocall input, #ops .ocall select { font-family: var(--jp); font-size: 16px; color: var(--ice); background: #030c20; border: 1px solid var(--line); border-radius: 0; padding: 0 9px; height: 44px; min-width: 0; width: 100%; color-scheme: dark; }
+  #ops .ocall .btn { min-height: 44px; white-space: nowrap; } #ops .ocall form .btn { min-width: 84px; font-size: 16px; }
+  #ops .ocall .ocn { font-size: 12px; color: rgba(160,200,240,.9); } #ops .ocall .ocn.bad { color: #ffcf7a; }
+  #ops .ocp { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 13px; line-height: 1.5; }
   @keyframes opsIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   /* VER 10.5: 下の閉じるボタン(川村さん「閉じるボタンが上すぎて携帯だと消しにくい」)。スクロールしてもいつも下に見える */
   #ops .oclose { position: sticky; bottom: -12px; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%;
-    margin: 12px 0 -2px; min-height: 52px; border-radius: 0; font-family: var(--jp); font-size: 17px; letter-spacing: .3em; color: #d8f4ff;
+    margin: auto 0 -2px; min-height: 52px; border-radius: 0; font-family: var(--jp); font-size: 17px; letter-spacing: .3em; color: #d8f4ff;
     background: linear-gradient(180deg, #0a2854, #030c20); border: 1px solid rgba(143,230,255,.75);
     box-shadow: 0 -10px 24px rgba(1,6,18,.9), 0 0 14px rgba(0,190,255,.3); cursor: pointer; }
   #ops .oclose small { font-size: 10px; letter-spacing: .3em; }
   #ops .oclose:active { transform: scale(.98); }
-  #ops .ofoot { margin: 12px 0 0; font: 400 10px/1.4 var(--mono); letter-spacing: .18em; color: rgba(140,200,240,.55); }
+  #ops .ofoot { margin: 12px 0; font-size: 12px; line-height: 1.5; color: rgba(160,200,240,.8); }
   #opsBtn { border-color: rgba(143,230,255,.75) !important; color: #d8f4ff !important; }
   #opsBtn.on { box-shadow: 0 0 14px rgba(0,190,255,.5); }
   #opsBtn { animation: opsGlow 3.2s ease-in-out infinite; }
@@ -260,6 +270,8 @@
   @media (max-width: 520px) {
     #ops { padding: 6px; } #ops .ow { padding: 10px 10px 10px; }
     #ops .oh .oen { display: none; } #ops .oh em { font-size: 17px; }
+    #ops .otabs { grid-template-columns: 1fr 1fr; gap: 5px; } #ops .otabs button { min-height: 40px; font-size: 14px; } #ops .ow { height: 100%; }
+    #ops .ocall label { flex: 1 1 110px; } #ops .ocall label.w { flex-basis: 100%; } #ops .ocall form .btn { width: 100%; }
     #ops .ogrid { grid-template-columns: 1fr 1fr; gap: 6px; }
     #ops .ogrid button { min-height: 58px; padding: 6px 7px 7px 9px; } #ops .ogrid button b { font-size: 14px; letter-spacing: .04em; }
     #ops .ogrid button i { font-size: 11px; } #ops h3 { font-size: 14px; } #ops h3 { row-gap: 2px; } #ops h3 small { flex-basis: 100%; }
@@ -431,7 +443,7 @@
   #aizu.call { border-color: rgba(255,207,122,.6); border-left-color: var(--warn); }
   #aizu .az { display: flex; align-items: center; gap: 10px; } #aizu .az + .az { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
   #aizu .tx { flex: 1; min-width: 0; font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; } #aizu .tx small { display: block; font-size: 12px; color: var(--dim); } #aizu.call .tx small { color: var(--warn); }
-  #aizu button.btn { flex: none; white-space: nowrap; min-height: 44px; } #aizu .x { flex: none; background: none; border: 0; color: var(--dim); font-size: 20px; width: 40px; height: 44px; cursor: pointer; }
+  #aizu button.btn { flex: none; white-space: nowrap; min-height: 44px; }
   .sheet { position: fixed; inset: 0; z-index: 8; background: rgba(1,3,9,.7); display: flex; align-items: flex-end; justify-content: center; }
   .sheet[hidden] { display: none; }
   /* VER 6.3: 本日の任務報告 */
@@ -910,6 +922,10 @@
   @media (max-width: 520px) { .introrow { gap: 6px; } .introrow button .en { display: none; } .introrow button span { font-size: 13px; letter-spacing: 0; }
     #kanRow button { flex: 1 1 0; padding: 0 2px; } #kanRow #kanHomePick { flex-grow: 1.4; } #kanRow button span { font-size: 12px; } }   /* VER 12.2: 名前が長いので左を広く */
   @media (max-width: 350px) { #kanRow button span { font-size: 10.5px; } }
+  /* VER 13.7: 「できること」を「文字で聞く」の横に。スマホは3つ並ぶので、字の間と左の点をつめる */
+  @media (max-width: 520px) { .askrow { gap: 5px; } .askrow #opsBtn { flex: 1 1 0; width: auto; padding: 0 2px; } .askrow button .en { display: none; }
+    .askrow button.micbig .dot { display: none; } .askrow #micLabel, .askrow #kbBtn span, .askrow #opsBtn span { font-size: 14px; letter-spacing: 0; white-space: nowrap; } }
+  @media (max-width: 380px) { .askrow #micLabel, .askrow #kbBtn span, .askrow #opsBtn span { font-size: 11.5px; } }
 </style>
 </head>
 <body>
@@ -973,10 +989,10 @@
       <div class="askrow">
         <button class="micbig" id="micBtn" type="button" aria-pressed="false"><span class="dot" aria-hidden="true"></span><small class="en">VOICE ▸ INPUT</small><span id="micLabel">声で聞く</span></button>
         <button class="kbbtn" id="kbBtn" type="button" aria-pressed="false"><small class="en">TEXT ▸ INPUT</small><span>文字で聞く</span></button>
+        <button class="kbbtn" id="opsBtn" type="button" aria-expanded="false" title="したいことから選んで、スタックに頼む"><small class="en">MISSION ▸ MENU</small><span>できること</span></button>
       </div>
       <div class="introrow" id="mainRow">
         <button id="wakeBtn" type="button" title="寝ているスタック本体を起こす(顔をタップするのと同じ。起きたら名前なしで話しかけられる)"><small class="en">WAKE ▸ STACK</small><span>起こす</span></button>
-        <button id="opsBtn" type="button" aria-expanded="false" title="スタックにできることを全部ボタンで出す"><small class="en">MISSION ▸ CONSOLE</small><span>できること一覧</span></button>
       </div>
       <div class="introrow" id="kanRow">
         <button id="kanHomePick" type="button" title="写真か書類(PDF)を選んで、AIに見てもらう"><small class="en">FORENSIC ▸ PHOTO</small><span>鑑識 写真・書類を選ぶ</span></button>
@@ -984,62 +1000,85 @@
         <input id="kanHomePickIn" type="file" accept="image/*,application/pdf,.pdf" hidden>
         <input id="kanHomeCamIn" type="file" accept="image/*" capture="environment" hidden>
       </div>
-<div id="ops" hidden role="dialog" aria-label="できること一覧">
+<div id="ops" hidden role="dialog" aria-label="できること">
   <div class="ow">
-    <div class="oh"><b><span class="oen">MISSION CONSOLE ▸ ALL FUNCTIONS</span><em>できること一覧</em></b><button class="ox" id="opsX" type="button" aria-label="閉じる">×</button></div>
-    <p class="olead">押すだけで、スタックが調べて答えるよ。答えは画面と声で届くのよ。<span>ここにない事も、「声で聞く」「文字で聞く」でそのまま聞けるよ。</span></p>
-    <section class="osec"><h3><span class="oen">01 // BRIEFING</span>はじめての方へ<small>まずはここから。スタックが自分と会社のことを話すよ</small></h3><div class="ogrid">
-      <button type="button" data-q="自己紹介して"><small class="oen">PROFILE</small><b>自己紹介</b><i>スタックって何者？ 機密の人事ファイルを読み上げる</i></button>
-      <button type="button" data-q="何ができるの？"><small class="oen">ABILITY</small><b>何ができる？</b><i>スタック自身が、得意な任務を説明する</i></button>
-      <button type="button" data-q="会社案内して"><small class="oen">COMPANY</small><b>会社案内</b><i>関根商店の仕事を、スタックが順番に紹介する</i></button>
-      <button type="button" data-q="案内して"><small class="oen">GUIDE ▸ ISO</small><b>環境の案内</b><i>タブレットの「環境への取り組み」を1ページずつ案内</i></button>
-      <button type="button" data-q="アプリの仕組みを紹介して"><small class="oen">SYSTEM ▸ MAP</small><b>アプリの仕組み</b><i>どのアプリの記録が集まり、だれに届くかを図と声で紹介</i></button>
+    <div class="oh"><b><span class="oen">MISSION CONSOLE</span><em>何がしたい？</em></b><button class="ox" id="opsX" type="button" aria-label="閉じる">×</button></div>
+    <div class="otabs" id="opsTabs" role="tablist" aria-label="したいこと"><button type="button" role="tab" id="opt-find" aria-controls="ops-find" data-tab="find">調べたい</button><button type="button" role="tab" id="opt-today" aria-controls="ops-today" data-tab="today">今日を知りたい</button><button type="button" role="tab" id="opt-keep" aria-controls="ops-keep" data-tab="keep">忘れたくない</button><button type="button" role="tab" id="opt-photo" aria-controls="ops-photo" data-tab="photo">写真で聞きたい</button><button type="button" role="tab" id="opt-iso" aria-controls="ops-iso" data-tab="iso">ISO・審査</button><button type="button" role="tab" id="opt-sum" aria-controls="ops-sum" data-tab="sum">まとめてほしい</button><button type="button" role="tab" id="opt-teach" aria-controls="ops-teach" data-tab="teach">スタックに教える</button><button type="button" role="tab" id="opt-show" aria-controls="ops-show" data-tab="show">紹介・おしゃべり</button></div>
+    <section class="osec" id="ops-find" role="tabpanel" aria-labelledby="opt-find" hidden><h3>調べたい<small>名前や言葉を入れるだけで、会社の記録から探してくるよ</small></h3>
+    <div class="ogrid">
+      <button type="button" data-fill="|会社名を入れて「聞く」 例: astemo"><small class="oen">SEARCH</small><b>取引先のこと</b><i>電話や訪問の前に、場所・契約・最近の動きを見たい時</i></button>
+      <button type="button" data-fill="|名前を入れて「聞く」 例: 松下さん"><small class="oen">PERSON</small><b>社員のこと</b><i>何班か、どの資格を持っているか、出動の予定を知りたい時</i></button>
+      <button type="button" data-fill="|会社名か月を入れて「聞く」 例: トヨウケのマニフェスト"><small class="oen">MANIFEST</small><b>マニフェスト</b><i>あの会社の分はもう戻ってきた？と思った時</i></button>
+      <button type="button" data-fill="|知りたいことを入れて「聞く」 例: 廃棄物の保管の手順は？"><small class="oen">MANUAL</small><b>仕事の手順</b><i>やり方を確かめたい時。手順書を見ながら答える</i></button>
+      <button type="button" data-q="トラックの車検は？"><small class="oen">VEHICLE</small><b>トラックの車検</b><i>車検が近いのはどれ？ 予約は済んでる？</i></button>
+      <button type="button" data-q="声をかけたい取引先は？"><small class="oen">CONTACT</small><b>ごぶさたの取引先</b><i>いつもより間があいている会社に、声をかけたい時</i></button>
+      <button type="button" data-fill="3月17日まであと何日？|日付を直して「聞く」"><small class="oen">DAYS</small><b>あと何日</b><i>しめ切りや審査まで、あと何日か知りたい時</i></button>
+      <button type="button" data-fill="8万円の消費税込みは？|数字を直して「聞く」 例: 2.5トンは何キロ？"><small class="oen">CALC</small><b>計算</b><i>消費税、割合、トンとキロの言いかえをすぐ出したい時</i></button>
     </div></section>
-    <section class="osec"><h3><span class="oen">02 // TODAY</span>きょうの状況<small>朝いちばんに押すと、今日の動きがつかめる</small></h3><div class="ogrid">
-      <button type="button" data-act="danger"><small class="oen">ALERT</small><b>本日の要注意</b><i>車検・許可証・マニフェストの遅れなど、今日の注意点</i></button>
-      <button type="button" data-q="今日の天気は？"><small class="oen">WEATHER</small><b>上田の天気</b><i>今日の天気と、凍結・雪・暑さの注意</i></button>
-      <button type="button" data-q="今日のISOは？"><small class="oen">ISO ▸ TODAY</small><b>今日のISO</b><i>今日と明日のISOの予定・やること</i></button>
-      <button type="button" data-q="業界のニュースは？"><small class="oen">NEWS</small><b>業界ニュース</b><i>法令の変わり目・行政処分・通行止め・リコール</i></button>
-      <button type="button" data-act="report"><small class="oen">REPORT</small><b>本日の任務報告</b><i>今日のまとめを1枚の報告書で</i></button>
+    <section class="osec" id="ops-today" role="tabpanel" aria-labelledby="opt-today" hidden><h3>今日を知りたい<small>朝いちばんに押すと、今日の動きがつかめるよ</small></h3>
+    <div class="ogrid">
+      <button type="button" data-act="danger"><small class="oen">ALERT</small><b>今日の要注意</b><i>車検・許可証・マニフェストの遅れを、見落としたくない時</i></button>
+      <button type="button" data-q="今日の天気は？"><small class="oen">WEATHER</small><b>上田の天気</b><i>外の仕事の前に。凍結・雪・暑さの注意も</i></button>
+      <button type="button" data-q="今日のトラックは？"><small class="oen">FLEET</small><b>今日のトラック</b><i>トラックの動きと、気をつけることを知りたい時</i></button>
+      <button type="button" data-q="今週の機械作業は？"><small class="oen">MACHINE</small><b>今週の機械作業</b><i>どの現場で、いつ機械を使うか知りたい時</i></button>
+      <button type="button" data-q="電話依頼は？"><small class="oen">PHONE</small><b>電話の依頼</b><i>電話で受けた引き取りの依頼を見返したい時</i></button>
+      <button type="button" data-q="A班の休みは？"><small class="oen">SHIFT</small><b>班の休み</b><i>A班・B班の休みの日を確かめたい時</i></button>
+      <button type="button" data-q="今日のISOは？"><small class="oen">ISO ▸ TODAY</small><b>今日のISO</b><i>ISOで、今日と明日やることを知りたい時</i></button>
+      <button type="button" data-q="業界のニュースは？"><small class="oen">NEWS</small><b>業界のニュース</b><i>法令の変わり目・通行止め・リコールを知りたい時</i></button>
     </div></section>
-    <section class="osec"><h3><span class="oen">03 // FIELD</span>クルマと現場<small>トラック・機械・引き取りの予定をすぐ確認</small></h3><div class="ogrid">
-      <button type="button" data-q="トラックの車検は？"><small class="oen">VEHICLE</small><b>車検</b><i>期限が近いトラックと、予約が済んでいるか</i></button>
-      <button type="button" data-q="今週の機械作業は？"><small class="oen">MACHINE</small><b>機械作業</b><i>今週の機械作業の予定と現場</i></button>
-      <button type="button" data-q="電話依頼は？"><small class="oen">PHONE</small><b>電話依頼</b><i>電話で受けた引き取りの依頼</i></button>
-      <button type="button" data-q="今日のトラックは？"><small class="oen">FLEET</small><b>今日のトラック</b><i>今日のトラックの動きと気をつけること</i></button>
-      <button type="button" data-q="A班の休みは？"><small class="oen">SHIFT</small><b>班の休み</b><i>A班・B班の休みの日</i></button>
+    <section class="osec" id="ops-keep" role="tabpanel" aria-labelledby="opt-keep" hidden><h3>忘れたくない<small>用事を頼んでおくと、スタックが時刻に声をかけるよ</small></h3>
+    <div class="ocall">
+      <p class="oct">用事と時刻を入れておくと、その時刻にスタックが「<b>電話する</b>の時間ね」と声をかけるよ。</p>
+      <form id="callForm" autocomplete="off">
+        <label>いつ<select id="callDay"></select></label>
+        <label>何時<input id="callTime" type="time" min="07:00" max="20:59" required></label>
+        <label class="w">何を<input id="callWhat" type="text" maxlength="40" placeholder="例: サニックスに電話する" required></label>
+        <button class="btn" type="submit">頼む</button>
+      </form>
+      <p class="ocn" id="callNote" role="status">平日の朝7時から夜9時までの時刻で頼めるよ。</p>
+      <div class="ocp"><span id="callPush"></span><button class="btn" id="callPushOn" type="button">通知を使う</button></div>
+    </div>
+    <div class="ogrid">
+      <button type="button" data-q="声かけの予定は？"><small class="oen">CALL ▸ LIST</small><b>頼んだ用事を見る</b><i>いつ、何を頼んであるか確かめたい時</i></button>
+      <button type="button" data-fill="メモして、|続けて書いて「聞く」 例: メモして、見積もりを出す"><small class="oen">MEMO ▸ ADD</small><b>メモする</b><i>時刻は決まっていないけど、書きとめたい時</i></button>
+      <button type="button" data-q="メモ教えて"><small class="oen">MEMO</small><b>メモを見る</b><i>書きとめたことを見返したい時</i></button>
     </div></section>
-    <section class="osec"><h3><span class="oen">04 // INTEL</span>取引先と人<small>名前を入れるだけで、場所・契約・最近の動きまで</small></h3><div class="ogrid">
-      <button type="button" data-fill="|会社名を入れて「聞く」 例: astemo"><small class="oen">SEARCH</small><b>取引先をしらべる</b><i>会社名を入れて聞く。工場がいくつもあれば選べる</i></button>
-      <button type="button" data-q="声をかけたい取引先は？"><small class="oen">CONTACT</small><b>声をかけたい取引先</b><i>いつもより間があいている会社</i></button>
-      <button type="button" data-fill="|名前を入れて「聞く」 例: 松下さん"><small class="oen">PERSON</small><b>社員をしらべる</b><i>名前を入れて聞く。班・資格・出動の予定</i></button>
-      <button type="button" data-act="report"><small class="oen">MONTHLY</small><b>月の任務報告</b><i>先月の取引先の動きのまとめ</i></button>
+    <section class="osec" id="ops-photo" role="tabpanel" aria-labelledby="opt-photo" hidden><h3>写真で聞きたい<small>写真を見せると、AIが読み取って答えるよ。答えは目でも確かめてね</small></h3>
+    <div class="ogrid">
+      <button type="button" data-kan="doc"><small class="oen">DOC ▸ READ</small><b>書類を読んで</b><i>伝票や書類を、打ち直さずに表にしたい時。PDFもOK</i></button>
+      <button type="button" data-kan="metal"><small class="oen">METAL ▸ ID</small><b>この金属は何？</b><i>銅・アルミ・真鍮など、見分けに迷った時</i></button>
+      <button type="button" data-kan="patrol"><small class="oen">SAFETY</small><b>危ない所はない？</b><i>現場の写真から、危ない所を見つけたい時</i></button>
     </div></section>
-    <section class="osec"><h3><span class="oen">05 // AUDIT</span>ISOと審査<small>審査の前の確認を、スタックが先回り</small></h3><div class="ogrid">
-      <button type="button" data-q="ISOで今なにが足りない？"><small class="oen">PUZZLE</small><b>ISOの完成図</b><i>21のピースのうち、まだ足りないもの</i></button>
-      <button type="button" data-q="抜けチェック"><small class="oen">SCAN</small><b>抜けチェック</b><i>ISO管理の記録に抜けがないか調べる</i></button>
-      <button type="button" data-q="審査までの予定"><small class="oen">COUNTDOWN</small><b>審査までの予定</b><i>次の審査までに済ませること</i></button>
-      <button type="button" data-q="マネジメントレビューの下書き"><small class="oen">REVIEW</small><b>会議の下書き</b><i>マネジメントレビュー(社長と話す14項目)を表で</i></button>
-      <button type="button" data-fill="|知りたいことを入れて「聞く」 例: 廃棄物の保管の手順は？"><small class="oen">MANUAL</small><b>手順書をしらべる</b><i>知りたい手順を入れて聞く。手順書を見ながら答える</i></button>
+    <section class="osec" id="ops-iso" role="tabpanel" aria-labelledby="opt-iso" hidden><h3>ISO・審査<small>審査の前に、足りないものを先に見つけるよ</small></h3>
+    <div class="ogrid">
+      <button type="button" data-q="ISOで今なにが足りない？"><small class="oen">PUZZLE</small><b>今なにが足りない？</b><i>ISOの21のピースのうち、まだの所を知りたい時</i></button>
+      <button type="button" data-q="抜けチェック"><small class="oen">SCAN</small><b>記録の抜けさがし</b><i>ISO管理の記録に、書き忘れがないか調べたい時</i></button>
+      <button type="button" data-q="審査までの予定"><small class="oen">COUNTDOWN</small><b>審査までにやること</b><i>次の審査までの予定を、順番に見たい時</i></button>
+      <button type="button" data-q="マネジメントレビューの下書き"><small class="oen">REVIEW</small><b>社長と話す資料</b><i>マネジメントレビュー(14項目)の下書きがほしい時</i></button>
     </div></section>
-    <section class="osec"><h3><span class="oen">06 // MEMORY</span>記録とメモ<small>スタックに覚えさせる・書きとめる</small></h3><div class="ogrid">
-      <button type="button" data-fill="15時に電話するって教えて|時刻と用件を直して「聞く」 例: 10分後に教えて／毎日16時に日報って教えて"><small class="oen">CALL ▸ SET</small><b>時間に知らせて</b><i>時間になったら声とスマホの通知で知らせる。平日7時〜21時</i></button>
-      <button type="button" data-q="声かけの予定は？"><small class="oen">CALL ▸ LIST</small><b>声かけの予定</b><i>頼んである知らせの一覧</i></button>
-      <button type="button" data-fill="メモして、|続けて書いて「聞く」 例: メモして、見積もりを出す"><small class="oen">MEMO ▸ ADD</small><b>メモする</b><i>やることを書きとめる</i></button>
-      <button type="button" data-q="メモ教えて"><small class="oen">MEMO</small><b>メモを見る</b><i>書きとめたやることの一覧</i></button>
-      <button type="button" data-q="弟子入りして"><small class="oen">APPRENTICE</small><b>弟子入り</b><i>スタックから1問ずつ質問。教わったコツを声と鑑識で使う</i></button>
-      <button type="button" data-q="教わった知恵"><small class="oen">WISDOM</small><b>教わった知恵</b><i>弟子入りで教わった、見分け方やコツの一覧</i></button>
-      <button type="button" data-q="覚えたこと教えて"><small class="oen">LEARNED</small><b>覚えたこと</b><i>教えてもらって覚えた答え</i></button>
-      <button type="button" data-q="今日の成果"><small class="oen">STATS</small><b>今日の成果</b><i>今日・今月に答えた回数と実績</i></button>
-      <button type="button" data-q="答えられなかった質問"><small class="oen">MISSED</small><b>答えられなかった質問</b><i>まだ答えられない質問。教えると覚える</i></button>
-      <button type="button" data-q="案内の記録"><small class="oen">VISITS</small><b>案内の記録</b><i>来客に案内した日と回数</i></button>
+    <section class="osec" id="ops-sum" role="tabpanel" aria-labelledby="opt-sum" hidden><h3>まとめてほしい<small>ばらばらの記録を、ひと目で見られる形にするよ</small></h3>
+    <div class="ogrid">
+      <button type="button" data-act="report"><small class="oen">REPORT</small><b>今日と今月の報告</b><i>今日のまとめと、先月の取引先の動きを見たい時</i></button>
+      <button type="button" data-q="今日の成果"><small class="oen">STATS</small><b>スタックの成果</b><i>今日・今月、何回答えたか知りたい時</i></button>
+      <button type="button" data-q="案内の記録"><small class="oen">VISITS</small><b>来客の案内の記録</b><i>いつ、何回案内したか知りたい時</i></button>
     </div></section>
-    <section class="osec"><h3><span class="oen">07 // FORENSIC</span>鑑識(写真)<small>写真を撮ると、AIが読み取り・見分けをする。最初の画面の「鑑識」ボタンからも使えるよ</small></h3><div class="ogrid">
-      <button type="button" data-kan="doc"><small class="oen">DOC ▸ READ</small><b>書類を読む</b><i>伝票や書類の文字を表にする。PDFもOK</i></button>
-      <button type="button" data-kan="metal"><small class="oen">METAL ▸ ID</small><b>金属を見分ける</b><i>銅・アルミ・真鍮などの候補</i></button>
-      <button type="button" data-kan="patrol"><small class="oen">SAFETY</small><b>安全パトロール</b><i>現場の写真から危ないところを探す</i></button>
+    <section class="osec" id="ops-teach" role="tabpanel" aria-labelledby="opt-teach" hidden><h3>スタックに教える<small>教えるほど、答えられることが増えるよ</small></h3>
+    <div class="ogrid">
+      <button type="button" data-q="弟子入りして"><small class="oen">APPRENTICE</small><b>弟子入りさせる</b><i>スタックから1問ずつ質問。見分け方やコツを残したい時</i></button>
+      <button type="button" data-q="教わった知恵"><small class="oen">WISDOM</small><b>教えたコツを見る</b><i>弟子入りで教えた、見分け方の一覧</i></button>
+      <button type="button" data-q="覚えたこと教えて"><small class="oen">LEARNED</small><b>覚えた答えを見る</b><i>教えてもらって覚えた答えの一覧</i></button>
+      <button type="button" data-q="答えられなかった質問"><small class="oen">MISSED</small><b>答えられなかった質問</b><i>まだ答えられないこと。教えると次から答える</i></button>
     </div></section>
-    <p class="ofoot">FUNCTIONS: 35 ▸ 押すと決まった言葉をスタックに送るだけ。</p>
+    <section class="osec" id="ops-show" role="tabpanel" aria-labelledby="opt-show" hidden><h3>紹介・おしゃべり<small>お客さんに見せたい時や、ひと息つきたい時に</small></h3>
+    <div class="ogrid">
+      <button type="button" data-q="自己紹介して"><small class="oen">PROFILE</small><b>スタックの自己紹介</b><i>はじめて会う人に、スタックを紹介したい時</i></button>
+      <button type="button" data-q="会社案内して"><small class="oen">COMPANY</small><b>会社の案内</b><i>関根商店の仕事を、お客さんに紹介したい時</i></button>
+      <button type="button" data-q="案内して"><small class="oen">GUIDE ▸ ISO</small><b>環境への取り組み</b><i>タブレットの画面を、1ページずつ案内してほしい時</i></button>
+      <button type="button" data-q="アプリの仕組みを紹介して"><small class="oen">SYSTEM ▸ MAP</small><b>アプリのつながり</b><i>どの記録がだれに届くか、図で見せたい時</i></button>
+      <button type="button" data-q="何ができるの？"><small class="oen">ABILITY</small><b>何ができるの？</b><i>スタックの得意なことを、本人の声で聞きたい時</i></button>
+      <button type="button" data-q="おしゃべりしよう"><small class="oen">TALK</small><b>おしゃべりする</b><i>仕事をはなれて、スタックと話したい時</i></button>
+    </div></section>
+    <p class="ofoot">ここにない事も、「声で聞く」「文字で聞く」でそのまま聞けるよ。</p>
     <button class="oclose" id="opsX2" type="button"><small class="oen">CLOSE</small>閉じる</button>
   </div>
 </div>
@@ -1152,7 +1191,7 @@
   <p><b>通信キー</b><br>スタックの道具プログラム(パソコン)の settings.txt に貼る合いカギよ。チャットには貼らないでね。</p>
   <div class="key" id="keyBox">----</div>
   <div class="row"><button class="btn" id="copyKey" type="button">コピーする</button></div>
-  <p><b>スマホの通知</b><br>「15時に電話するって教えて」とスタックに頼むと、時間にこの端末へ通知が届くよ。スタックの電源が切れていても届くのよ。</p>
+  <p><b>スマホの通知</b><br>「できること」の「忘れたくない」で頼んだ用事を、その時刻にこの端末へ通知で知らせるよ。スタックの電源が切れていても届くのよ。</p>
   <div class="row">
     <button class="btn" id="pushOn" type="button">通知をオンにする</button>
     <button class="btn" id="pushTest" type="button" hidden>試しに1通送る</button>
@@ -1184,7 +1223,7 @@
 
 <script>
 /* ---- 版の自動更新: 新しい版が出ていたら自分で読み直す ---- */
-const PAGE_VER = "13.6";
+const PAGE_VER = "13.7";
 (() => {
   const v = document.getElementById("ver"); if (v) v.textContent = PAGE_VER;
   let busy = false;
@@ -1856,7 +1895,13 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     const r = await fetch(PUSH_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: TOPIC, op, sub }) });
     return r.json();
   };
-  const pushSay = (t) => { $("pushNote").textContent = t; };
+  const pushSay = (t) => { $("pushNote").textContent = t; if (t) $("callPush").textContent = t; };
+  /* VER 13.7: 通知の案内は最初の画面に出さず、用事を頼む所に置く(川村さん「大きくあるのはおかしい」「何の時間なのかもわからない」) */
+  const pushDev = /iPhone|iPad|Android/.test(navigator.userAgent) ? "このスマホ" : "このパソコン";
+  function pushDraw() {
+    $("callPush").textContent = pushSub ? "✓ 頼んだ用事は、" + pushDev + "にも通知で届くよ。" : "司令室を閉じていても気づけるように、頼んだ用事を" + pushDev + "の通知でも受け取れるよ。";
+    $("callPushOn").hidden = !!pushSub;
+  }
   async function aizuRead() {
     try { const r = await (await caches.open("stack-aizu")).match("aizu-list"); return r ? await r.json() : []; } catch { return []; }
   }
@@ -1872,22 +1917,20 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
   }
   async function aizuDraw() {
     aizuList = await aizuRead();
-    const box = $("aizu"), ask = !aizuList.length && pushCan && isHomeApp() && !pushSub && Notification.permission !== "denied" && !store.get("pushNo") && TOPIC && started;
-    box.className = aizuList.length ? "call" : ""; box.textContent = "";
-    const line = (text, small, btn, act, no) => {
+    const box = $("aizu");
+    box.className = "call"; box.textContent = "";
+    const line = (text, small, btn, act) => {
       const d = document.createElement("div"); d.className = "az";
       const t = document.createElement("div"); t.className = "tx";
       if (small) { const s = document.createElement("small"); s.textContent = small; t.append(s); }
       t.append(text); d.append(t);
       const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.textContent = btn; b.onclick = act; d.append(b);
-      if (no) { const x = document.createElement("button"); x.type = "button"; x.className = "x"; x.textContent = "×"; x.setAttribute("aria-label", "いまはしない"); x.onclick = no; d.append(x); }
       box.append(d);
     };
     aizuList.slice().reverse().forEach((x) => line(x.title || "", x.body || "", "確認した", () => aizuDone(x.id)));
-    if (ask) line("時間になったら、このスマホに通知する？", "", pushBusy ? "準備中…" : "オンにする", pushOn, () => { store.set("pushNo", "1"); aizuDraw(); });
-    box.hidden = !aizuList.length && !ask;
+    box.hidden = !aizuList.length;
     const dz = $("dzBtn").getBoundingClientRect(); if (dz.height) box.style.top = Math.round(dz.bottom + 8) + "px";   // NOW DANGER をかくさない
-    $("pushOn").hidden = !!pushSub; $("pushTest").hidden = $("pushOff").hidden = !pushSub;
+    $("pushOn").hidden = $("callPushOn").hidden = !!pushSub; $("pushTest").hidden = $("pushOff").hidden = !pushSub;
   }
   async function pushOn() {
     if (pushBusy) return;
@@ -1895,8 +1938,7 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     pushBusy = true; pushSay("準備中よ…");
     try {
       const ok = await Notification.requestPermission();   // 押した時すぐに聞く(iPhoneのきまり)
-      if (ok !== "granted") { pushSay("通知が止められているよ。スマホの「設定」→「通知」→「司令室」でオンにしてね。"); $("setSheet").hidden = false; return; }
-      aizuDraw();
+      if (ok !== "granted") { pushSay("通知が止められているよ。スマホの「設定」→「通知」→「司令室」でオンにしてね。"); return; }
       const reg = await navigator.serviceWorker.register("sw.js"); await navigator.serviceWorker.ready;
       const k = await pushApi("key"); if (!k.ok) throw new Error("key");
       const raw = Uint8Array.from(atob(k.pub.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
@@ -1905,16 +1947,16 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
       const r = await pushApi("on", sub.toJSON());
       if (!r.ok && !r.new) { await sub.unsubscribe(); throw new Error(r.reason || "on"); }
       pushSub = sub; pushSay(r.ok ? "オンになったよ。いま1通送ったから、届くか見てね。" : "オンにしたけど、試しの1通が送れなかったのよ。「試しに1通送る」を押してみてね。");
-    } catch { pushSay("うまくつながらなかったのよ。少し待って、もう一回押してね。"); $("setSheet").hidden = false; }
+    } catch { pushSay("うまくつながらなかったのよ。少し待って、もう一回押してね。"); }
     finally { pushBusy = false; aizuDraw(); }
   }
-  $("pushOn").onclick = pushOn;
+  $("pushOn").onclick = $("callPushOn").onclick = pushOn;
   $("pushTest").onclick = async () => {
     pushSay("送っているよ…");
     try { pushSay((await pushApi("test", pushSub.toJSON())).ok ? "送ったよ。通知が届いたら成功ね。" : "送れなかったのよ。いちどオフにして、オンにし直してね。"); } catch { pushSay("つながらなかったのよ。もう一回押してね。"); }
   };
   $("pushOff").onclick = async () => {
-    try { await pushApi("off", pushSub.toJSON()); await pushSub.unsubscribe(); pushSub = null; store.set("pushNo", "1"); pushSay("オフにしたよ。"); } catch { pushSay("つながらなかったのよ。もう一回押してね。"); }
+    try { await pushApi("off", pushSub.toJSON()); await pushSub.unsubscribe(); pushSub = null; pushSay("オフにしたよ。"); } catch { pushSay("つながらなかったのよ。もう一回押してね。"); }
     aizuDraw();
   };
   async function pushInit() {
@@ -2361,7 +2403,42 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
   /* VER 8.7: 自己紹介・会社案内ボタン。決まった言葉を送るだけ(頭脳サーバーがAIなしで決まった文を返す=料金は増えない) */
   /* VER 10.4: できること一覧(川村さん「初めての人が見ただけで分かり、押すだけで使える形に」)。押すと決まった言葉を送るだけ・料金は文字で聞くのと同じ */
   const opsOpen = (on) => { $("ops").hidden = !on; $("opsBtn").classList.toggle("on", on); $("opsBtn").setAttribute("aria-expanded", on);
-    if (on) { $("ops").classList.remove("in"); void $("ops").offsetWidth; $("ops").classList.add("in"); $("ops").querySelector(".ow").scrollTop = 0; } };
+    if (on) { $("ops").classList.remove("in"); void $("ops").offsetWidth; $("ops").classList.add("in"); opsTab(store.get("opsTab") || "find"); } };
+  /* VER 13.7: したいことのタブ。前に見ていたタブから開く */
+  const opsTab = (id) => {
+    const tabs = [...$("opsTabs").children]; if (!tabs.some((b) => b.dataset.tab === id)) id = "find";
+    tabs.forEach((b) => { const on = b.dataset.tab === id; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; $("ops-" + b.dataset.tab).hidden = !on; });
+    store.set("opsTab", id); $("ops").querySelector(".ow").scrollTop = 0;
+    if (id === "keep") callReady();
+  };
+  $("opsTabs").onkeydown = (e) => {
+    const n = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!n) return;
+    const t = [...$("opsTabs").children], b = t[(t.indexOf(document.activeElement) + n + t.length) % t.length]; e.preventDefault(); opsTab(b.dataset.tab); b.focus();
+  };
+  /* 用事を頼む欄。サーバーの stack_aizu が読める言い方(「1月4日の午前9時30分に電話するって教えて」)にして送るだけ。受けられるのは平日7〜21時 */
+  function callReady() {
+    const now = new Date(), sel = $("callDay"), d = new Date(now.getFullYear(), now.getMonth(), now.getDate()); sel.innerHTML = "";
+    for (let i = 0; sel.options.length < 5; i++, d.setDate(d.getDate() + 1)) {
+      if (d.getDay() % 6 === 0 || (i === 0 && now.getHours() >= 20)) continue;
+      sel.add(new Option((i < 2 ? ["今日", "明日"][i] + " " : "") + md(d), `${d.getMonth() + 1}月${d.getDate()}日の`));
+      if (i === 0) sel.options[0].value = "今日の";
+    }
+    sel.add(new Option("平日は毎日", "毎日"));
+    $("callTime").value = String(sel.value === "今日の" ? Math.max(8, now.getHours() + 1) : 9).padStart(2, "0") + ":00";
+    callSay("平日の朝7時から夜9時までの時刻で頼めるよ。"); pushDraw();
+  }
+  const callSay = (t, bad) => { $("callNote").textContent = t; $("callNote").classList.toggle("bad", !!bad); };
+  $("callForm").onsubmit = (e) => {
+    e.preventDefault();
+    const [h, m] = $("callTime").value.split(":").map(Number), day = $("callDay").value, now = new Date();
+    const what = $("callWhat").value.trim().replace(/(って|と)?(教えて|知らせて)?[。、!！?？\s]*$/, "");
+    if (!what) return callSay("「何を」に用事を入れてね。", true);
+    if (!(h >= 7 && h < 21)) return callSay("その時刻はスタックがお休みなの。朝7時から夜9時までで選んでね。", true);
+    if (day === "今日の" && h * 60 + m <= now.getHours() * 60 + now.getMinutes()) return callSay("その時刻はもう過ぎてるよ。先の時刻か、別の日を選んでね。", true);
+    if (talking) return callSay("いま前の質問に答えているところよ。少し待って、もう一回押してね。", true);
+    $("callWhat").value = ""; opsOpen(false);
+    talk(`${day}${h < 12 ? "午前" : ""}${h}時${m ? m + "分" : ""}に${what}って教えて`);
+  };
   $("opsBtn").onclick = () => opsOpen($("ops").hidden);
   $("opsX").onclick = () => opsOpen(false);
   $("opsX2").onclick = () => opsOpen(false);   // VER 10.5: 携帯で押しやすいよう、下にも閉じるボタン(いつも見える)
@@ -2369,6 +2446,7 @@ const SHOW_SEC = 120;                       // 届いた答えを出しておく
     if (e.target === $("ops")) return opsOpen(false);
     const b = e.target.closest("button"); if (!b || b === $("opsX") || b === $("opsX2")) return;
     const d = b.dataset;
+    if (d.tab) return opsTab(d.tab);
     if (d.q) { opsOpen(false); talk(d.q); }
     else if (d.act === "danger") { opsOpen(false); $("dzBtn").click(); }
     else if (d.act === "report") { opsOpen(false); $("secBtn").click(); }
